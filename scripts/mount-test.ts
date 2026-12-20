@@ -683,6 +683,16 @@ const TESTS: Test[] = [
       await page.evaluate(() => window.player!.seek!(0.6));
       same(await stepOf(page), 3, "seek shows the phase it lands in");
       same(await page.evaluate(() => Math.round(Number(document.getAnimations()[0]!.currentTime))), Math.round(0.6 * period), "at that time");
+      // Phases may leave gaps: a time between two counts with the phase before it.
+      const gapped = { ...engine4.timeline!.loop!, ph: [[0, 0.3, "A"], [0.5, 0.8, "B"]] };
+      await mountIn(page, { svg: engine4.svg, timeline: { ...engine4.timeline, loop: gapped } });
+      await page.evaluate(() => window.player!.seek!(0.4));
+      same(await stepOf(page), 1, "in a gap: the phase before");
+      await page.evaluate(() => window.player!.next());
+      same(await stepOf(page), 2, "Next from a gap goes to the phase after it");
+      await page.evaluate(() => window.player!.seek!(0.9));
+      await page.evaluate(() => window.player!.back());
+      same(await stepOf(page), 1, "Back from after the last phase goes to the one before it");
     },
   },
   {
@@ -748,6 +758,17 @@ const TESTS: Test[] = [
         same(page_.handlers, 0, `loop ${index} adds no handler`);
         check(!/url|javascript|expression|<|NaN|Infinity/i.test(page_.frames), `loop ${index} writes only numbers into keyframes`);
       }
+      // Many elements sharing one key, posed by the most actions: each kind of action counts once a key, and the
+      // animations are capped, so mounting stays quick.
+      const shared = await page.evaluate(() => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${'<g data-k="p1"><rect width="1" height="1"/></g>'.repeat(4000)}</svg>`;
+        const pose = [1, "p1", 0, 2000, 0, 0, 0, ...Array.from({ length: 5 * 241 }, () => 1)];
+        const started = performance.now();
+        window.player = window.FiguresMount.mount(document.getElementById("host")!, { svg, timeline: { loop: { p: 2000, a: Array.from({ length: 600 }, () => pose) } } }, { autoplay: false });
+        return { ms: performance.now() - started, animations: document.getAnimations().length };
+      });
+      check(shared.animations <= 2400, `elements sharing a key are capped (${shared.animations} animations)`);
+      check(shared.ms < 3000, `elements sharing a key mount quickly (${Math.round(shared.ms)} ms)`);
       await page.waitForTimeout(50);
       check((await page.evaluate(() => window.pwned)) === undefined, "nothing in a hostile loop ran");
     },

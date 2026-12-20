@@ -543,6 +543,8 @@ export function mount(element, figure, options = {}) {
 const FADE = 6;
 /** The most a loop holds: actions, poses in one (one a frame), opacities in one fade, phases; its longest cycle. */
 const MOST_LOOP_ACTIONS = 600;
+/** At most this many animations in a loop, however many elements share a key. */
+const MOST_ANIMATIONS = 2400;
 const MOST_FRAMES = 241;
 const MOST_FADE = 2 + 2 * 128;
 const MOST_PHASES = 12;
@@ -598,6 +600,13 @@ function keyframesOf(action) {
         frames.push({ offset: 1, opacity: frames[frames.length - 1].opacity });
     return frames;
 }
+/** The last action of each kind for each key: a key posed twice is posed by the last. */
+function lastOfEach(actions) {
+    const kept = new Map();
+    for (const action of actions)
+        kept.set(`${String(action[0])} ${String(action[1])}`, action);
+    return [...kept.values()];
+}
 function mountLoop(element, svg, loop, options) {
     const colour = (name, fallback) => (typeof loop.ink[name] === "string" && COLOUR.test(loop.ink[name]) ? loop.ink[name] : fallback);
     const { period, phases } = loop;
@@ -605,7 +614,11 @@ function mountLoop(element, svg, loop, options) {
     const marked = new Map();
     for (const found of svg.querySelectorAll("[data-k]")) {
         const key = found.getAttribute("data-k") ?? "";
-        marked.set(key, [...(marked.get(key) ?? []), found]);
+        const same = marked.get(key);
+        if (same === undefined)
+            marked.set(key, [found]);
+        else
+            same.push(found);
         // The SVG came as its still; from here on the animations say how everything stands.
         if (found.localName === "g")
             for (const name of ["opacity", "transform", "display"])
@@ -613,11 +626,13 @@ function mountLoop(element, svg, loop, options) {
     }
     // One animation for each thing that moves or comes and goes, held still: the clock below says where each is.
     const animations = [];
-    for (const action of loop.actions) {
+    for (const action of lastOfEach(loop.actions)) {
         const frames = keyframesOf(action);
         if (frames.length < 2)
             continue;
         for (const one of marked.get(String(action[1])) ?? []) {
+            if (animations.length >= MOST_ANIMATIONS)
+                break;
             const animation = one.animate(frames, { duration: period, easing: "linear", fill: "both" });
             animation.pause();
             animations.push(animation);
@@ -661,7 +676,15 @@ function mountLoop(element, svg, loop, options) {
         for (const animation of animations)
             animation.currentTime = at;
     };
-    const phaseAt = (at) => phases.findIndex((one, k) => at >= one[0] && (at < one[1] || (k === phases.length - 1 && at <= one[1])));
+    /** The last phase begun by `at` (phases may leave gaps, which count with the phase before); -1 before the first. */
+    const phaseAt = (at) => {
+        let found = -1;
+        phases.forEach((one, k) => {
+            if (at >= one[0])
+                found = k;
+        });
+        return found;
+    };
     /** The phase Next and Back count from: the one walked to (-1 before any), or, while it plays on, the one it is in. */
     const current = () => {
         if (until !== undefined || !running)
@@ -778,6 +801,8 @@ function mountLoop(element, svg, loop, options) {
         turnTo: () => undefined,
         destroy: () => {
             mounted = false;
+            // Gone from the page: nothing plays it again.
+            onScreen = false;
             halt();
             for (const animation of animations)
                 animation.cancel();
