@@ -238,7 +238,7 @@ pairs of atoms, so the largest molecule the limits allow takes well under a seco
 **The picture.** Painted far to near (balls, and each bond as two half-sticks in the colours of their atoms), what is
 further away faded toward the page; double and triple bonds as two or three thin sticks in the plane of their
 neighbours. The first view is the usual camera turned to where balls cover each other least, and not along the
-thinnest direction of a molecule that is not flat (ammonia from above looks flat). The figure is sized to the
+thinnest direction of a molecule of one centre that is not flat (ammonia from above looks flat). The figure is sized to the
 ball the molecule turns inside, so it keeps its size as it turns.
 
 **What it leaves out.** Handedness (`@`, `@@`) is not followed: each centre has the right shape but may be the mirror
