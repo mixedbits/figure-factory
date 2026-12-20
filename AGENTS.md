@@ -12,7 +12,8 @@ roadmap and status are in [`PLAN.md`](PLAN.md).
   review with real payloads before it merges, and hostile-input tests: specs at and over the limits, markup in text,
   references to nothing, inherited object keys.
 - **Code PRs:** merge (merge commit) once CI passes. While CI cannot run, merge once the local checks pass:
-  `pnpm typecheck`, `pnpm build` (with `dist/` committed), `pnpm test`, `node conformance/run.ts` and `pnpm mount-test`.
+  `pnpm typecheck`, `pnpm build` (with `dist/` committed), `pnpm test`, `pnpm conformance` and `pnpm mount-test`
+  (which needs Chromium: `pnpm exec playwright-core install chromium`).
 - **Docs-only PRs** (only Markdown files): **don't wait for CI**. Merge after the review:
   `gh pr merge <n> --merge --admin`.
 - Commits pushed after a PR merges aren't in it: open a new PR for them.
