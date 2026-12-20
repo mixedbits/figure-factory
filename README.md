@@ -7,6 +7,7 @@ where everything goes and how it looks, and gives back an SVG and notes on what 
 - Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`.
 - Illustrations: `illustration`, a labelled picture of a thing built from rough shapes with a material each.
 - 3D: `solid`, shaded solids placed by size and relation, with dimensions, vectors, cut-aways, three views and nets.
+- Molecules: `molecule`, a skeletal formula drawn from SMILES, with marked atoms, hydrogen bonds and reactions.
 - Any of them can be played in steps.
 
 It was made for [OpenMente](https://github.com/mixedbits/open-mente), and works with any model and any host: it runs

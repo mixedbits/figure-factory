@@ -46,6 +46,8 @@ const PICTURES = [
   ["solid-02-cone-in-cylinder", "light"],
   ["solid-05-earth", "dark"],
   ["solid-06-atom", "light"],
+  ["molecule-01-caffeine", "light"],
+  ["molecule-06-esterification", "dark"],
 ] as const;
 
 function example(name: string): string {

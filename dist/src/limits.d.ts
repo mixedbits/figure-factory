@@ -47,6 +47,11 @@ export declare const LIMITS: {
     /** The largest size or coordinate of a solid, and the smallest size. */
     readonly solidMax: 10000;
     readonly solidMin: 0.001;
+    /** A molecule: the characters of its SMILES, its atoms other than hydrogen, every atom, how deep its branches nest. */
+    readonly smiles: 500;
+    readonly heavyAtoms: 100;
+    readonly atoms: 160;
+    readonly branchDepth: 16;
     /** How many of each kind of message one figure can produce. */
     readonly errors: 20;
     readonly warnings: 40;

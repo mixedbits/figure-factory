@@ -7,6 +7,7 @@ import { readJson } from "./repair.js";
 import { quoted, Report, shown } from "./report.js";
 import { readMotion } from "./motion/steps.js";
 import { readSolidScene } from "./solid/validate.js";
+import { readMolecule } from "./molecule/validate.js";
 import { HUE_OF } from "./theme.js";
 function open(bag, kind, where, out) {
     return new Entry(bag, OBJECTS[kind], where, out);
@@ -650,6 +651,10 @@ export function typeOf(bag, out) {
         out.warn("type", 'missing; read as "solid" because the spec has solids');
         return "solid";
     }
+    if (type === "" && typeof bag["smiles"] === "string") {
+        out.warn("type", 'missing; read as "molecule" because the spec has a SMILES');
+        return "molecule";
+    }
     return "";
 }
 /** A version written as text: the number, with or without a `v` before it. */
@@ -821,12 +826,15 @@ export function readSpec(given, out) {
         spec = readIllustration(value, out);
     else if (type === "solid")
         spec = readSolidScene(value, out);
+    else if (type === "molecule")
+        spec = readMolecule(value, out);
     else
         out.error("type", `must be one of: ${ALL_TYPES.join(", ")}`);
     if (out.failed || spec === undefined)
         return undefined;
     // Motion is read last and never refuses a figure: a step that cannot be read is left out of a still that stands.
-    const motion = readMotion(value, spec, out);
+    // A molecule is not played in steps: its keys say so, as any key it does not have.
+    const motion = spec.type === "molecule" ? { draft: undefined, steps: undefined } : readMotion(value, spec, out);
     spec.motion = motion.draft;
     if (out.spec !== undefined) {
         const written = { version: FORMAT_VERSION, type, ...out.spec };

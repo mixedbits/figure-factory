@@ -12,13 +12,13 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Particles in solid, liquid, gas: \`illustration\` \`panels\`, one box each; same particle size in all, only spacing
   and order change. Use \`repeat\` with \`in\`.
 - Apparatus: \`illustration\` side view; vessels \`glass\`, liquids \`water\` or \`fluid\`, stands \`metal\`, heat \`fire\`.
+- Structural formulas: \`molecule\` from SMILES (skeletal: carbons are corners, OH and NH₂ written). Mark a group
+  with \`atoms\` (\`label\`, \`color\`). A reaction is \`"A.B>>C.D"\`, its conditions in \`conditions\`.
 - Ball-and-stick: \`solid\` spheres joined by thin cylinders (\`from\`, \`to\`). Atom colours: H \`white\`, C \`dark\`,
   O \`red\`, N \`blue\`, Cl \`green\`, S \`yellow\`, P \`orange\`, metals \`grey\`. Add a key in the caption.
 - Trends (radius, boiling point): \`bar\` or \`line\`.
-- Reactants left, products right; label conditions over the arrow.
 - Mistakes: a catalyst changing ΔH; gas particles drawn bigger; red and blue used for anything but O and N.
-- Not yet: skeletal and Lewis structures, wedge bonds, curved-arrow mechanisms, the periodic table. Give the
-  formula or SMILES as text instead of faking them.
+- Not yet: Lewis structures, wedge and dash bonds, curved-arrow mechanisms, the periodic table.
 
 \`\`\`json
 {"type":"plot","title":"Exothermic reaction","xLabel":"Reaction progress","yLabel":"Energy",
@@ -36,6 +36,8 @@ things that carry meaning; say the meaning in a label or the caption too.
   \`flows\` from high to low concentration; say "ATP" in an active pump's label.
 - Enzyme and substrate: \`illustration\` with \`steps\` (\`move\` the substrate into the site). The enzyme comes out
   unchanged.
+- Small molecules (amino acids, sugars, bases, drugs): \`molecule\` from SMILES; mark the α carbon or a group with
+  \`atoms\`. A hydrogen bond: write that H as \`[H]\` and join it to the N or O with \`interactions\`.
 - Kinetics (Michaelis–Menten): \`plot\` or \`scatter\`, rate against [S], Vmax and Km in labels or the caption.
 - Mistakes: membranes with no sides named; an inhibitor drawn as an arrow; enzymes used up.
 - Not yet: ribbon protein structures, the DNA helix, SBGN symbols. Describe them or use a host's own tool.

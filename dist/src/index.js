@@ -6,6 +6,7 @@ import { renderStepPanels } from "./motion/panels.js";
 import { bodyKey, planMotion } from "./motion/plan.js";
 import { applyStates, buildTimeline, stateAt } from "./motion/timeline.js";
 import { Report } from "./report.js";
+import { renderMolecule } from "./molecule/render.js";
 import { renderSequence } from "./sequence.js";
 import { renderSolid } from "./solid/render.js";
 import { setPrinting } from "./print.js";
@@ -37,6 +38,8 @@ function drawSpec(spec, theme, id, maxWidth, report, turn) {
         return renderIllustration(spec, theme, id, maxWidth, report);
     if (spec.type === "solid")
         return renderSolid(spec, theme, id, maxWidth, report, turn);
+    if (spec.type === "molecule")
+        return renderMolecule(spec, theme, id, maxWidth, report);
     if ("nodes" in spec)
         return renderDiagram(spec, theme, id, maxWidth, report);
     if ("participants" in spec)

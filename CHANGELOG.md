@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A new kind, `molecule`: a skeletal formula drawn from a SMILES string, read and laid out by the engine itself (rings
+  as regular polygons, fused rings, zigzag chains, heteroatoms with their hydrogens, charges, Kekulé double bonds).
+  Atoms can be marked by number with a label or a colour, `interactions` draw dashed bonds such as hydrogen bonds
+  between two molecules, and `A.B>>C` draws a reaction with its `conditions` over the arrow. Format v1 only gains keys.
+- Help: a section for `molecule`; a few lines elsewhere said more briefly to keep the whole help under 7,000
+  characters. The chemistry and biochemistry recipes use `molecule` for structures.
+
 ## figurefactory 0.1.2 (2026-12-19)
 
 - Subject recipes: `RECIPE_SUBJECTS` and `recipeFor(subject)` give short guidance on how textbooks draw figures in

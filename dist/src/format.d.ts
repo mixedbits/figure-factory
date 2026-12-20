@@ -75,6 +75,9 @@ export declare const OBJECTS: {
     readonly point: ObjectFormat;
     readonly angle: ObjectFormat;
     readonly dim: ObjectFormat;
+    readonly molecule: ObjectFormat;
+    readonly atom: ObjectFormat;
+    readonly interaction: ObjectFormat;
     readonly step: ObjectFormat;
 };
 export type ObjectName = keyof typeof OBJECTS;
@@ -82,7 +85,7 @@ export type ObjectName = keyof typeof OBJECTS;
 export declare const SOLID_COMMON: readonly string[];
 export declare const GRAPH_TYPES: readonly ["architecture", "state", "flow"];
 export declare const CHART_TYPES: readonly ["bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot"];
-export declare const ALL_TYPES: readonly ["architecture", "state", "flow", "sequence", "bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot", "illustration", "solid"];
+export declare const ALL_TYPES: readonly ["architecture", "state", "flow", "sequence", "bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot", "illustration", "solid", "molecule"];
 export declare const TYPE_ALIASES: Readonly<Record<string, string>>;
 /** What an architecture node or a sequence's participant is; each has its own icon and tint. */
 export declare const ROLE_KINDS: readonly ["user", "client", "mobile", "cdn", "loadbalancer", "gateway", "service", "api", "function", "worker", "queue", "cache", "database", "storage", "search", "auth", "external", "monitor", "mail", "scheduler", "model", "file"];
