@@ -212,3 +212,35 @@ deep, a budget for the Kekulé search) keep its work small whatever a spec holds
 than none), as are the directions of double bonds. A large ring or a crowded cage can come out with atoms close
 together; the engine says so in a note. The graph is kept apart from the drawing, so a 3D ball-and-stick view can be
 built on it.
+
+## Molecules in 3D: a view of the molecule kind, the shape worked out by the engine (2026-12-20)
+
+**Decision.** A molecule's ball-and-stick model is the `molecule` kind with `"view": "3d"` (`"skeletal"`, the
+default, is the flat formula). The engine works out the shape from the same graph the skeletal formula is drawn
+from (`src/molecule/geometry.ts`) and paints balls and sticks itself (`src/molecule/balls.ts`), with the 3D scenes'
+camera, light and turning. Written for this engine; nothing is ported from a cheminformatics toolkit.
+
+**Why a view, not a kind.** It is the same molecule, numbered the same way, with the same marks and interactions:
+one key that only adds keeps format v1 and lets a model switch a figure between the two by one word. A `solid`
+scene of spheres and rods would ask the model for every coordinate, which is what SMILES spares it.
+
+**How the shape is found.** Each atom's steric number (neighbours and lone pairs, from its valence electrons and
+charge) gives the angles round it: 180°, 120° or 109.5°, closed up by lone pairs (104.5° for two, 107° for one), and
+the trigonal-bipyramid and octahedral places for five and six, lone pairs first in the equator and opposite each
+other. An aromatic atom and a nitrogen next to a double bond are flat. Ring atoms take their polygon's angle in a flat
+ring and pucker in a saturated one. Bond lengths come from a table by element pair and order, and covalent radii
+otherwise. The atoms start from the flat layout, nudged off its plane, and are moved by projecting constraints in
+turn: bonds, angles (as 1–3 distances), flat groups (an atom in its neighbours' plane, the atoms round a double bond
+in one plane), straight angles, staggered single bonds between tetrahedral atoms, and atoms that are not bonded
+kept apart. A last round with only bonds and angles brings every bond to its length. The rounds are bounded by the
+pairs of atoms, so the largest molecule the limits allow takes well under a second.
+
+**The picture.** Painted far to near (balls, and each bond as two half-sticks in the colours of their atoms), what is
+further away faded toward the page; double and triple bonds as two or three thin sticks in the plane of their
+neighbours. The first view is the usual camera turned to where balls cover each other least, and not along the
+thinnest direction of a molecule that is not flat (ammonia from above looks flat). The figure is sized to the
+ball the molecule turns inside, so it keeps its size as it turns.
+
+**What it leaves out.** Handedness (`@`, `@@`) is not followed: each centre has the right shape but may be the mirror
+image, and the engine says so. Rings are not forced into a chair; they settle into a pucker with no clashes. A
+reaction is drawn skeletal. Space-filling models and lone pairs drawn as lobes are not drawn.

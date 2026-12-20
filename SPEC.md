@@ -183,6 +183,11 @@ Most keys say what they are. These do not, or share a word with something else o
   A SMILES that cannot be read refuses the spec, saying where it stopped. **Atom numbers** (`atoms[].at`,
   `interactions[].from` and `to`) count the atoms from 0 in the order the SMILES writes them; a hydrogen is an atom
   only when it is written as one (`[H]`). A number that is not one of the molecule's atoms leaves out the entry.
+- **`view`** (a molecule): `skeletal` (the default) draws the skeletal formula; `3d` a ball-and-stick model whose
+  shape the engine works out from the SMILES (VSEPR angles, bond lengths by element and order, every hydrogen as a
+  ball, flat aromatic rings, staggered single bonds), which can be turned. An interaction joining two N or O atoms
+  is drawn from the hydrogen between them. Handedness (`@`) is not followed. A reaction is always drawn skeletal,
+  with a warning.
 
 ## The two forms: lenient and strict
 
