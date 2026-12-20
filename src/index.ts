@@ -7,6 +7,7 @@ import { type PanelPicture, renderStepPanels } from "./motion/panels.ts";
 import { bodyKey, type Plan, planMotion } from "./motion/plan.ts";
 import { applyStates, buildTimeline, stateAt, type Timeline } from "./motion/timeline.ts";
 import { Report } from "./report.ts";
+import { cameraFor, renderBalls } from "./molecule/balls.ts";
 import { renderMolecule } from "./molecule/render.ts";
 import { renderSequence } from "./sequence.ts";
 import type { Kept } from "./solid/labels.ts";
@@ -15,6 +16,7 @@ import { setPrinting } from "./print.ts";
 import { beginWork, endWork, Work } from "./solid/work.ts";
 import { Stage } from "./solid/stage.ts";
 import type { Scene3 } from "./solid/types.ts";
+import type { MoleculeSpec } from "./molecule/types.ts";
 import { type FigureSpec, readSpec } from "./spec.ts";
 import { esc, hashId, isPlainId } from "./svg.ts";
 import { wellFormed } from "./text.ts";
@@ -106,6 +108,7 @@ const DEFAULT_WIDTH = 860;
 function drawSpec(spec: FigureSpec, theme: Theme, id: string, maxWidth: number, report: Report, turn?: Turn): Drawn {
   if (spec.type === "figure") return renderIllustration(spec, theme, id, maxWidth, report);
   if (spec.type === "solid") return renderSolid(spec, theme, id, maxWidth, report, turn);
+  if (spec.type === "molecule" && spec.view === "3d") return renderBalls(spec, theme, id, maxWidth, report);
   if (spec.type === "molecule") return renderMolecule(spec, theme, id, maxWidth, report);
   if ("nodes" in spec) return renderDiagram(spec, theme, id, maxWidth, report);
   if ("participants" in spec) return renderSequence(spec, theme, id, maxWidth, report);
@@ -330,6 +333,7 @@ function canTurn(scene: Scene3): boolean {
  */
 function turnable(result: RenderResult, setting: Setting): RenderResult {
   const { spec, plan, stage, theme, id, maxWidth } = setting;
+  if (result.ok && spec.type === "molecule" && spec.view === "3d") return turnableMolecule(result, spec, theme, id, maxWidth);
   if (!result.ok || spec.type !== "solid") return result;
   const turns = canTurn(spec);
   if (turns) result.view = { ...spec.camera };
@@ -351,6 +355,24 @@ function turnable(result: RenderResult, setting: Setting): RenderResult {
       if (plan !== undefined) endMarks();
       setPrinting(false);
       endWork();
+    }
+  };
+  return result;
+}
+
+/**
+ * A molecule's 3D model with what `mount` needs to turn it: the model drawn again from any camera. It has no steps,
+ * and its shape was worked out when the spec was read, so a frame only paints.
+ */
+function turnableMolecule(result: RenderResult & { ok: true }, spec: MoleculeSpec, theme: Theme, id: string, maxWidth: number): RenderResult {
+  result.view = { ...cameraFor(spec.model!) };
+  result.frame = (_played, azimuth, elevation) => {
+    const turn = Number.isFinite(azimuth) && Number.isFinite(elevation) ? { azimuth, elevation } : undefined;
+    setPrinting(theme.print === true);
+    try {
+      return renderBalls(spec, theme, id, maxWidth, new Report(), turn).svg;
+    } finally {
+      setPrinting(false);
     }
   };
   return result;

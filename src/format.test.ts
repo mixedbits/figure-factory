@@ -571,6 +571,7 @@ describe("the schema and the reader", () => {
       [COLORS, format.COLOR_ALIASES],
       [format.MATERIALS, format.MATERIAL_ALIASES],
       [format.VIEWS_NAMED, format.VIEW_ALIASES],
+      [format.MOLECULE_VIEWS, format.MOLECULE_VIEW_ALIASES],
       [format.MEASURES, format.MEASURE_ALIASES],
       [VECTOR_DIRECTIONS, format.VECTOR_DIRECTION_ALIASES],
       [ALL_TYPES, format.TYPE_ALIASES],
