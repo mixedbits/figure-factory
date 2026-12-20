@@ -97,6 +97,7 @@ function listRows(): string[] {
     ["`labels` of an illustration", format.LABEL_SIDES, {}],
     ["side of a part a link ends on (`\"id.left\"`)", format.LINK_SIDES, {}],
     ["`view` of a 3D figure or of a step", format.VIEWS_NAMED, format.VIEW_ALIASES],
+    ["`view` of a molecule", format.MOLECULE_VIEWS, format.MOLECULE_VIEW_ALIASES],
     ["`cut` of a sphere", format.CUTS, {}],
     ["`axis` of a solid", format.AXES, {}],
     ["`measure` of a dimension", format.MEASURES, format.MEASURE_ALIASES],

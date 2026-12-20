@@ -256,7 +256,7 @@ one into anything that interprets it.
 | A point (`points[]`) | `id`, `at`, `label` |  |  |
 | An angle (`angles[]`) | `id`, `at`, `from`, `to`, `label` |  |  |
 | A dimension (`dims[]`): a measure `of` a solid, or the distance `from` one place `to` another | `id`, `of`, `measure`, `from`, `to`, `label` |  |  |
-| A `molecule` | `version`, `type`, `title`, `subtitle`, `caption`, `smiles`, `atoms`, `interactions`, `conditions` |  |  |
+| A `molecule` | `version`, `type`, `title`, `subtitle`, `caption`, `smiles`, `view`, `atoms`, `interactions`, `conditions` |  |  |
 | A marked atom (`atoms[]`), by its number in the SMILES | `at`, `label`, `color` | `colour` → `color` |  |
 | An interaction (`interactions[]`) between two atoms, by their numbers | `from`, `to`, `label` |  |  |
 | A step (`steps[]`) | `caption`, `show`, `hide`, `focus`, `run`, `move`, `turn`, `grow`, `set`, `view` | `text` → `caption`, `title` → `caption`, `highlight` → `focus` |  |
@@ -314,6 +314,7 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `labels` of an illustration | `both`, `left`, `right` |  |
 | side of a part a link ends on (`"id.left"`) | `left`, `right`, `top`, `bottom` |  |
 | `view` of a 3D figure or of a step | `iso`, `front`, `side`, `top`, `above`, `low` | `isometric` → `iso`, `3d` → `iso`, `default` → `iso`, `plan` → `top`, `elevation` → `front` |
+| `view` of a molecule | `skeletal`, `3d` | `flat` → `skeletal`, `2d` → `skeletal`, `structural` → `skeletal`, `ballandstick` → `3d`, `ballstick` → `3d`, `balls` → `3d`, `model` → `3d`, `threed` → `3d` |
 | `cut` of a sphere | `octant`, `quarter`, `half` |  |
 | `axis` of a solid | `x`, `y`, `z` |  |
 | `measure` of a dimension | `r`, `d`, `h`, `w` | `radius` → `r`, `diameter` → `d`, `depth` → `d`, `l` → `d`, `length` → `d`, `height` → `h`, `width` → `w` |

@@ -37,7 +37,7 @@ Keep names and messages short.
 
 ## Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`
 
-All take `source`, `xLabel`, `yLabel`, `unit` (`"%"`, `"$"`). At most 6 series.
+All take `source`, `xLabel`, `yLabel`, `unit` (`"%"`). At most 6 series.
 
 ```json
 {"type":"bar","x":["Q1","Q2"],"stacked":false,
@@ -117,9 +117,9 @@ x comes toward the viewer, y runs right, z is up; the front view looks along x.
 
 ## `molecule`
 
-`"smiles":"CC(=O)[O-]"` is drawn as a skeletal formula. `.` parts molecules; `A>>B` is a reaction,
-`conditions` over its arrow. Atoms count from 0 (H only as `[H]`): `atoms` {at, label, color},
-`interactions` {from, to, label}.
+`"smiles":"CC(=O)[O-]"`: skeletal formula; `"view":"3d"`: ball-and-stick. `.` parts molecules;
+`A>>B` is a reaction, `conditions` over its arrow. Atoms count from 0 (H only as `[H]`): `atoms` {at, label,
+color}, `interactions` {from, to, label}.
 
 ## Steps (any type)
 
