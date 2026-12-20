@@ -14,8 +14,9 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Apparatus: \`illustration\` side view; vessels \`glass\`, liquids \`water\` or \`fluid\`, stands \`metal\`, heat \`fire\`.
 - Structural formulas: \`molecule\` from SMILES (skeletal: carbons are corners, OH and NH₂ written). Mark a group
   with \`atoms\` (\`label\`, \`color\`). A reaction is \`"A.B>>C.D"\`, its conditions in \`conditions\`.
-- Ball-and-stick: \`solid\` spheres joined by thin cylinders (\`from\`, \`to\`). Atom colours: H \`white\`, C \`dark\`,
-  O \`red\`, N \`blue\`, Cl \`green\`, S \`yellow\`, P \`orange\`, metals \`grey\`. Add a key in the caption.
+- Shape in space (VSEPR, bond angles, bent water, pyramidal ammonia, tetrahedral carbon, a puckered ring):
+  \`molecule\` with \`"view":"3d"\`, a ball-and-stick model the engine builds from the SMILES, hydrogens and colours
+  included; skeletal for connectivity, functional groups and reactions. Say the angle in the caption.
 - Trends (radius, boiling point): \`bar\` or \`line\`.
 - Mistakes: a catalyst changing ΔH; gas particles drawn bigger; red and blue used for anything but O and N.
 - Not yet: Lewis structures, wedge and dash bonds, curved-arrow mechanisms, the periodic table.
@@ -37,7 +38,9 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Enzyme and substrate: \`illustration\` with \`steps\` (\`move\` the substrate into the site). The enzyme comes out
   unchanged.
 - Small molecules (amino acids, sugars, bases, drugs): \`molecule\` from SMILES; mark the α carbon or a group with
-  \`atoms\`. A hydrogen bond: write that H as \`[H]\` and join it to the N or O with \`interactions\`.
+  \`atoms\`. A hydrogen bond: write that H as \`[H]\` and join it to the N or O with \`interactions\`; with
+  \`"view":"3d"\` join the two O or N atoms and the bond is drawn from the hydrogen, straight. 3D for shape and
+  H-bonding, skeletal for structure.
 - Kinetics (Michaelis–Menten): \`plot\` or \`scatter\`, rate against [S], Vmax and Km in labels or the caption.
 - Mistakes: membranes with no sides named; an inhibitor drawn as an arrow; enzymes used up.
 - Not yet: ribbon protein structures, the DNA helix, SBGN symbols. Describe them or use a host's own tool.

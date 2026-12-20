@@ -193,7 +193,10 @@ describe("a molecule drawn in 3D", () => {
 
   it("reads other words for the view, warns of one it does not know, and draws a reaction skeletal", () => {
     expect(drawn({ smiles: "CCO", view: "ball-and-stick" }).view).toBeDefined();
-    expect(renderFigure({ type: "molecule", smiles: "CCO", view: "flat" }).ok && renderFigure({ type: "molecule", smiles: "CCO" }).view).toBeUndefined();
+    for (const view of ["flat", undefined]) {
+      const flat = renderFigure({ type: "molecule", smiles: "CCO", view });
+      expect(flat.ok && flat.view).toBeUndefined();
+    }
     const unknown = renderFigure({ type: "molecule", smiles: "CCO", view: "spacefill" });
     expect(unknown.ok && unknown.warnings.join(" ")).toContain("is not one of: skeletal, 3d");
     const reaction = renderFigure({ type: "molecule", smiles: "CCO.CC(=O)O>>CCOC(C)=O.O", view: "3d" });

@@ -1,9 +1,10 @@
-import { COLOR_ALIASES, COLORS, OBJECTS } from "../format.js";
+import { COLOR_ALIASES, COLORS, MOLECULE_VIEW_ALIASES, MOLECULE_VIEWS, OBJECTS } from "../format.js";
 import { LIMITS } from "../limits.js";
 import { isBag, listOf, numberOf, textOf } from "../read.js";
 import { Entry, readName, titlesOf } from "../reading.js";
 import { quoted } from "../report.js";
 import { HUE_OF } from "../theme.js";
+import { buildModel } from "./geometry.js";
 import { readSmiles } from "./smiles.js";
 /**
  * Reading a `molecule` spec: its SMILES, the atoms it marks by number, the interactions between atoms, and what is
@@ -113,6 +114,16 @@ function smilesOf(top, out) {
     out.warn("smiles", `"${quoted(text.slice(space).trim())}" after the first space is not SMILES; ignored`);
     return text.slice(0, space);
 }
+/** How the molecule is drawn: skeletal unless the spec asks for 3D, and a reaction always skeletal. */
+function viewOf(top, reaction, out) {
+    const view = readName(top, "view", MOLECULE_VIEWS, MOLECULE_VIEW_ALIASES, "drawn skeletal", out) ?? "skeletal";
+    if (view === "3d" && reaction) {
+        out.warn("view", "a reaction is drawn skeletal, its arrow between the two sides; draw a molecule of it in 3D on its own");
+        top.put("view", "skeletal");
+        return "skeletal";
+    }
+    return view;
+}
 export function readMolecule(bag, out) {
     const top = new Entry(bag, OBJECTS.molecule, "spec", out);
     const smiles = smilesOf(top, out);
@@ -140,7 +151,11 @@ export function readMolecule(bag, out) {
         conditions = written;
         top.put("conditions", written);
     }
+    const view = viewOf(top, molecule.reaction, out);
     const titles = titlesOf(top);
     out.spec = top.canon;
-    return { type: "molecule", ...titles, smiles, molecule, atoms, interactions, conditions };
+    const spec = { type: "molecule", ...titles, smiles, molecule, view, atoms, interactions, conditions };
+    if (view === "3d")
+        spec.model = buildModel(molecule, interactions);
+    return spec;
 }

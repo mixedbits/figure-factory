@@ -1,4 +1,4 @@
-import { ARROWS, AXES, BOUNDS, COLORS, CUTS, DIRECTIONS, EDGE_KINDS, FLOW_KINDS, FORMAT_VERSION, ID_PATTERN, LABEL_SIDES, LINK_SIDES, LINK_WITHOUT, MATERIALS, MEASURES, MESSAGE_KINDS, NOT_REPEATED, OBJECTS, PART_FORMATS, PART_SHAPES, ROLE_KINDS, SOLID_COMMON, SOLID_PLACES, SOLID_SHAPE_OPTIONS, SOLID_SHAPES, STATE_KINDS, VECTOR_DIRECTIONS, VIEWS_NAMED, } from "./format.js";
+import { ARROWS, AXES, BOUNDS, COLORS, CUTS, DIRECTIONS, EDGE_KINDS, FLOW_KINDS, FORMAT_VERSION, ID_PATTERN, LABEL_SIDES, LINK_SIDES, LINK_WITHOUT, MATERIALS, MEASURES, MESSAGE_KINDS, NOT_REPEATED, OBJECTS, PART_FORMATS, PART_SHAPES, ROLE_KINDS, SOLID_COMMON, SOLID_PLACES, SOLID_SHAPE_OPTIONS, SOLID_SHAPES, STATE_KINDS, VECTOR_DIRECTIONS, VIEWS_NAMED, MOLECULE_VIEWS, } from "./format.js";
 import { LIMITS } from "./limits.js";
 /** Where the schema is published: the file at this path of the repository the engine lives in. */
 const SCHEMA_ID = "https://raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json";
@@ -366,7 +366,7 @@ function buildSchema() {
     defs["atom"] = formatted("atom", { at: ATOM, label: LABEL, color: ref("color") }, ["at"]);
     defs["interaction"] = formatted("interaction", { from: ATOM, to: ATOM, label: LABEL }, ["from", "to"]);
     const { steps: _steps, animate: _animate, ...still } = everyFigure(["molecule"]);
-    defs["moleculeFigure"] = formatted("molecule", { ...still, smiles: { type: "string", minLength: 1, maxLength: LIMITS.smiles, pattern: "^\\S+$" }, atoms: list(ref("atom"), 0, LIMITS.marks), interactions: list(ref("interaction"), 0, LIMITS.marks), conditions: LABEL }, ["type", "smiles"]);
+    defs["moleculeFigure"] = formatted("molecule", { ...still, smiles: { type: "string", minLength: 1, maxLength: LIMITS.smiles, pattern: "^\\S+$" }, view: enumOf(MOLECULE_VIEWS), atoms: list(ref("atom"), 0, LIMITS.marks), interactions: list(ref("interaction"), 0, LIMITS.marks), conditions: LABEL }, ["type", "smiles"]);
     const figures = ["architectureFigure", "stateFigure", "flowFigure", "sequenceFigure", "barChart", "seriesChart", "slicesChart", "histogramChart", "plotChart", "illustration", "solidFigure", "moleculeFigure"];
     return {
         $schema: "https://json-schema.org/draft/2020-12/schema",
