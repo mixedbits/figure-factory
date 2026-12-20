@@ -78,8 +78,11 @@ holds them, for the resvg-js version in `pnpm-lock.yaml`, with its SHA-256 under
 `scripts/notices.json`. If it is missing for that version, or resvg-js's version has changed, regenerate it first
 (`sh scripts/licenses/resvg-js-crates.sh <version>`, which needs cargo and cargo-about), review it, record its
 SHA-256, and record the new version's published files with `node scripts/notices.ts --record @resvg/resvg-js@<version>`
-and the same for each of the 8 `@resvg/resvg-js-<platform>` packages, through a PR. No bundle is released without
-it: the notices check fails a bundle that holds a binary without it.
+and the same for each of the 8 `@resvg/resvg-js-<platform>` packages (it refuses unless the tarball's sha512 equals
+the registry's and the lockfile's integrity), through a PR. The same holds for `@resvg/resvg-wasm`'s WebAssembly binary, which is built
+from the same crates, if a bundle carries it (`scripts/licenses/resvg-wasm-<version>-crates.md`, keyed `@resvg/resvg-wasm@<version>` under
+`crates`). No bundle is released without them: the notices check fails a bundle that holds a recorded binary
+without its crates' notice, and any native or WebAssembly binary that is not recorded.
 
 One bundle for each of these 8 platforms, which resvg-js ships prebuilt binaries for:
 

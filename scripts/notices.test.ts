@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { bundle as buildBundle } from "./bundle.ts";
-import { check, judgeExpression, writeNotices } from "./notices.ts";
+import { check, judgeExpression, recordPackage, writeNotices } from "./notices.ts";
 
 /**
  * The notices check, on bundles and packages built here in a temporary directory: a clean set passes; a GPL
@@ -226,7 +226,7 @@ describe("a bundle", () => {
     expect(readFileSync(join(root, "licenses/crates.md"), "utf8")).toBe(CRATES);
     expect(check(root, "bundle", path).problems).toEqual([]);
     rmSync(join(root, "licenses/crates.md"));
-    expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js-other-platform@2.6.2: licenses/crates.md, the notices of the Rust crates in its binary, is missing or differs"]);
+    expect(check(root, "bundle", path).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
   });
 
   it("fails on a link out of the bundle and on an absolute path in a file or a name", () => {
@@ -241,6 +241,93 @@ describe("a bundle", () => {
       "config.json holds an absolute path",
       "node_modules/.cache/file+..+..+tmp+x/a.txt: an absolute path in a file or folder name",
     ]);
+  });
+});
+
+describe("a bundle, against evasions", () => {
+  /** Writes the notices after the change, so only the change itself can fail. */
+  function problemsWith(files: Record<string, string | Buffer>): string[] {
+    const root = bundle();
+    const path = manifest(root);
+    for (const [file, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), content);
+    }
+    writeNotices(root, path);
+    return check(root, "bundle", path).problems;
+  }
+
+  it("finds GPL-family text however it is written, and wherever the licence file is", () => {
+    const texts: Record<string, string> = {
+      "node_modules/small/LICENSE": "This program is free software under the terms of the GNU General Public License v3.\n",
+      "node_modules/small/LICENSE.md": "# GNU General Public\nLicense v3.0\n",
+      "node_modules/small/COPYING.LESSER": "gnu  lesser general public license\n",
+      "node_modules/small/LGPL.txt": "Licensed as LGPL-2.1-or-later\n",
+      "node_modules/small/lib/LICENSE": "GNU GENERAL PUBLIC LICENSE\nVersion 3\n",
+    };
+    for (const [file, text] of Object.entries(texts)) {
+      expect(problemsWith({ [file]: text }), file).toContain("small@1.0.0: its licence file holds GPL-family text");
+    }
+  });
+
+  it("infers no licence from a phrase when the manifest names none", () => {
+    expect(problemsWith({
+      "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0" }),
+      "node_modules/small/LICENSE": "Permission is hereby granted, free of charge, to evaluate only.\n",
+    })).toEqual(["small@1.0.0: no licence found"]);
+  });
+
+  it("holds a recorded package to a recorded version, whatever its manifest says", () => {
+    const relabelled = JSON.stringify({ name: "@resvg/resvg-js", version: "2.6.2", license: "MIT" });
+    expect(problemsWith({ "node_modules/@resvg/resvg-js/package.json": relabelled })).toEqual([
+      "node_modules/@resvg/resvg-js/package.json is not @resvg/resvg-js@2.6.2 as published: ship it unmodified",
+    ]);
+    const bumped = JSON.stringify({ name: "@resvg/resvg-js", version: "2.6.3", license: "MIT" });
+    expect(problemsWith({ "node_modules/@resvg/resvg-js/package.json": bumped })).toEqual([
+      "@resvg/resvg-js@2.6.3: @resvg/resvg-js is recorded in scripts/notices.json, but not this version",
+    ]);
+  });
+
+  it("knows a recorded binary under any name, and refuses one that is not recorded", () => {
+    const renamed = { "node_modules/bin/package.json": JSON.stringify({ name: "bin", version: "1.0.0", license: "MIT" }), "node_modules/bin/LICENSE": MIT };
+    expect(problemsWith({ ...renamed, "node_modules/bin/x.node": "binary /home/builder/path" })).toEqual([]);
+    expect(problemsWith({ ...renamed, "node_modules/bin/x.node": "another binary" })).toEqual([
+      "node_modules/bin/x.node: a native binary that is not recorded as published in scripts/notices.json",
+    ]);
+    expect(problemsWith({ ...renamed, "node_modules/bin/x": "\u0000asm a WebAssembly module" })).toEqual([
+      "node_modules/bin/x: a native binary that is not recorded as published in scripts/notices.json",
+    ]);
+    const root = bundle();
+    const path = manifest(root);
+    put(root, { ...renamed, "node_modules/bin/x.node": "binary /home/builder/path" });
+    writeNotices(root, path);
+    rmSync(join(root, "licenses/crates.md"));
+    expect(check(root, "bundle", path).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
+  });
+
+  it("finds an absolute path in any of its forms", () => {
+    const paths = ["D:\\builds", "c:/users/x", "\\\\server\\share", "~/dev/x", "/var/folders/ab/T", "/Volumes/Work", "/root/x", "/mnt/c", "%2FUsers%2Fx", "file:%2F%2F%2Fx"];
+    for (const where of paths) {
+      expect(problemsWith({ "node_modules/small/index.js": `const where = "${where}";\n` }), where).toEqual(["node_modules/small/index.js holds an absolute path"]);
+    }
+    expect(problemsWith({ "data.bin": Buffer.concat([Buffer.from([0]), Buffer.from("C:\\Users\\x", "utf16le")]) })).toEqual(["data.bin holds an absolute path"]);
+    expect(problemsWith({ "node_modules/small/index.js": 'fetch("https://example.org/a"); const t = a ? b : c; const fonts = "C:\\\\Windows\\\\Fonts";\n' })).toEqual([]);
+  });
+
+  it("checks the bundle's own files for SPDX headers and GPL text", () => {
+    expect(problemsWith({ "vendor/thing.js": "// SPDX-License-Identifier: GPL-3.0-only\n" })).toEqual([
+      'vendor/thing.js: SPDX-License-Identifier "GPL-3.0-only" is not on the allowlist',
+      "vendor/thing.js holds GPL-family licence text",
+    ]);
+    expect(problemsWith({ "vendor/ok.js": "/* SPDX-License-Identifier: MIT */\n" })).toEqual([]);
+  });
+});
+
+describe("recording a package", () => {
+  it("takes only name@exact-version from the registry", () => {
+    for (const spec of ["./evil", "/tmp/evil", "@resvg/resvg-js@latest", "@resvg/resvg-js@^2.6.2", "resvg", "file:evil@1.0.0"]) {
+      expect(() => recordPackage(spec, "/nonexistent.json"), spec).toThrow("name@exact-version");
+    }
   });
 });
 
@@ -269,14 +356,20 @@ describe("a bundle built from a workspace", () => {
       "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
       "packages/lib/package.json": JSON.stringify({ name: "lib", version: "1.2.3", license: "Apache-2.0", main: "index.js" }),
       "packages/lib/index.js": "module.exports = 'from lib';\n",
-      "packages/server/package.json": JSON.stringify({ name: "server", version: "1.0.0", license: "Apache-2.0", main: "index.js", dependencies: { lib: "workspace:*" } }),
-      "packages/server/index.js": "console.log(require('lib'));\n",
+      "packages/mid/package.json": JSON.stringify({ name: "mid", version: "0.2.0", license: "Apache-2.0", main: "index.js", peerDependencies: { lib: "workspace:*" }, dependencies: { leaf: "workspace:^" }, devDependencies: { lib: "workspace:*" } }),
+      "packages/mid/index.js": "module.exports = require('lib') + ' via mid and ' + require('leaf');\n",
+      "packages/leaf/package.json": JSON.stringify({ name: "leaf", version: "0.0.5", license: "MIT", main: "index.js" }),
+      "packages/leaf/index.js": "module.exports = 'leaf';\n",
+      "packages/server/package.json": JSON.stringify({ name: "server", version: "1.0.0", license: "Apache-2.0", main: "index.js", dependencies: { lib: "workspace:*", mid: "workspace:*" } }),
+      "packages/server/index.js": "console.log(require('mid'));\n",
     });
     execFileSync("pnpm", ["install", "--offline"], { cwd: work, stdio: "ignore" });
     const out = join(work, "out");
     expect(buildBundle(join(work, "packages/server"), "linux-x64-musl", out)).toEqual([]);
-    expect(JSON.parse(readFileSync(join(out, "package.json"), "utf8")).dependencies).toEqual({ lib: "1.2.3" });
-    expect(execFileSync("node", ["index.js"], { cwd: out, encoding: "utf8" })).toBe("from lib\n");
+    expect(JSON.parse(readFileSync(join(out, "package.json"), "utf8")).dependencies).toEqual({ lib: "1.2.3", mid: "0.2.0" });
+    const mid = JSON.parse(readFileSync(join(out, "node_modules/mid/package.json"), "utf8"));
+    expect([mid.peerDependencies, mid.dependencies, mid.devDependencies]).toEqual([{ lib: "1.2.3" }, { leaf: "^0.0.5" }, undefined]);
+    expect(execFileSync("node", ["index.js"], { cwd: out, encoding: "utf8" })).toBe("from lib via mid and leaf\n");
   });
 });
 

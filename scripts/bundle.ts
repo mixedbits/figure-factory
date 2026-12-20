@@ -44,22 +44,52 @@ function workspaceRoot(from: string): string {
   }
 }
 
-/** Gives each dependency that points at a path (a workspace package) the version installed in the bundle. */
-function pinLocalDependencies(out: string): void {
-  const path = join(out, "package.json");
-  const pkg = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
-  delete pkg["devDependencies"];
-  for (const field of DEPENDENCY_FIELDS) {
-    const deps = pkg[field] as Record<string, string> | undefined;
-    if (!deps) continue;
-    for (const [name, range] of Object.entries(deps)) {
-      if (!/^(workspace|file|link):|@(file|link):/.test(range)) continue;
-      const installed = JSON.parse(readFileSync(join(out, "node_modules", name, "package.json"), "utf8")) as { version: string };
-      deps[name] = installed.version;
-    }
-    if (Object.keys(deps).length === 0) delete pkg[field];
+const LOCAL_RANGE = /^(workspace|file|link):|@(file|link):/;
+
+/** The version of `name` installed where `from` would find it, without leaving `out`. */
+function installedVersion(name: string, from: string, out: string): string {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const manifest = join(dir, "node_modules", name, "package.json");
+    if (existsSync(manifest)) return (JSON.parse(readFileSync(manifest, "utf8")) as { version: string }).version;
+    if (dir === out) throw new Error(`${name}, needed by ${from}, is not in the bundle`);
   }
-  writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+}
+
+/** What a published package says for a local range: `workspace:^` becomes `^1.2.3`, as `pnpm publish` writes it. */
+function publishedRange(range: string, version: string): string {
+  const workspace = /^workspace:(.*)$/.exec(range);
+  if (!workspace) return version;
+  const rest = workspace[1]!;
+  if (rest === "*" || rest === "") return version;
+  if (rest === "^" || rest === "~") return `${rest}${version}`;
+  return rest;
+}
+
+/**
+ * Gives each dependency that points at the workspace or a path the version installed in the bundle, in the bundle's
+ * own manifest and in every workspace package deployed into it, and drops their devDependencies.
+ */
+function pinLocalDependencies(out: string): void {
+  const manifests = [join(out, "package.json")];
+  const entries = readdirSync(join(out, "node_modules"), { recursive: true, withFileTypes: true });
+  for (const entry of entries) if (entry.isFile() && entry.name === "package.json") manifests.push(join(entry.parentPath, entry.name));
+  for (const path of manifests) {
+    const text = readFileSync(path, "utf8");
+    const pkg = JSON.parse(text) as Record<string, unknown>;
+    const fields = [...DEPENDENCY_FIELDS, "devDependencies"];
+    const local = fields.some((field) => Object.values((pkg[field] as Record<string, string> | undefined) ?? {}).some((range) => LOCAL_RANGE.test(range)));
+    if (!local && path !== join(out, "package.json")) continue;
+    delete pkg["devDependencies"];
+    for (const field of DEPENDENCY_FIELDS) {
+      const deps = pkg[field] as Record<string, string> | undefined;
+      if (!deps) continue;
+      for (const [name, range] of Object.entries(deps)) {
+        if (LOCAL_RANGE.test(range)) deps[name] = publishedRange(range, installedVersion(name, dirname(path), out));
+      }
+      if (Object.keys(deps).length === 0) delete pkg[field];
+    }
+    writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+  }
 }
 
 /** Removes resvg-js binaries for other platforms; fails unless the one for `platform` is there when resvg-js is. */

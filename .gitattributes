@@ -7,3 +7,7 @@ src/help.ts linguist-generated=true
 
 # Fonts bundled with the PNG package
 *.ttf binary
+
+# Hashed in scripts/notices.json: stored byte for byte, never converted.
+scripts/licenses/*.md -text
+packages/png/fonts/LICENSE -text

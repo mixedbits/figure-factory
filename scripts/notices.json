@@ -27,8 +27,81 @@
     ]
   },
   "packages": {
+    "@resvg/resvg-js-darwin-arm64@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-nmok2LnAd6nLUKI16aEB9ydMC6Lidiiq2m1nEBDR1LaaP7FGs4AJ90qDraxX+CWlVuRlvNjyYJTNv8qFjtL9+A==",
+      "files": {
+        "README.md": "62b4f597b45bc8c556465b5ae4d350e4f40d7b249ee3601733da62b827facb5c",
+        "package.json": "35e4838b3fa981db9f0bc5f1095fbe167e5a605447946a9239f1002862e3ce8e",
+        "resvgjs.darwin-arm64.node": "0f5288bc516ad6e30e9df0a660edf44d05ddb528beaf2eba10291ae6822bba78"
+      }
+    },
+    "@resvg/resvg-js-darwin-x64@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-GInyZLjgWDfsVT6+SHxQVRwNzV0AuA1uqGsOAW+0th56J7Nh6bHHKXHBWzUrihxMetcFDmQMAX1tZ1fZDYSRsw==",
+      "files": {
+        "README.md": "0e322834ffbd1e1bafc5315bd37aef961dfbc2b0838b2355aaa2a29a56a51b28",
+        "package.json": "65622ecdd30cdb356d803c98bad08f15256e5f0d60733f1bdbc0f4a23b190903",
+        "resvgjs.darwin-x64.node": "750e5fb6412034ca01abd3cf580b2567ce78e783bc44e2540cb67dd84b0660ad"
+      }
+    },
+    "@resvg/resvg-js-linux-arm64-gnu@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-zc2BlJSim7YR4FZDQ8OUoJg5holYzdiYMeobb9pJuGDidGL9KZUv7SbiD4E8oZogtYY42UZEap7dqkkYuA91pg==",
+      "files": {
+        "README.md": "8880a97b843ea533243bb128bca68b416e3bd42cbbc06a41ec0484d57d0cde5d",
+        "package.json": "b6aacc28e1dc53db8bda6345c35b698e5b211a47d28f3e55704045780687cca8",
+        "resvgjs.linux-arm64-gnu.node": "e32d9868d6d5407af3d2a5bca404bcd3b92a53816e3c6d807dcf23d93592c153"
+      }
+    },
+    "@resvg/resvg-js-linux-arm64-musl@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-3h3dLPWNgSsD4lQBJPb4f+kvdOSJHa5PjTYVsWHxLUzH4IFTJUAnmuWpw4KqyQ3NA5QCyhw4TWgxk3jRkQxEKg==",
+      "files": {
+        "README.md": "bdec3fcb675e3796db3868a5b9ff3e4ef0caa75bd27f607fefa85710f7168b78",
+        "package.json": "426e77fc50d4ecb55e1203e86d58080f598acb0c5d5ac6cee9c307b083088404",
+        "resvgjs.linux-arm64-musl.node": "b719b4ff2c782420f88891fc2685797eb6a83fbe48ddfbd4f9f6a1530f4e666c"
+      }
+    },
+    "@resvg/resvg-js-linux-x64-gnu@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-IVUe+ckIerA7xMZ50duAZzwf1U7khQe2E0QpUxu5MBJNao5RqC0zwV/Zm965vw6D3gGFUl7j4m+oJjubBVoftw==",
+      "files": {
+        "README.md": "f3ce81b076600fb376707f60569e366b7a97c30d8bb999a3e23aa8a181a634f6",
+        "package.json": "061ed749ead730a1f2c70c633a8107b0c9066a3d7a7bf284aa08984a1bdfd0a8",
+        "resvgjs.linux-x64-gnu.node": "56c967fa1e26484021a1a32d5b4e6b75cfe789ce396d58ec1bb87f4d7e7d39b8"
+      }
+    },
+    "@resvg/resvg-js-linux-x64-musl@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-UOf83vqTzoYQO9SZ0fPl2ZIFtNIz/Rr/y+7X8XRX1ZnBYsQ/tTb+cj9TE+KHOdmlTFBxhYzVkP2lRByCzqi4jQ==",
+      "files": {
+        "README.md": "c911dda108ed02a8816eb59fae5d0535fe826d2d3e8e6395f5b63d9daf807107",
+        "package.json": "440b96f98f4e7b2e79683d3b97c6933fc997c7f63b0172688d79df76949875ae",
+        "resvgjs.linux-x64-musl.node": "36c4b162f6ac0c1b41a03081b9a2ef60d256bc923c91cccb2e91b032fd405461"
+      }
+    },
+    "@resvg/resvg-js-win32-arm64-msvc@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-7C/RSgCa+7vqZ7qAbItfiaAWhyRSoD4l4BQAbVDqRRsRgY+S+hgS3in0Rxr7IorKUpGE69X48q6/nOAuTJQxeQ==",
+      "files": {
+        "README.md": "4e149e2236df52252c1d454b86c13bf34641bf9c1c33dda98a98ab6843f05a74",
+        "package.json": "023350da913bf341b2946fb693bc9bd6ab605f1ca187f2c1037bb9fd5b258b70",
+        "resvgjs.win32-arm64-msvc.node": "d11881fd12f25a81761fd46f59fdf56d34693673f40caca2145cf66d16ac85ae"
+      }
+    },
+    "@resvg/resvg-js-win32-x64-msvc@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-ZXtYhtUr5SSaBrUDq7DiyjOFJqBVL/dOBN7N/qmi/pO0IgiWW/f/ue3nbvu9joWE5aAKDoIzy/CxsY0suwGosQ==",
+      "files": {
+        "README.md": "cf0cd81e1cf5a679f83fc02edd78bcc0a610f3802c9169960476c734e9fe71d1",
+        "package.json": "6babfc8427ffd70dbefc451822a11cfbe68104ad1acab1b8d72702f578183229",
+        "resvgjs.win32-x64-msvc.node": "a762c7c3d34a0083e50e44a88b6bb95bbc156386ae473e6eb7231c27cb23c04d"
+      }
+    },
     "@resvg/resvg-js@2.6.2": {
       "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-xBaJish5OeGmniDj9cW5PRa/PtmuVU3ziqrbr5xJj901ZDN4TosrVaNZpEiLZAxdfnhAe7uQ7QFWfjPe9d9K2Q==",
       "files": {
         "LICENSE": "4b89d4518bd135ab4ee154a7bce722246b57a98c3d7efc1a09409898160c2bd1",
         "README.md": "26e1e747532706012aa7a870a2aa0ab5d427bc82658e7c8dbf496e99a6574361",
@@ -39,68 +112,17 @@
         "package.json": "2669617af27d91b0dfc0828cc2190ba87b8d8ea6e4cf08619a23784a2f1d8c95"
       }
     },
-    "@resvg/resvg-js-darwin-arm64@2.6.2": {
+    "@resvg/resvg-wasm@2.6.2": {
       "source": "https://registry.npmjs.org/ (the published tarball)",
+      "integrity": "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw==",
       "files": {
-        "README.md": "62b4f597b45bc8c556465b5ae4d350e4f40d7b249ee3601733da62b827facb5c",
-        "package.json": "35e4838b3fa981db9f0bc5f1095fbe167e5a605447946a9239f1002862e3ce8e",
-        "resvgjs.darwin-arm64.node": "0f5288bc516ad6e30e9df0a660edf44d05ddb528beaf2eba10291ae6822bba78"
-      }
-    },
-    "@resvg/resvg-js-darwin-x64@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "0e322834ffbd1e1bafc5315bd37aef961dfbc2b0838b2355aaa2a29a56a51b28",
-        "package.json": "65622ecdd30cdb356d803c98bad08f15256e5f0d60733f1bdbc0f4a23b190903",
-        "resvgjs.darwin-x64.node": "750e5fb6412034ca01abd3cf580b2567ce78e783bc44e2540cb67dd84b0660ad"
-      }
-    },
-    "@resvg/resvg-js-linux-arm64-gnu@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "8880a97b843ea533243bb128bca68b416e3bd42cbbc06a41ec0484d57d0cde5d",
-        "package.json": "b6aacc28e1dc53db8bda6345c35b698e5b211a47d28f3e55704045780687cca8",
-        "resvgjs.linux-arm64-gnu.node": "e32d9868d6d5407af3d2a5bca404bcd3b92a53816e3c6d807dcf23d93592c153"
-      }
-    },
-    "@resvg/resvg-js-linux-arm64-musl@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "bdec3fcb675e3796db3868a5b9ff3e4ef0caa75bd27f607fefa85710f7168b78",
-        "package.json": "426e77fc50d4ecb55e1203e86d58080f598acb0c5d5ac6cee9c307b083088404",
-        "resvgjs.linux-arm64-musl.node": "b719b4ff2c782420f88891fc2685797eb6a83fbe48ddfbd4f9f6a1530f4e666c"
-      }
-    },
-    "@resvg/resvg-js-linux-x64-gnu@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "f3ce81b076600fb376707f60569e366b7a97c30d8bb999a3e23aa8a181a634f6",
-        "package.json": "061ed749ead730a1f2c70c633a8107b0c9066a3d7a7bf284aa08984a1bdfd0a8",
-        "resvgjs.linux-x64-gnu.node": "56c967fa1e26484021a1a32d5b4e6b75cfe789ce396d58ec1bb87f4d7e7d39b8"
-      }
-    },
-    "@resvg/resvg-js-linux-x64-musl@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "c911dda108ed02a8816eb59fae5d0535fe826d2d3e8e6395f5b63d9daf807107",
-        "package.json": "440b96f98f4e7b2e79683d3b97c6933fc997c7f63b0172688d79df76949875ae",
-        "resvgjs.linux-x64-musl.node": "36c4b162f6ac0c1b41a03081b9a2ef60d256bc923c91cccb2e91b032fd405461"
-      }
-    },
-    "@resvg/resvg-js-win32-arm64-msvc@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "4e149e2236df52252c1d454b86c13bf34641bf9c1c33dda98a98ab6843f05a74",
-        "package.json": "023350da913bf341b2946fb693bc9bd6ab605f1ca187f2c1037bb9fd5b258b70",
-        "resvgjs.win32-arm64-msvc.node": "d11881fd12f25a81761fd46f59fdf56d34693673f40caca2145cf66d16ac85ae"
-      }
-    },
-    "@resvg/resvg-js-win32-x64-msvc@2.6.2": {
-      "source": "https://registry.npmjs.org/ (the published tarball)",
-      "files": {
-        "README.md": "cf0cd81e1cf5a679f83fc02edd78bcc0a610f3802c9169960476c734e9fe71d1",
-        "package.json": "6babfc8427ffd70dbefc451822a11cfbe68104ad1acab1b8d72702f578183229",
-        "resvgjs.win32-x64-msvc.node": "a762c7c3d34a0083e50e44a88b6bb95bbc156386ae473e6eb7231c27cb23c04d"
+        "README.md": "d10de0be25ba578e49979d5a02eb91c60e950a9e00df5669421dc1ad48265878",
+        "index.d.ts": "bc8ed21a5bde7f8ab289969c11fbd6dd4d708f4ff36dd9c374aee3cc1b6b63c8",
+        "index.js": "0c1cd17c478a10ad891b147808c4f27b1023216f7726c49528c22c310c83ee6c",
+        "index.min.js": "590115ae25dead0d688da192f2d31586cdf1f8c70fe294919419c168e03e5c42",
+        "index.mjs": "10170d02d816f02ec76f9bc095b01d9becf536e7b1e12e5aa616652c84b237a1",
+        "index_bg.wasm": "22bf6e9f9a100d972da0411a69c5ba504367fc1fa87b3b64e3f35e53926d2d70",
+        "package.json": "4a9efcb54b2670726ccf9b91086413676c3de0fae607cce3b8a5a0d25abaff48"
       }
     }
   },

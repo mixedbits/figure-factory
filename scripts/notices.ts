@@ -7,20 +7,24 @@
  *   node scripts/notices.ts --bundle <dir>     check a bundle directory (every file in it ships)
  *   node scripts/notices.ts --write <dir>      write a bundle's THIRD-PARTY-NOTICES.md and licenses/, then check it
  *   node scripts/notices.ts --record <name>@<version>
- *                                              record an MPL-2.0 package's published files in scripts/notices.json
+ *                                              record a package's published files in scripts/notices.json, after
+ *                                              checking its tarball against the registry's and the lockfile's integrity
  *
  * What it checks:
  * - Every runtime dependency has a licence on the allowlist, read as an SPDX expression. MPL-2.0 is allowed only
  *   with a shipped notice that names its source repository. GPL, LGPL, AGPL, UNLICENSED, an exception (`WITH`) and
- *   anything unknown fail, and so does a licence file holding GPL-family text, whatever the manifest says.
+ *   anything unknown fail, and so does any licence-like file (LICENSE, COPYING, *gpl*, in subfolders too) holding
+ *   GPL-family text, whatever the manifest says. With no licence field, only a known full text counts.
  * - What ships holds a LICENSE (FigureFactory's, Apache-2.0) and a NOTICE; the full MPL-2.0 text when it holds an
  *   MPL-2.0 package's files; the full SIL OFL 1.1 text when it holds a font. Full texts are checked by checksum.
  * - Fonts (known by their first bytes or their extension) and vendored files are byte-identical to their upstream
  *   release, and no MPL-2.0 dependency is patched.
  * - A bundle besides: every package folder in it (`.pnpm` too) is checked, not only those its manifests reach; it
- *   holds THIRD-PARTY-NOTICES.md and a copy of each package's licence files in licenses/; each MPL-2.0 package's
- *   files are those it was published with; a native resvg-js binary comes with the notices of the Rust crates built
- *   into it; no link points outside the bundle; and no file or folder name holds an absolute path.
+ *   holds THIRD-PARTY-NOTICES.md and a copy of each package's licence files in licenses/; a package whose name is
+ *   recorded is exactly a recorded version as published, and an MPL-2.0 package must be recorded; every native
+ *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; files
+ *   outside the packages declare no licence off the allowlist; no link points outside the bundle; and no file, file
+ *   name or folder name holds an absolute path (in a binary, as UTF-16 too).
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -35,13 +39,20 @@ const MANIFEST = fileURLToPath(new URL("notices.json", import.meta.url));
 const ALLOWED = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "MPL-2.0"]);
 const FONT_EXTENSION = /\.(ttf|otf|ttc|otc|woff2?|eot|pfb|pfa|dfont)$/i;
 const FONT_MAGIC = ["00010000", "4f54544f", "74746366", "774f4646", "774f4632", "74727565", "74797031"]; // 1.0, OTTO, ttcf, wOFF, wOF2, true, typ1
-/** The title of a GPL-family licence text (the MPL-2.0 text names them in mixed case, so case matters). */
-const GPL_TEXT = /GNU (LESSER |LIBRARY |AFFERO )?GENERAL PUBLIC LICENSE/;
-const ABSOLUTE_PATH = /\/Users\/|\/home\/|\/private\/|\/tmp\/|C:\\|file:\/\//;
-const ABSOLUTE_IN_NAME = /\/Users\/|\/home\/|\/private\/|\/tmp\/|C:\\|file:\/\/|file\+|\+(Users|home|private|tmp)\+/;
-/** Packages that hold a native binary built from Rust crates whose notices they do not carry. */
+/** A GPL-family licence, by its title or its SPDX id; read with whitespace collapsed. Known full texts are exempt. */
+const GPL_TEXT = /GNU (LESSER |LIBRARY |AFFERO )?GENERAL PUBLIC LICEN[CS]E|\b(A|L)?GPL-[23]/i;
+/** Paths of a machine: Unix homes and temporary folders, mounts, drive letters, UNC shares, `~/`, file URLs. */
+const ABSOLUTE_PATH = /\/Users\/|\/home\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/|\/root\/|\/mnt\/|(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[A-Za-z0-9._$-]+\\|(^|[\s"'`=(:,])~\/|file:\/\/|file:%2F%2F|%2F(Users|home)%2F/i;
+const ABSOLUTE_IN_NAME = /file\+|\+(Users|home|private|tmp|Volumes|root|mnt)\+/i;
+/** The first bytes of a native library: ELF, Mach-O (both byte orders, 32 and 64 bits, universal) and PE. */
+const NATIVE_MAGIC = ["7f454c46", "feedface", "feedfacf", "cefaedfe", "cffaedfe", "cafebabe", "0061736d"]; // and WebAssembly
+const NATIVE_EXTENSION = /\.(node|so|dylib|dll|wasm)$/i;
+/** System folders a package may name on purpose (where Windows keeps its fonts): not a path of the builder's machine. */
+const SYSTEM_PATH = /(?<![A-Za-z0-9])[A-Za-z]:(\\\\|\\|\/)Windows\b/gi;
+/** Packages that hold a binary built from Rust crates whose notices they do not carry, and the key of those notices. */
 const BINARY_PACKAGE = /^@resvg\/resvg-js-/;
 const BINARY_NOTICE_KEY = "@resvg/resvg-js";
+const WASM_PACKAGE = "@resvg/resvg-wasm";
 
 export type Kind = "package" | "bundle";
 
@@ -65,7 +76,7 @@ export interface Result {
 interface Manifest {
   files: Record<string, { sha256: string; license: string; source: string }>;
   texts: Record<string, string[]>;
-  packages: Record<string, { source: string; files: Record<string, string> }>;
+  packages: Record<string, { source: string; integrity: string; files: Record<string, string> }>;
   crates: Record<string, { file: string; sha256: string }>;
 }
 
@@ -86,6 +97,41 @@ function sha256(path: string): string {
 
 function isLicenseFile(name: string): boolean {
   return /^(licen[cs]e|copying|ofl)([.-].*)?$/i.test(name);
+}
+
+/** A file that may hold licence text: LICENSE, COPYING, OFL, or any name with "gpl" in it. */
+function isLicenceLike(name: string): boolean {
+  return isLicenseFile(name) || /gpl/i.test(name);
+}
+
+function holdsGplText(text: string): boolean {
+  return GPL_TEXT.test(text.replace(/\s+/g, " "));
+}
+
+function isNative(path: string): boolean {
+  if (NATIVE_EXTENSION.test(path)) return true;
+  const head = readFileSync(path).subarray(0, 4);
+  return NATIVE_MAGIC.includes(head.toString("hex")) || head.subarray(0, 2).toString("latin1") === "MZ";
+}
+
+/** Whether a file holds an absolute path, read as text and, for a binary, as UTF-16 at both alignments. */
+function holdsAbsolutePath(path: string): boolean {
+  const bytes = readFileSync(path);
+  const found = (text: string) => ABSOLUTE_PATH.test(text.replace(SYSTEM_PATH, ""));
+  if (found(bytes.toString("latin1"))) return true;
+  if (!bytes.includes(0)) return false;
+  return found(bytes.toString("utf16le")) || found(bytes.subarray(1).toString("utf16le"));
+}
+
+/** Files under `dir` with licence-like names, in subfolders too, but not in a nested node_modules. */
+function licenceLikeFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory() && entry.name !== "node_modules" && !entry.name.startsWith(".")) found.push(...licenceLikeFiles(path));
+    else if (entry.isFile() && isLicenceLike(entry.name)) found.push(path);
+  }
+  return found;
 }
 
 function isFont(path: string): boolean {
@@ -192,7 +238,7 @@ export function needsMplNotice(license: string): boolean {
   return verdict.ok && verdict.mpl;
 }
 
-/** The licence a package declares as an expression, or recognised from its licence file; "" when neither says. */
+/** The licence a package declares as an expression, or a known full text it ships; "" when neither says. */
 function licenseOf(pkg: Bag, dir: string, licenseFiles: string[], manifest: Manifest): string {
   const field = pkg["license"];
   if (typeof field === "string") {
@@ -207,11 +253,9 @@ function licenseOf(pkg: Bag, dir: string, licenseFiles: string[], manifest: Mani
   if (field && typeof field === "object" && typeof (field as Bag)["type"] === "string") return (field as Bag)["type"] as string;
   const legacy = pkg["licenses"];
   if (Array.isArray(legacy)) return legacy.map((one) => `(${String((one as Bag)["type"])})`).join(" AND ");
-  const text = licenseFiles.map((file) => readFileSync(file, "utf8")).join("\n");
-  if (/Permission is hereby granted, free of charge/.test(text)) return "MIT";
-  if (/Apache License\s+Version 2\.0/.test(text)) return "Apache-2.0";
-  if (/Permission to use, copy, modify, and\/or distribute this software for any/.test(text)) return "ISC";
-  return "";
+  // No licence field: only a full licence text the manifest knows says what it is.
+  const digests = licenseFiles.map(sha256);
+  return Object.keys(manifest.texts).find((id) => manifest.texts[id]!.some((digest) => digests.includes(digest))) ?? "";
 }
 
 function repositoryOf(pkg: Bag): string {
@@ -327,6 +371,31 @@ function patchedNames(dir: string): string[] {
   return names.map((name) => name.replace(/(.)@.*$/, "$1"));
 }
 
+/** The key of the crates' notice a recorded package's binary needs, from its id; "" for none. */
+function cratesKeyOf(id: string): string {
+  const name = id.slice(0, id.lastIndexOf("@"));
+  const version = id.slice(id.lastIndexOf("@") + 1);
+  if (BINARY_PACKAGE.test(name)) return `${BINARY_NOTICE_KEY}@${version}`;
+  if (name === WASM_PACKAGE) return `${WASM_PACKAGE}@${version}`;
+  return "";
+}
+
+/** Recorded native binaries, by digest, with the key of the crates' notice each needs ("" for none). */
+function recordedBinaries(manifest: Manifest): Map<string, string> {
+  const binaries = new Map<string, string>();
+  for (const [id, published] of Object.entries(manifest.packages)) {
+    for (const [file, digest] of Object.entries(published.files)) {
+      if (NATIVE_EXTENSION.test(file)) binaries.set(digest, cratesKeyOf(id));
+    }
+  }
+  return binaries;
+}
+
+/** The SPDX ids a file declares in `SPDX-License-Identifier:` lines. */
+function spdxHeaders(text: string): string[] {
+  return [...text.matchAll(/SPDX-License-Identifier:\s*([^\n*]+?)\s*(\*\/|-->|$)/gm)].map((match) => match[1]!);
+}
+
 /** Checks a package or a bundle directory; `problems` is empty when it may ship. */
 export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result {
   const manifest = readManifest(manifestPath);
@@ -342,13 +411,22 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
   const tree = dependencyTree(dir, kind, manifest);
   problems.push(...tree.problems);
   const digests = new Map(files.map((file) => [file, sha256(join(dir, file))]));
-  /** Files byte-identical to a recorded upstream file: not ours to search for paths. */
-  const upstream = new Set<string>();
+  const knownTexts = new Set(Object.values(manifest.texts).flat());
+  /** Every recorded upstream file: fonts, full licence texts, the crates' notices, published package files. */
+  const recordedDigests = new Set([
+    ...knownTexts,
+    ...Object.values(manifest.files).map((one) => one.sha256),
+    ...Object.values(manifest.crates).map((one) => one.sha256),
+    ...Object.values(manifest.packages).flatMap((one) => Object.values(one.files)),
+  ]);
+  const binaries = recordedBinaries(manifest);
+  const recordedNames = new Set(Object.keys(manifest.packages).map((id) => id.slice(0, id.lastIndexOf("@"))));
 
   let dependencies = tree.dependencies;
+  const folders = kind === "bundle" ? packageFolders(files) : [];
   if (kind === "bundle") {
     dependencies = [];
-    for (const folder of packageFolders(files)) {
+    for (const folder of folders) {
       if (!digests.has(`${folder}/package.json`)) problems.push(`${folder} is a package folder with no package.json`);
       else dependencies.push(describe(join(dir, folder), manifest));
     }
@@ -374,8 +452,25 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
   for (const dependency of dependencies) {
     const id = `${dependency.name}@${dependency.version}`;
     const folder = relative(dir, dependency.dir).split(sep).join("/");
-    const knownTexts = new Set(Object.values(manifest.texts).flat());
-    if (dependency.licenseFiles.some((file) => !knownTexts.has(sha256(file)) && GPL_TEXT.test(readFileSync(file, "utf8")))) {
+    const inFolder = kind === "bundle" ? files.filter((file) => file.startsWith(`${folder}/`) && !file.slice(folder.length + 1).includes("node_modules/")) : [];
+
+    // A package whose name is recorded is held to a recorded version, whatever its manifest says.
+    if (kind === "bundle" && recordedNames.has(dependency.name)) {
+      const published = manifest.packages[id];
+      if (!published) {
+        problems.push(`${id}: ${dependency.name} is recorded in scripts/notices.json, but not this version`);
+        continue;
+      }
+      const shipped = new Set(inFolder.map((file) => file.slice(folder.length + 1)));
+      const changed = inFolder.filter((file) => published.files[file.slice(folder.length + 1)] !== digests.get(file));
+      const missing = Object.keys(published.files).filter((file) => !shipped.has(file));
+      for (const file of changed) problems.push(`${file} is not ${id} as published: ship it unmodified`);
+      for (const file of missing) problems.push(`${folder}/${file} is missing from ${id} as published`);
+      if (changed.length + missing.length > 0) continue;
+    }
+
+    const licenceLike = kind === "bundle" ? inFolder.filter((file) => isLicenceLike(basename(file))).map((file) => join(dir, file)) : licenceLikeFiles(dependency.dir);
+    if (licenceLike.some((file) => !knownTexts.has(sha256(file)) && holdsGplText(readFileSync(file, "utf8")))) {
       problems.push(`${id}: its licence file holds GPL-family text`);
       continue;
     }
@@ -389,10 +484,8 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
       for (const file of dependency.licenseFiles) {
         if (!copied.has(sha256(file))) problems.push(`${id}: its ${basename(file)} is not copied into licenses/`);
       }
-      if (BINARY_PACKAGE.test(dependency.name)) {
-        const recorded = manifest.crates[`${BINARY_NOTICE_KEY}@${dependency.version}`];
-        if (!recorded) problems.push(`${id}: no notice of the Rust crates in its binary is recorded (scripts/licenses/resvg-js-crates.sh)`);
-        else if (digests.get(`licenses/${basename(recorded.file)}`) !== recorded.sha256) problems.push(`${id}: licenses/${basename(recorded.file)}, the notices of the Rust crates in its binary, is missing or differs`);
+      if (BINARY_PACKAGE.test(dependency.name) && !manifest.crates[`${BINARY_NOTICE_KEY}@${dependency.version}`]) {
+        problems.push(`${id}: no notice of the Rust crates in its binary is recorded (scripts/licenses/resvg-js-crates.sh)`);
       }
     }
     if (!verdict.mpl) continue;
@@ -403,16 +496,8 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
     }
     const contained = kind === "bundle" || files.some((file) => file.startsWith(`node_modules/${dependency.name}/`));
     if (contained && !hasText("MPL-2.0")) problems.push(`${id} ships, but the full MPL-2.0 text does not${kind === "bundle" ? " (in licenses/)" : ""}`);
-    if (kind !== "bundle") continue;
-    const published = manifest.packages[id];
-    if (!published) {
+    if (kind === "bundle" && !manifest.packages[id]) {
       problems.push(`${id} is MPL-2.0 and its published files are not recorded (node scripts/notices.ts --record ${id})`);
-      continue;
-    }
-    for (const file of files.filter((one) => one.startsWith(`${folder}/`))) {
-      const inside = file.slice(folder.length + 1);
-      if (published.files[inside] === digests.get(file)) upstream.add(file);
-      else problems.push(`${file} is not ${id} as published: ship it unmodified`);
     }
   }
 
@@ -425,19 +510,55 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
       continue;
     }
     if (digests.get(file) !== recorded.sha256) problems.push(`${file} differs from its upstream release (${recorded.source}): ship it unmodified`);
-    else upstream.add(file);
   }
 
   if (kind === "bundle") {
-    const texts = new Set([...Object.values(manifest.texts).flat(), ...Object.values(manifest.crates).map((one) => one.sha256)]);
+    // Native binaries: each one recorded as published, and a resvg-js one with the notices of its crates.
+    const neededCrates = new Set<string>();
+    for (const file of files.filter((one) => isNative(join(dir, one)))) {
+      const key = binaries.get(digests.get(file)!);
+      if (key === undefined) problems.push(`${file}: a native binary that is not recorded as published in scripts/notices.json`);
+      else if (key !== "") neededCrates.add(key);
+    }
+    for (const dependency of dependencies) if (BINARY_PACKAGE.test(dependency.name)) neededCrates.add(`${BINARY_NOTICE_KEY}@${dependency.version}`);
+    for (const key of [...neededCrates].sort()) {
+      const recorded = manifest.crates[key];
+      if (!recorded) problems.push(`a binary of ${key} ships, but no notice of the Rust crates in it is recorded (scripts/licenses/resvg-js-crates.sh)`);
+      else if (digests.get(`licenses/${basename(recorded.file)}`) !== recorded.sha256) problems.push(`licenses/${basename(recorded.file)}, the notices of the Rust crates in ${key}'s binary, is missing or differs`);
+    }
+
+    // Files outside any package folder (the bundle's own, and its notices) declare no licence off the allowlist.
+    // THIRD-PARTY-NOTICES.md names licences by design, and a copy in licenses/ of a package's licence file was
+    // judged with the package.
+    const copies = new Set(dependencies.flatMap((dependency) => dependency.licenseFiles.map(sha256)));
+    const judged = (file: string) => file === "THIRD-PARTY-NOTICES.md" || (file.startsWith("licenses/") && copies.has(digests.get(file)!));
+    const outside = files.filter((file) => !folders.some((folder) => file.startsWith(`${folder}/`)) && !recordedDigests.has(digests.get(file)!) && !judged(file));
+    for (const file of outside) {
+      const bytes = readFileSync(join(dir, file));
+      if (bytes.includes(0)) continue;
+      const text = bytes.toString("utf8");
+      for (const header of spdxHeaders(text)) if (!judgeExpression(header).ok) problems.push(`${file}: SPDX-License-Identifier "${header}" is not on the allowlist`);
+      if (holdsGplText(text)) problems.push(`${file} holds GPL-family licence text`);
+    }
+
     for (const file of files) {
-      if (ABSOLUTE_IN_NAME.test(file)) problems.push(`${file}: an absolute path in a file or folder name`);
-      else if (!upstream.has(file) && !texts.has(digests.get(file)!) && ABSOLUTE_PATH.test(readFileSync(join(dir, file), "latin1"))) {
-        problems.push(`${file} holds an absolute path`);
-      }
+      if (ABSOLUTE_IN_NAME.test(file) || ABSOLUTE_PATH.test(file)) problems.push(`${file}: an absolute path in a file or folder name`);
+      else if (!recordedDigests.has(digests.get(file)!) && holdsAbsolutePath(join(dir, file))) problems.push(`${file} holds an absolute path`);
     }
   }
   return { dependencies, files, problems };
+}
+
+/** The key of the crates' notice a package needs: from a recorded binary it holds, or from its name. */
+function cratesKey(dir: string, files: string[], dependency: Dependency, binaries: Map<string, string>): string | undefined {
+  const folder = relative(dir, dependency.dir).split(sep).join("/");
+  for (const file of files) {
+    if (!file.startsWith(`${folder}/`)) continue;
+    const key = binaries.get(sha256(join(dir, file)));
+    if (key) return key;
+  }
+  if (BINARY_PACKAGE.test(dependency.name)) return `${BINARY_NOTICE_KEY}@${dependency.version}`;
+  return undefined;
 }
 
 function safeName(name: string): string {
@@ -477,7 +598,8 @@ export function writeNotices(dir: string, manifestPath = MANIFEST): void {
     lines.push(`Licence: ${dependency.license}.${dependency.repository ? ` Source: https://${dependency.repository}.` : ""}`);
     lines.push(copies.length > 0 ? `Licence text: ${copies.join(", ")}.` : "The package ships no licence file.");
     if (needsMplNotice(dependency.license)) lines.push("Used unmodified; its source code is available from the address above (MPL-2.0, https://mozilla.org/MPL/2.0/).");
-    const crates = BINARY_PACKAGE.test(dependency.name) ? manifest.crates[`${BINARY_NOTICE_KEY}@${dependency.version}`] : undefined;
+    const key = cratesKey(dir, files, dependency, recordedBinaries(manifest));
+    const crates = key ? manifest.crates[key] : undefined;
     if (crates) {
       const target = `licenses/${basename(crates.file)}`;
       copyFileSync(join(dirname(manifestPath), crates.file), join(dir, target));
@@ -502,23 +624,42 @@ export function writeNotices(dir: string, manifestPath = MANIFEST): void {
   writeFileSync(join(dir, "THIRD-PARTY-NOTICES.md"), lines.join("\n"));
 }
 
-/** Records the files of a package as published on npm, by SHA-256, in the manifest. */
-export function recordPackage(spec: string, manifestPath = MANIFEST): string {
+/** The integrity a pnpm lockfile records for `name@version`, if it has the package. */
+function lockfileIntegrity(lockfile: string, name: string, version: string): string | undefined {
+  if (!existsSync(lockfile)) return undefined;
+  const key = `${name}@${version}`.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const entry = new RegExp(`^  '?${key}'?:\\n    resolution: \\{integrity: ([^,}\\s]+)`, "m").exec(readFileSync(lockfile, "utf8"));
+  return entry?.[1];
+}
+
+/**
+ * Records the files of a package as published on npm, by SHA-256, with the tarball's integrity, in the manifest.
+ * Only `name@exact-version`; the tarball's sha512 must equal what the registry says and what the lockfile records.
+ */
+export function recordPackage(spec: string, manifestPath = MANIFEST, lockfile = join(ROOT, "pnpm-lock.yaml")): string {
+  const parsed = /^((?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(spec);
+  if (!parsed) throw new Error(`${spec}: give a package from the registry as name@exact-version`);
+  const [, name, version] = parsed as unknown as [string, string, string];
   const work = mkdtempSync(join(tmpdir(), "notices-record-"));
   try {
     const tarball = execFileSync("npm", ["pack", spec, "--silent"], { cwd: work, encoding: "utf8" }).trim().split("\n").pop()!;
+    const integrity = `sha512-${createHash("sha512").update(readFileSync(join(work, tarball))).digest("base64")}`;
+    const registry = execFileSync("npm", ["view", spec, "dist.integrity"], { cwd: work, encoding: "utf8" }).trim();
+    if (registry !== integrity) throw new Error(`${spec}: the tarball's integrity is not the registry's (${registry})`);
+    const locked = lockfileIntegrity(lockfile, name, version);
+    if (locked !== undefined && locked !== integrity) throw new Error(`${spec}: the tarball's integrity is not the lockfile's (${locked})`);
     execFileSync("tar", ["-xzf", tarball], { cwd: work });
     const root = join(work, "package");
     const pkg = readJson(join(root, "package.json"));
-    const id = `${String(pkg["name"])}@${String(pkg["version"])}`;
+    if (pkg["name"] !== name || pkg["version"] !== version) throw new Error(`${spec}: the tarball holds ${String(pkg["name"])}@${String(pkg["version"])}`);
     const listed: Record<string, string> = {};
     for (const file of listBundle(root).files) listed[file] = sha256(join(root, file));
     const raw = readJson(manifestPath);
     const packages = (raw["packages"] as Bag | undefined) ?? {};
-    packages[id] = { source: "https://registry.npmjs.org/ (the published tarball)", files: listed };
+    packages[spec] = { source: "https://registry.npmjs.org/ (the published tarball)", integrity, files: listed };
     raw["packages"] = Object.fromEntries(Object.entries(packages).sort(([a], [b]) => a.localeCompare(b)));
     writeFileSync(manifestPath, JSON.stringify(raw, null, 2) + "\n");
-    return id;
+    return spec;
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
