@@ -53,6 +53,12 @@ export const LIMITS = {
   solidMax: 10_000,
   solidMin: 0.001,
 
+  /** A molecule: the characters of its SMILES, its atoms other than hydrogen, every atom, how deep its branches nest. */
+  smiles: 500,
+  heavyAtoms: 100,
+  atoms: 160,
+  branchDepth: 16,
+
   /** How many of each kind of message one figure can produce. */
   errors: 20,
   warnings: 40,

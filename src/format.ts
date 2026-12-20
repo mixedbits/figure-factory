@@ -170,6 +170,9 @@ export const OBJECTS = {
   point: object(["id", "at", "label"]),
   angle: object(["id", "at", "from", "to", "label"]),
   dim: object(["id", "of", "measure", "from", "to", "label"]),
+  molecule: object([...EVERY_FIGURE, "smiles", "atoms", "interactions", "conditions"]),
+  atom: object(["at", "label", "color"], { colour: "color" }),
+  interaction: object(["from", "to", "label"]),
   step: object(["caption", "show", "hide", "focus", "run", "move", "turn", "grow", "set", "view"], { text: "caption", title: "caption", highlight: "focus" }),
 } as const satisfies Record<string, ObjectFormat>;
 
@@ -183,7 +186,7 @@ export const SOLID_COMMON: readonly string[] = EVERY_SOLID;
 
 export const GRAPH_TYPES = ["architecture", "state", "flow"] as const;
 export const CHART_TYPES = ["bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot"] as const;
-export const ALL_TYPES = [...GRAPH_TYPES, "sequence", ...CHART_TYPES, "illustration", "solid"] as const;
+export const ALL_TYPES = [...GRAPH_TYPES, "sequence", ...CHART_TYPES, "illustration", "solid", "molecule"] as const;
 export const TYPE_ALIASES: Readonly<Record<string, string>> = table({
   system: "architecture",
   systemdesign: "architecture",
@@ -201,6 +204,9 @@ export const TYPE_ALIASES: Readonly<Record<string, string>> = table({
   "3d": "solid",
   solids: "solid",
   scene3d: "solid",
+  smiles: "molecule",
+  skeletal: "molecule",
+  compound: "molecule",
 });
 
 /** What an architecture node or a sequence's participant is; each has its own icon and tint. */

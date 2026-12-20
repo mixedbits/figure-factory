@@ -541,6 +541,8 @@ function isIllustration(spec: FigureSpec): spec is Figure {
 }
 
 function autoSteps(spec: FigureSpec): StepDraft[] {
+  // A molecule has no steps: its reader never gives it any.
+  if (spec.type === "molecule") return [];
   if (spec.type === "solid") return autoSolid(spec);
   if (isIllustration(spec)) return autoFigure(spec.scenes[0]!);
   if (isGraph(spec)) return autoGraph(spec);
@@ -549,6 +551,7 @@ function autoSteps(spec: FigureSpec): StepDraft[] {
 }
 
 function lookupFor(spec: FigureSpec): Lookup {
+  if (spec.type === "molecule") return () => undefined;
   if (spec.type === "solid") return solidLookup(spec);
   if (isIllustration(spec)) return figureLookup(spec.scenes[0]!);
   if (isGraph(spec)) return graphLookup(spec);

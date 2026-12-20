@@ -7,6 +7,7 @@ import { type PanelPicture, renderStepPanels } from "./motion/panels.ts";
 import { bodyKey, type Plan, planMotion } from "./motion/plan.ts";
 import { applyStates, buildTimeline, stateAt, type Timeline } from "./motion/timeline.ts";
 import { Report } from "./report.ts";
+import { renderMolecule } from "./molecule/render.ts";
 import { renderSequence } from "./sequence.ts";
 import type { Kept } from "./solid/labels.ts";
 import { renderSolid, type Turn } from "./solid/render.ts";
@@ -105,6 +106,7 @@ const DEFAULT_WIDTH = 860;
 function drawSpec(spec: FigureSpec, theme: Theme, id: string, maxWidth: number, report: Report, turn?: Turn): Drawn {
   if (spec.type === "figure") return renderIllustration(spec, theme, id, maxWidth, report);
   if (spec.type === "solid") return renderSolid(spec, theme, id, maxWidth, report, turn);
+  if (spec.type === "molecule") return renderMolecule(spec, theme, id, maxWidth, report);
   if ("nodes" in spec) return renderDiagram(spec, theme, id, maxWidth, report);
   if ("participants" in spec) return renderSequence(spec, theme, id, maxWidth, report);
   return renderChart(spec, theme, id, maxWidth, report);

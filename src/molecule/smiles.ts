@@ -1,3 +1,4 @@
+import { LIMITS } from "../limits.ts";
 import { type Atom, type Bond, ELEMENTS, type Molecule, perceive } from "./graph.ts";
 
 /**
@@ -13,11 +14,11 @@ import { type Atom, type Bond, ELEMENTS, type Molecule, perceive } from "./graph
  */
 
 export const SMILES_LIMITS = {
-  chars: 500,
-  heavyAtoms: 100,
+  chars: LIMITS.smiles,
+  heavyAtoms: LIMITS.heavyAtoms,
   /** Every atom, hydrogens written as atoms ([H]) among them. */
-  atoms: 160,
-  depth: 16,
+  atoms: LIMITS.atoms,
+  depth: LIMITS.branchDepth,
 } as const;
 
 export type SmilesRead = { ok: true; molecule: Molecule } | { ok: false; error: string };

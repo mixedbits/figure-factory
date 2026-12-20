@@ -452,7 +452,18 @@ function buildSchema(): Schema {
     ["type"],
   );
 
-  const figures = ["architectureFigure", "stateFigure", "flowFigure", "sequenceFigure", "barChart", "seriesChart", "slicesChart", "histogramChart", "plotChart", "illustration", "solidFigure"];
+  // A molecule: its SMILES, atoms marked by number, and interactions between atoms. It has no steps.
+  const ATOM = whole(0, LIMITS.atoms - 1);
+  defs["atom"] = formatted("atom", { at: ATOM, label: LABEL, color: ref("color") }, ["at"]);
+  defs["interaction"] = formatted("interaction", { from: ATOM, to: ATOM, label: LABEL }, ["from", "to"]);
+  const { steps: _steps, animate: _animate, ...still } = everyFigure(["molecule"]);
+  defs["moleculeFigure"] = formatted(
+    "molecule",
+    { ...still, smiles: { type: "string", minLength: 1, maxLength: LIMITS.smiles, pattern: "^\\S+$" }, atoms: list(ref("atom"), 0, LIMITS.marks), interactions: list(ref("interaction"), 0, LIMITS.marks), conditions: LABEL },
+    ["type", "smiles"],
+  );
+
+  const figures = ["architectureFigure", "stateFigure", "flowFigure", "sequenceFigure", "barChart", "seriesChart", "slicesChart", "histogramChart", "plotChart", "illustration", "solidFigure", "moleculeFigure"];
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: SCHEMA_ID,
@@ -469,6 +480,7 @@ export const FIGURE_SCHEMA: Schema = buildSchema();
 export function definitionName(type: string): string {
   if (type === "illustration") return "illustration";
   if (type === "solid") return "solidFigure";
+  if (type === "molecule") return "moleculeFigure";
   if (type === "pie" || type === "donut") return "slicesChart";
   if (type === "histogram") return "histogramChart";
   if (type === "plot") return "plotChart";
