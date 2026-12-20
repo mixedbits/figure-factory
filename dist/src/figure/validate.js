@@ -159,7 +159,7 @@ function readTubeWidth(entry, out) {
  * What a link's end names. The whole text is an id where a part has it; otherwise `"block.left"` is the middle of
  * the left side of the part "block".
  */
-function readLinkTarget(text, parts) {
+export function readLinkTarget(text, parts) {
     if (parts.has(text))
         return { id: text };
     const dot = text.lastIndexOf(".");
@@ -169,7 +169,7 @@ function readLinkTarget(text, parts) {
     return { id: text.slice(0, dot), side };
 }
 /** Where on a part's box a link's end sits. */
-function linkSpot(box, side) {
+export function linkSpot(box, side) {
     const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
     if (side === "left")
         return { x: box.x, y: middle.y };

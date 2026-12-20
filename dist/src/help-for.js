@@ -1,4 +1,4 @@
-import { FIGURES_HELP } from "./help.js";
+import { FIGURES_HELP_FULL } from "./help.js";
 function sectionsOf(help) {
     const [opening, ...rest] = help.split(/\n(?=## )/);
     const sections = rest.map((text) => {
@@ -9,7 +9,7 @@ function sectionsOf(help) {
     });
     return { opening: opening.trim(), sections };
 }
-const { opening, sections } = sectionsOf(FIGURES_HELP);
+const { opening, sections } = sectionsOf(FIGURES_HELP_FULL);
 /** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
 export const HELP_KINDS = sections.flatMap((section) => section.kinds);
 const KIND_LIST = `Kinds: ${HELP_KINDS.join(", ")}.`;

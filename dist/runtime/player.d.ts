@@ -27,7 +27,7 @@ export interface MountOptions {
     onStep?: (step: number, caption: string) => void;
 }
 export interface Player {
-    /** The step showing, counted from 1; 0 before the first. */
+    /** The step showing, counted from 1; 0 before the first. For a figure that moves over time: its phase. */
     readonly step: number;
     readonly steps: number;
     next(): void;
@@ -39,6 +39,12 @@ export interface Player {
     turnTo(azimuth: number, elevation: number): void;
     /** Stops everything and takes the figure out of the element. */
     destroy(): void;
+    /** For a figure that moves over time: plays it on from where it is, pauses it, and shows it at `t` (0 to 1). */
+    play?(): void;
+    pause?(): void;
+    seek?(t: number): void;
+    /** Whether it is playing. */
+    readonly playing?: boolean;
 }
 /** A figure as `renderFigure` answers with it; only the SVG is needed. */
 export interface Mountable {

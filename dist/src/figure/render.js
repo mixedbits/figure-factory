@@ -927,12 +927,15 @@ function partName(scene, index) {
         return `part "${quoted(label)}"`;
     return `part ${index + 1}`;
 }
-/** Every place the steps of the figure being drawn move a body to, by the index of the body's first part. */
+/** Every place the steps (or the cycle) of the figure being drawn move a body to, by the index of the body's first part. */
 function stepPoses() {
     const plan = marking()?.plan;
     if (plan === undefined)
         return undefined;
     const poses = new Map();
+    // A figure that moves over time is framed to hold every frame of its cycle.
+    for (const [key, list] of plan.cycle?.poses ?? [])
+        poses.set(Number(key.slice(1)), [...list]);
     for (const step of plan.steps) {
         for (const [key, pose] of step.pose) {
             const root = Number(key.slice(1));

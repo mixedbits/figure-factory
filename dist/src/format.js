@@ -116,7 +116,7 @@ export const OBJECTS = {
     series: object(["label", "values", "points", "color"], { colour: "color" }, { name: "label" }, ["data"]),
     slice: object(["label", "value"], { name: "label" }),
     fn: object(["label", "expr"], { name: "label" }),
-    figure: object([...EVERY_FIGURE, "labels", "columns", "parts", "flows", "panels", ...MOTION]),
+    figure: object([...EVERY_FIGURE, "labels", "columns", "parts", "flows", "panels", ...MOTION, "motion"]),
     panel: object(["title", "note", "parts", "flows"]),
     part: object(EVERY_PART, {}, {}, [], PART_STYLE),
     flow: object(["id", "path", "color", "label", "note"], { colour: "color", points: "path" }, {}, [], ["width"]),
@@ -134,6 +134,9 @@ export const OBJECTS = {
     atom: object(["at", "label", "color"], { colour: "color" }),
     interaction: object(["from", "to", "label"]),
     step: object(["caption", "show", "hide", "focus", "run", "move", "turn", "grow", "set", "view"], { text: "caption", title: "caption", highlight: "focus" }),
+    motion: object(["period", "loop", "still", "parts", "phases"], { duration: "period", repeat: "loop", stages: "phases" }),
+    driven: object(["move", "turn", "grow", "about", "show", "set"], { rotate: "turn", scale: "grow", pivot: "about", visible: "show" }),
+    phase: object(["from", "to", "caption"], { start: "from", end: "to", text: "caption", title: "caption", label: "caption" }),
 };
 /** The keys every solid may have, whatever its shape. */
 export const SOLID_COMMON = EVERY_SOLID;
@@ -371,4 +374,9 @@ export const BOUNDS = {
     stepGrow: [0.05, 8],
     viewRound: [-3600, 3600],
     viewUp: [-90, 90],
+    /** Motion over time: seconds of one cycle, a time within it (0 to 1), and what a formula's value is held to. */
+    period: [0.5, 60],
+    cycleTime: [0, 1],
+    driveTurn: [-36_000, 36_000],
+    driveGrow: [0.05, 8],
 };

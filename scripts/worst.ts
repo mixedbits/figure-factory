@@ -22,6 +22,9 @@ const blob = (cx: number, cy: number): number[][] => R(64, (i) => [tenth(cx + 6 
 const blobs = { type: "illustration", parts: R(80, (i) => ({ id: `p${i}`, blob: blob(10 + (i % 10) * 9, 10 + Math.floor(i / 10) * 11), material: "rock", label: words(i), note: words(i) })), steps: R(20, (s) => ({ caption: words(s), show: R(40, (i) => `p${i}`), move: Object.fromEntries(R(40, (i) => [`p${i}`, [s, -s]])) })) };
 const sequence = { type: "sequence", participants: R(12, (i) => ({ id: `p${i}`, label: words(i) })), messages: R(60, (i) => ({ from: `p${i % 12}`, to: `p${(i * 7 + 3) % 12}`, label: words(i), note: words(i) })), steps: R(20, (s) => ({ caption: words(s), show: R(40, (i) => i + 1) })) };
 const PANELS: RenderOptions = { stepsAsPanels: true };
+const formula = "3*sin(2*pi*t + 0.1)*cos(4*pi*t) + 2*min(abs(sin(6*pi*t)), 0.5) - clamp(mod(t + 0.3, 1), 0.2, 0.8)";
+const driven = { period: 60, parts: Object.fromEntries(R(24, (i) => [`p${i}`, { move: [formula, formula], turn: formula, grow: "1 + 0.1*sin(2*pi*t)", show: R(8, (k) => [k / 8, k / 8 + 0.1]) }])), phases: R(8, (k) => ({ to: (k + 1) / 8, caption: words(k) })) };
+const looping = { ...blobs, steps: undefined, motion: driven };
 
 /** The costliest specs the limits allow, each with the options it is drawn with; `packages/png` times them as PNGs too. */
 export const cases: [string, unknown, RenderOptions][] = [
@@ -38,6 +41,8 @@ export const cases: [string, unknown, RenderOptions][] = [
   ["dense diagram, 60 nodes, 120 edges", { ...dense, steps: undefined }, {}],
   ["  with 20 steps as panels", dense, PANELS],
   ["sequence, 12 by 60, 20 steps as panels", sequence, PANELS],
+  ["80 blobs, 24 driven over a 60 s cycle", looping, {}],
+  ["  with 8 phases as panels", looping, PANELS],
   ["80 trees of depth 5", trees, {}],
   ["80 blobs of 64 points, 20 steps as panels", blobs, PANELS],
 ];

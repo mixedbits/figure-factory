@@ -1213,7 +1213,7 @@ describe("the format in writing", () => {
   it("counts the suite's cases in CONFORMANCE.md as the suite has them", () => {
     const text = read("CONFORMANCE.md");
     const suite = readSuite();
-    for (const prefix of ["example/", "motion/", "live/", "live3d/", "case/"]) {
+    for (const prefix of ["example/", "motion/", "loops/", "live/", "live3d/", "case/"]) {
       const count = suite.cases.filter((one) => one.id.startsWith(prefix)).length;
       expect(text, prefix).toContain(`| \`${prefix}…\` | ${count} |`);
     }
@@ -1227,10 +1227,11 @@ describe("the conformance suite", () => {
     expect(suite.format).toBe(1);
     expect(count("example/")).toBe(45);
     expect(count("motion/")).toBe(10);
+    expect(count("loops/")).toBe(3);
     expect(count("live/")).toBe(34);
     expect(count("live3d/")).toBe(11);
     expect(count("case/")).toBe(WRITTEN.length);
-    expect(suite.cases).toHaveLength(45 + 10 + 34 + 11 + WRITTEN.length);
+    expect(suite.cases).toHaveLength(45 + 10 + 3 + 34 + 11 + WRITTEN.length);
   });
 
   it("is what this engine does", () => {

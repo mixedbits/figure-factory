@@ -1,7 +1,8 @@
 /**
- * A function of `x` written as text (`sin(x) + x^2 / 4`), read into a tree of closures. It is never evaluated as
- * code: the reader knows numbers, `x`, `pi`, `e`, five operators and a fixed list of functions, and nothing else.
- * Length is capped by the spec's limits and nesting here, so reading and evaluating are both bounded.
+ * A function of one variable written as text (`sin(x) + x^2 / 4`, or of `t` for motion), read into a tree of
+ * closures. It is never evaluated as code: the reader knows numbers, its one variable, `pi`, `e`, five operators and
+ * a fixed list of functions, and nothing else. Length is capped by the spec's limits and nesting here, so reading
+ * and evaluating are both bounded: a tree has at most one node for each character read.
  */
 const FUNCTIONS = {
     sin: Math.sin,
@@ -21,6 +22,18 @@ const FUNCTIONS = {
     abs: Math.abs,
     floor: Math.floor,
     ceil: Math.ceil,
+    sign: Math.sign,
+    /** 0 below zero and 1 from it: a switch, for something that happens only part of the time. */
+    step: (v) => (v >= 0 ? 1 : 0),
+};
+/** Functions of more than one value, with how many they take. */
+const MANY = {
+    min: { least: 2, most: 8, fn: (values) => Math.min(...values) },
+    max: { least: 2, most: 8, fn: (values) => Math.max(...values) },
+    clamp: { least: 3, most: 3, fn: ([v, low, high]) => Math.min(Math.max(v, low), high) },
+    /** The remainder that has the sign of the divisor, so `mod(t, 1)` counts 0 to 1 again and again, also below 0. */
+    mod: { least: 2, most: 2, fn: ([a, b]) => a - b * Math.floor(a / b) },
+    atan2: { least: 2, most: 2, fn: ([y, x]) => Math.atan2(y, x) },
 };
 const MAX_DEPTH = 40;
 class ExprError extends Error {
@@ -135,25 +148,48 @@ function readAtom(reader) {
     return result;
 }
 function readNamed(reader, name) {
-    if (name === "x")
+    if (name === reader.variable)
         return (x) => x;
     if (name === "pi")
         return () => Math.PI;
     if (name === "e")
         return () => Math.E;
+    const many = Object.hasOwn(MANY, name) ? MANY[name] : undefined;
+    if (many !== undefined)
+        return readMany(reader, name, many);
     const fn = Object.hasOwn(FUNCTIONS, name) ? FUNCTIONS[name] : undefined;
     if (fn === undefined)
-        throw new ExprError(`"${name}" is not a function this plots`);
+        throw new ExprError(reader.variable === "x" ? `"${name}" is not a function this plots` : `"${name}" is not a variable or a function here: use ${reader.variable}`);
     if (!take(reader, "("))
-        throw new ExprError(`${name} needs brackets: ${name}(x)`);
+        throw new ExprError(`${name} needs brackets: ${name}(${reader.variable})`);
     const inner = readSum(reader);
     if (!take(reader, ")"))
         throw new ExprError("a `)` is missing");
     return (x) => fn(inner(x));
 }
-/** Reads `text` into a function of x, or says why it cannot be read. */
-export function compile(text) {
-    const reader = { text, at: 0, depth: 0 };
+function readMany(reader, name, many) {
+    if (!take(reader, "("))
+        throw new ExprError(`${name} needs brackets and ${many.least} values: ${name}(a, b)`);
+    const args = [readSum(reader)];
+    while (take(reader, ",")) {
+        if (args.length >= many.most)
+            throw new ExprError(`${name} takes at most ${many.most} values`);
+        args.push(readSum(reader));
+    }
+    if (!take(reader, ")"))
+        throw new ExprError("a `)` is missing");
+    if (args.length < many.least)
+        throw new ExprError(`${name} takes ${many.least === many.most ? "" : "at least "}${many.least} values`);
+    const values = new Array(args.length);
+    return (x) => {
+        for (let k = 0; k < args.length; k++)
+            values[k] = args[k](x);
+        return many.fn(values);
+    };
+}
+/** Reads `text` into a function of `variable` (x unless said), or says why it cannot be read. */
+export function compile(text, variable = "x") {
+    const reader = { text, at: 0, depth: 0, variable };
     try {
         const fn = readSum(reader);
         if (peek(reader) !== "")

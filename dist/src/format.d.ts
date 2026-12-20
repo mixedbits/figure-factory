@@ -79,6 +79,9 @@ export declare const OBJECTS: {
     readonly atom: ObjectFormat;
     readonly interaction: ObjectFormat;
     readonly step: ObjectFormat;
+    readonly motion: ObjectFormat;
+    readonly driven: ObjectFormat;
+    readonly phase: ObjectFormat;
 };
 export type ObjectName = keyof typeof OBJECTS;
 /** The keys every solid may have, whatever its shape. */
@@ -170,4 +173,9 @@ export declare const BOUNDS: {
     readonly stepGrow: readonly [0.05, 8];
     readonly viewRound: readonly [-3600, 3600];
     readonly viewUp: readonly [-90, 90];
+    /** Motion over time: seconds of one cycle, a time within it (0 to 1), and what a formula's value is held to. */
+    readonly period: readonly [0.5, 60];
+    readonly cycleTime: readonly [0, 1];
+    readonly driveTurn: readonly [-36000, 36000];
+    readonly driveGrow: readonly [0.05, 8];
 };
