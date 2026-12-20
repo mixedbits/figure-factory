@@ -1,0 +1,2 @@
+{"type":"molecule","view":"3d","title":"Glucose in 3D","caption":"The six-membered ring is puckered, not flat.",
+ "smiles":"OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O","atoms":[{"at":3,"label":"Ring oxygen","color":"red"}]}

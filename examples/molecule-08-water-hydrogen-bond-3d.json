@@ -1,0 +1,2 @@
+{"type":"molecule","view":"3d","title":"A hydrogen bond between two water molecules","caption":"One water's hydrogen points at the other's oxygen.",
+ "smiles":"O.O","interactions":[{"from":0,"to":1,"label":"Hydrogen bond"}]}
