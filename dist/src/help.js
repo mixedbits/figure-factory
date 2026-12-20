@@ -39,7 +39,7 @@ Keep names and messages short.
 
 ## Charts: \`bar\`, \`line\`, \`area\`, \`scatter\`, \`pie\`, \`donut\`, \`histogram\`, \`plot\`
 
-All take \`source\`, \`xLabel\`, \`yLabel\`, \`unit\` (\`"%"\`, \`"$"\`). At most 6 series.
+All take \`source\`, \`xLabel\`, \`yLabel\`, \`unit\` (\`"%"\`). At most 6 series.
 
 \`\`\`json
 {"type":"bar","x":["Q1","Q2"],"stacked":false,
@@ -119,9 +119,9 @@ x comes toward the viewer, y runs right, z is up; the front view looks along x.
 
 ## \`molecule\`
 
-\`"smiles":"CC(=O)[O-]"\` is drawn as a skeletal formula. \`.\` parts molecules; \`A>>B\` is a reaction,
-\`conditions\` over its arrow. Atoms count from 0 (H only as \`[H]\`): \`atoms\` {at, label, color},
-\`interactions\` {from, to, label}.
+\`"smiles":"CC(=O)[O-]"\`: skeletal formula; \`"view":"3d"\`: ball-and-stick. \`.\` parts molecules;
+\`A>>B\` is a reaction, \`conditions\` over its arrow. Atoms count from 0 (H only as \`[H]\`): \`atoms\` {at, label,
+color}, \`interactions\` {from, to, label}.
 
 ## Steps (any type)
 
@@ -142,6 +142,6 @@ it and places every label (never fonts or sizes; a colour only for a meaning). E
 - Illustrations: \`illustration\`, a labelled picture of a thing (a cell, a volcano, an engine) built from \`parts\`, each a
   rough shape on a 0–100 canvas with a \`material\`, plus \`flows\` (bold arrows) and \`panels\` (stages side by side).
 - 3D: \`solid\`, shaded solids placed by size and relation, with dimensions, vectors, cut-aways, three views, nets.
-- Chemistry: \`molecule\`, a skeletal formula from SMILES.
+- Chemistry: \`molecule\` from SMILES, skeletal or 3D ball-and-stick.
 Prefer a figure when structure, change over time, quantities or anatomy are easier to see than to read. The full
 instructions say how to write each type.`;

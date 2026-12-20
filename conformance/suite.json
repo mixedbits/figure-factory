@@ -1428,6 +1428,134 @@
    }
   },
   {
+   "id": "example/molecule-07-ammonia-3d",
+   "file": "examples/molecule-07-ammonia-3d.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Nitrogen, with its lone pair": [
+        0.32,
+        0.47
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      616,
+      319
+     ],
+     "texts": 6,
+     "elements": 58,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-08-water-hydrogen-bond-3d",
+   "file": "examples/molecule-08-water-hydrogen-bond-3d.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 1,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Hydrogen bond": [
+        0.52,
+        0.6
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      426,
+      313
+     ],
+     "texts": 5,
+     "elements": 66,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-09-glucose-3d",
+   "file": "examples/molecule-09-glucose-3d.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ring oxygen": [
+        0.16,
+        0.41
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "smiles"
+     ],
+     "size": [
+      680,
+      402
+     ],
+     "texts": 6,
+     "elements": 223,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
    "id": "example/order-lifecycle",
    "file": "examples/order-lifecycle.json",
    "expect": {
@@ -9643,6 +9771,153 @@
      ],
      "texts": 0,
      "elements": 3,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/molecule-3d",
+   "about": "A molecule with \"view\": \"3d\" is drawn as balls and sticks, its hydrogens added; another word for the view is read as one.",
+   "case": "molecule-3d",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": false,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Hydroxyl": [
+        0.83,
+        0.49
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "molecule",
+      "smiles": "CC(=O)O",
+      "atoms": [
+       {
+        "at": 3,
+        "label": "Hydroxyl",
+        "color": "teal"
+       }
+      ],
+      "view": "3d"
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      524,
+      368
+     ],
+     "texts": 4,
+     "elements": 109,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/molecule-3d-reaction",
+   "about": "A reaction asked for in 3D is drawn skeletal, its arrow between the two sides, with a warning.",
+   "case": "molecule-3d-reaction",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       1,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "molecule",
+      "smiles": "CCO.CC(=O)O>>CCOC(C)=O.O",
+      "view": "skeletal"
+     }
+    },
+    "engine": {
+     "warnings": [
+      "view"
+     ],
+     "advice": [],
+     "size": [
+      599,
+      174
+     ],
+     "texts": 12,
+     "elements": 16,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/molecule-3d-view-unknown",
+   "about": "A molecule's view must be skeletal or 3d; any other is warned of, and the molecule drawn skeletal.",
+   "case": "molecule-3d-view-unknown",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": false,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "molecule",
+      "smiles": "O"
+     }
+    },
+    "engine": {
+     "warnings": [
+      "spec.view"
+     ],
+     "advice": [],
+     "size": [
+      176,
+      72
+     ],
+     "texts": 3,
+     "elements": 5,
      "normalise": "changed"
     }
    }

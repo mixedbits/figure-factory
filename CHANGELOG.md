@@ -6,8 +6,14 @@
   as regular polygons, fused rings, zigzag chains, heteroatoms with their hydrogens, charges, Kekulé double bonds).
   Atoms can be marked by number with a label or a colour, `interactions` draw dashed bonds such as hydrogen bonds
   between two molecules, and `A.B>>C` draws a reaction with its `conditions` over the arrow. Format v1 only gains keys.
+- A molecule can be drawn in 3D: `"view": "3d"` gives a ball-and-stick model whose shape the engine works out from
+  the SMILES (VSEPR angles from each atom's bonds and lone pairs, bond lengths by element and order, every hydrogen,
+  flat aromatic rings, staggered single bonds, atoms kept apart), in the usual element colours with a key, shaded by
+  depth, and turned like a solid. A hydrogen bond between two molecules sets them against each other, straight.
+- Normalising a sequence keeps an empty `messages` list, so its `steps` are not read as messages.
 - Help: a section for `molecule`; a few lines elsewhere said more briefly to keep the whole help under 7,000
-  characters. The chemistry and biochemistry recipes use `molecule` for structures.
+  characters. The chemistry and biochemistry recipes use `molecule` for structures, and its 3D view for shape,
+  angles and hydrogen bonds.
 
 ## figurefactory 0.1.2 (2026-12-19)
 

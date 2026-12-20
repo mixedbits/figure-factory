@@ -170,7 +170,7 @@ export const OBJECTS = {
   point: object(["id", "at", "label"]),
   angle: object(["id", "at", "from", "to", "label"]),
   dim: object(["id", "of", "measure", "from", "to", "label"]),
-  molecule: object([...EVERY_FIGURE, "smiles", "atoms", "interactions", "conditions"]),
+  molecule: object([...EVERY_FIGURE, "smiles", "view", "atoms", "interactions", "conditions"]),
   atom: object(["at", "label", "color"], { colour: "color" }),
   interaction: object(["from", "to", "label"]),
   step: object(["caption", "show", "hide", "focus", "run", "move", "turn", "grow", "set", "view"], { text: "caption", title: "caption", highlight: "focus" }),
@@ -369,6 +369,18 @@ export const VIEWS_NAMED: readonly string[] = VIEW_NAMES;
 /** What is read as `"views": "three"`. */
 export const THREE_VIEWS: readonly unknown[] = ["three", 3, "3", true, "all"];
 export const VIEW_ALIASES: Readonly<Record<string, string>> = table({ isometric: "iso", "3d": "iso", default: "iso", plan: "top", elevation: "front" });
+/** How a molecule is drawn: its skeletal formula, or a ball-and-stick model in 3D that can be turned. */
+export const MOLECULE_VIEWS = ["skeletal", "3d"] as const;
+export const MOLECULE_VIEW_ALIASES: Readonly<Record<string, string>> = table({
+  flat: "skeletal",
+  "2d": "skeletal",
+  structural: "skeletal",
+  ballandstick: "3d",
+  ballstick: "3d",
+  balls: "3d",
+  model: "3d",
+  threed: "3d",
+});
 export const CUTS: readonly string[] = CUT_NAMES;
 export const AXES = ["x", "y", "z"] as const;
 /**

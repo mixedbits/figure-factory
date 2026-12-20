@@ -125,6 +125,9 @@ export declare const VIEWS_NAMED: readonly string[];
 /** What is read as `"views": "three"`. */
 export declare const THREE_VIEWS: readonly unknown[];
 export declare const VIEW_ALIASES: Readonly<Record<string, string>>;
+/** How a molecule is drawn: its skeletal formula, or a ball-and-stick model in 3D that can be turned. */
+export declare const MOLECULE_VIEWS: readonly ["skeletal", "3d"];
+export declare const MOLECULE_VIEW_ALIASES: Readonly<Record<string, string>>;
 export declare const CUTS: readonly string[];
 export declare const AXES: readonly ["x", "y", "z"];
 /**

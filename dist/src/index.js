@@ -6,6 +6,7 @@ import { renderStepPanels } from "./motion/panels.js";
 import { bodyKey, planMotion } from "./motion/plan.js";
 import { applyStates, buildTimeline, stateAt } from "./motion/timeline.js";
 import { Report } from "./report.js";
+import { cameraFor, renderBalls } from "./molecule/balls.js";
 import { renderMolecule } from "./molecule/render.js";
 import { renderSequence } from "./sequence.js";
 import { renderSolid } from "./solid/render.js";
@@ -38,6 +39,8 @@ function drawSpec(spec, theme, id, maxWidth, report, turn) {
         return renderIllustration(spec, theme, id, maxWidth, report);
     if (spec.type === "solid")
         return renderSolid(spec, theme, id, maxWidth, report, turn);
+    if (spec.type === "molecule" && spec.view === "3d")
+        return renderBalls(spec, theme, id, maxWidth, report);
     if (spec.type === "molecule")
         return renderMolecule(spec, theme, id, maxWidth, report);
     if ("nodes" in spec)
@@ -262,6 +265,8 @@ function canTurn(scene) {
  */
 function turnable(result, setting) {
     const { spec, plan, stage, theme, id, maxWidth } = setting;
+    if (result.ok && spec.type === "molecule" && spec.view === "3d")
+        return turnableMolecule(result, spec, theme, id, maxWidth);
     if (!result.ok || spec.type !== "solid")
         return result;
     const turns = canTurn(spec);
@@ -288,6 +293,24 @@ function turnable(result, setting) {
                 endMarks();
             setPrinting(false);
             endWork();
+        }
+    };
+    return result;
+}
+/**
+ * A molecule's 3D model with what `mount` needs to turn it: the model drawn again from any camera. It has no steps,
+ * and its shape was worked out when the spec was read, so a frame only paints.
+ */
+function turnableMolecule(result, spec, theme, id, maxWidth) {
+    result.view = { ...cameraFor(spec.model) };
+    result.frame = (_played, azimuth, elevation) => {
+        const turn = Number.isFinite(azimuth) && Number.isFinite(elevation) ? { azimuth, elevation } : undefined;
+        setPrinting(theme.print === true);
+        try {
+            return renderBalls(spec, theme, id, maxWidth, new Report(), turn).svg;
+        }
+        finally {
+            setPrinting(false);
         }
     };
     return result;

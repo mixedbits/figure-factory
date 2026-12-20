@@ -31,6 +31,7 @@ import {
   STATE_KINDS,
   VECTOR_DIRECTIONS,
   VIEWS_NAMED,
+  MOLECULE_VIEWS,
 } from "./format.ts";
 import { LIMITS } from "./limits.ts";
 
@@ -459,7 +460,7 @@ function buildSchema(): Schema {
   const { steps: _steps, animate: _animate, ...still } = everyFigure(["molecule"]);
   defs["moleculeFigure"] = formatted(
     "molecule",
-    { ...still, smiles: { type: "string", minLength: 1, maxLength: LIMITS.smiles, pattern: "^\\S+$" }, atoms: list(ref("atom"), 0, LIMITS.marks), interactions: list(ref("interaction"), 0, LIMITS.marks), conditions: LABEL },
+    { ...still, smiles: { type: "string", minLength: 1, maxLength: LIMITS.smiles, pattern: "^\\S+$" }, view: enumOf(MOLECULE_VIEWS), atoms: list(ref("atom"), 0, LIMITS.marks), interactions: list(ref("interaction"), 0, LIMITS.marks), conditions: LABEL },
     ["type", "smiles"],
   );
 

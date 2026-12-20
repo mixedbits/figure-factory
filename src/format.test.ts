@@ -571,6 +571,7 @@ describe("the schema and the reader", () => {
       [COLORS, format.COLOR_ALIASES],
       [format.MATERIALS, format.MATERIAL_ALIASES],
       [format.VIEWS_NAMED, format.VIEW_ALIASES],
+      [format.MOLECULE_VIEWS, format.MOLECULE_VIEW_ALIASES],
       [format.MEASURES, format.MEASURE_ALIASES],
       [VECTOR_DIRECTIONS, format.VECTOR_DIRECTION_ALIASES],
       [ALL_TYPES, format.TYPE_ALIASES],
@@ -1223,12 +1224,12 @@ describe("the conformance suite", () => {
     const suite = readSuite();
     const count = (prefix: string): number => suite.cases.filter((one) => one.id.startsWith(prefix)).length;
     expect(suite.format).toBe(1);
-    expect(count("example/")).toBe(42);
+    expect(count("example/")).toBe(45);
     expect(count("motion/")).toBe(10);
     expect(count("live/")).toBe(34);
     expect(count("live3d/")).toBe(11);
     expect(count("case/")).toBe(WRITTEN.length);
-    expect(suite.cases).toHaveLength(42 + 10 + 34 + 11 + WRITTEN.length);
+    expect(suite.cases).toHaveLength(45 + 10 + 34 + 11 + WRITTEN.length);
   });
 
   it("is what this engine does", () => {

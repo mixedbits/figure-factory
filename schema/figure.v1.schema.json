@@ -3845,6 +3845,12 @@
           "maxLength": 500,
           "pattern": "^\\S+$"
         },
+        "view": {
+          "enum": [
+            "skeletal",
+            "3d"
+          ]
+        },
         "atoms": {
           "type": "array",
           "items": {
