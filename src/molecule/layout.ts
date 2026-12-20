@@ -1,4 +1,4 @@
-import { across, type Molecule, neighboursOf, ringsOf } from "./graph.ts";
+import { across, type Bond, type Molecule, neighboursOf, ringsOf } from "./graph.ts";
 
 /**
  * A flat layout of a molecule, the way a textbook draws its skeletal formula: every bond one length (1 here), rings
@@ -477,19 +477,27 @@ function crossing(p1: Point, p2: Point, q1: Point, q2: Point): boolean {
   return d1 * d2 < -1e-9 && d3 * d4 < -1e-9;
 }
 
-/** How badly a piece's atoms crowd each other, and how many of its bonds cross. */
-function badness(molecule: Molecule, atoms: readonly number[], at: readonly (Point | undefined)[], bonded: Set<string>): number {
+/** One number for a pair of atoms, the same whichever comes first. */
+function pairKey(a: number, b: number, atomCount: number): number {
+  return Math.min(a, b) * atomCount + Math.max(a, b);
+}
+
+/** How badly a piece's atoms crowd each other, and how many of its bonds cross; counting stops once it reaches `enough`. */
+function badness(atoms: readonly number[], bonds: readonly Bond[], at: readonly (Point | undefined)[], bonded: Set<number>, enough = Infinity): number {
   let score = 0;
   for (let i = 0; i < atoms.length; i++) {
     for (let j = i + 1; j < atoms.length; j++) {
       const a = atoms[i]!;
       const b = atoms[j]!;
-      if (bonded.has(`${Math.min(a, b)},${Math.max(a, b)}`)) continue;
-      const d = length(sub(at[a]!, at[b]!));
-      if (d < TOO_CLOSE) score += 10 * (TOO_CLOSE - d) ** 2 + 1;
+      const dx = at[a]!.x - at[b]!.x;
+      const dy = at[a]!.y - at[b]!.y;
+      if (dx * dx + dy * dy >= TOO_CLOSE * TOO_CLOSE) continue;
+      if (bonded.has(pairKey(a, b, at.length))) continue;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      score += 10 * (TOO_CLOSE - d) ** 2 + 1;
     }
+    if (score >= enough) return score;
   }
-  const bonds = molecule.bonds.filter((bond) => at[bond.a] !== undefined && atoms.includes(bond.a));
   for (let i = 0; i < bonds.length; i++) {
     for (let j = i + 1; j < bonds.length; j++) {
       const x = bonds[i]!;
@@ -497,6 +505,7 @@ function badness(molecule: Molecule, atoms: readonly number[], at: readonly (Poi
       if (x.a === y.a || x.a === y.b || x.b === y.a || x.b === y.b) continue;
       if (crossing(at[x.a]!, at[x.b]!, at[y.a]!, at[y.b]!)) score += 2;
     }
+    if (score >= enough) return score;
   }
   return score;
 }
@@ -540,9 +549,11 @@ function pathBonds(molecule: Molecule, from: number, to: number): number[] {
 
 /** Turns over or swings branches at single bonds outside rings until nothing lands on anything else, or no move helps. */
 function untangle(molecule: Molecule, atoms: readonly number[], at: (Point | undefined)[]): void {
-  const bonded = new Set(molecule.bonds.map((bond) => `${Math.min(bond.a, bond.b)},${Math.max(bond.a, bond.b)}`));
-  let score = badness(molecule, atoms, at, bonded);
-  const given = new Set<string>();
+  const bonded = new Set(molecule.bonds.map((bond) => pairKey(bond.a, bond.b, at.length)));
+  const inPiece = new Set(atoms);
+  const bonds = molecule.bonds.filter((bond) => at[bond.a] !== undefined && inPiece.has(bond.a));
+  let score = badness(atoms, bonds, at, bonded);
+  const given = new Set<number>();
   for (let round = 0; round < MOST_ROUNDS && score > 0; round++) {
     // The closest pair not yet given up on.
     let pair: [number, number] | undefined;
@@ -551,7 +562,7 @@ function untangle(molecule: Molecule, atoms: readonly number[], at: (Point | und
       for (let j = i + 1; j < atoms.length; j++) {
         const a = atoms[i]!;
         const b = atoms[j]!;
-        const key = `${Math.min(a, b)},${Math.max(a, b)}`;
+        const key = pairKey(a, b, at.length);
         if (bonded.has(key) || given.has(key)) continue;
         const d = length(sub(at[a]!, at[b]!));
         if (d < closest) {
@@ -589,7 +600,7 @@ function untangle(molecule: Molecule, atoms: readonly number[], at: (Point | und
       for (const move of moves) {
         const before = moving.map((atom) => at[atom]!);
         moving.forEach((atom) => (at[atom] = move(at[atom]!)));
-        const tried = badness(molecule, atoms, at, bonded);
+        const tried = badness(atoms, bonds, at, bonded, bestScore);
         if (tried < bestScore - 1e-6) {
           bestScore = tried;
           bestMove = new Map(moving.map((atom) => [atom, at[atom]!]));
@@ -598,7 +609,7 @@ function untangle(molecule: Molecule, atoms: readonly number[], at: (Point | und
       }
     }
     if (bestMove === undefined) {
-      given.add(`${Math.min(...pair)},${Math.max(...pair)}`);
+      given.add(pairKey(pair[0], pair[1], at.length));
       continue;
     }
     for (const [atom, q] of bestMove) at[atom] = q;
