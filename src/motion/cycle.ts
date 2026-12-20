@@ -194,7 +194,13 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
   const lookup = figureLookup(scene);
   const frames = framesFor(drive.period);
   const plan: Plan = { steps: [], hidden: new Set(), draw: new Set(), pulse: new Set(), ring: new Set(), solid: false };
-  const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat: drive.loop, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases, carry: new Set() };
+  // A simulation does not come back to where it began: a figure with a body that moves plays once unless told to loop.
+  const simulates = drive.parts.some((draft) => {
+    const part = lookup(draft.ref)?.part;
+    return part !== undefined && isPhysical(draft, scene.parts[part]!) && draft.body?.fixed !== true;
+  });
+  const repeat = drive.loopSaid || !simulates ? drive.loop : false;
+  const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases, carry: new Set() };
   const middles = middlesOf(scene);
   const joints: Joint[] = [];
   for (const draft of drive.parts) {
@@ -230,11 +236,9 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
       continue;
     }
     const about = aboutPoint(draft.about, `${draft.where}.about`, scene, out) ?? middle;
-    cycle.poses.set(target.key, posesOf(draft, middle, about, frames, drive.loop, out));
+    cycle.poses.set(target.key, posesOf(draft, middle, about, frames, repeat, out));
   }
-  const simulated = planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, out);
-  // A simulation does not come back to where it began: it plays once unless told to loop.
-  if (simulated && !drive.loopSaid) cycle.repeat = false;
+  planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, out);
   solveLinkages(joints, scene, middles, cycle.poses, frames, out);
   // A part's copies in other materials are wherever it is.
   for (const [key, poses] of [...cycle.poses]) {

@@ -65,7 +65,9 @@ export interface World {
  * Runs the world for `seconds` and gives each body's middle at `samples` + 1 evenly spaced times, from the start to
  * the end. Each sample is reached in whole steps of at most a millisecond.
  */
-export declare function simulate(world: World, seconds: number, samples: number): Pt[][];
+export declare function simulate(world: World, seconds: number, samples: number, seen?: {
+    tooFast?: boolean;
+}): Pt[][];
 /** Whether a part's entry makes it a body (it has a mass or is fixed), rather than something driven by formulas. */
 export declare function isPhysical(draft: DrivenDraft, part: Part): boolean;
 /**

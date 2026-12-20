@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderFigure, type RenderResult } from "../index.ts";
 import { STEP, simulate, type SimBody, type World } from "./physics.ts";
@@ -5,6 +6,7 @@ import { STEP, simulate, type SimBody, type World } from "./physics.ts";
 /** Physics: motion from forces, simulated when the figure is drawn, checked against solutions worked out apart. */
 
 const G = 9.81;
+const R = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));
 
 function body(extra: Partial<SimBody> & Pick<SimBody, "x" | "y">): SimBody {
   return { vx: 0, vy: 0, w: 1, hw: 0.1, hh: 0.1, radius: 0.1, bounce: 0, friction: 0, drag: 0, ...extra };
@@ -154,6 +156,24 @@ describe("the simulator, against solutions worked out apart", () => {
       gravity: G,
     });
     expect(simulate(make(), 10, 240)).toEqual(simulate(make(), 10, 240));
+    // What makes it the same on every platform: the simulator calls nothing IEEE 754 leaves to each engine.
+    const source = readFileSync(new URL("./physics.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    expect([...new Set(source.match(/Math\.[a-z0-9]+/gi))].sort()).toEqual(["Math.abs", "Math.ceil", "Math.max", "Math.min", "Math.round", "Math.sqrt"]);
+    expect(source).not.toMatch(/[^*/]\*\*[^*/]/);
+  });
+
+  it("softens several springs on one body together, so that the body settles rather than blowing up", () => {
+    // Five springs from a point to a 1 kg body, each as damped as one alone could be followed, nothing else acting.
+    const result = drawn({
+      type: "illustration",
+      parts: [{ id: "ball", ellipse: [50, 50, 3], material: "red" }, ...R(5, (k) => ({ id: `s${k}`, link: ["ball", [40, 50]], coils: 6, width: 2, material: "steel" }))],
+      motion: { gravity: 0, parts: { ball: { mass: 1, velocity: [0.1, 0] }, ...Object.fromEntries(R(5, (k) => [`s${k}`, { stiffness: 10, damping: 10_000 }])) } },
+    });
+    expect(result.notes.join("\n")).toMatch(/s0.*damped more than its masses can follow \(10000 N·s\/m\); 100 N·s\/m used/);
+    // The ball, if it moves enough to be posed at all, moves a pixel or two, never far.
+    const poses = (result.timeline!.loop!.a.find((action) => action[1] === "p0") ?? []).slice(7).filter((_, k) => k % 5 === 0).map(Number);
+    expect(Math.max(0, ...poses) - Math.min(0, ...poses)).toBeLessThan(2);
+    finite(result);
   });
 
   it("takes steps of at most a millisecond, landing on every sample", () => {
@@ -201,7 +221,6 @@ describe("physics in a figure", () => {
   });
 });
 
-const R = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));
 
 /** Every number the player is given is finite, and every pose list as long as the frames. */
 function finite(result: Drawn): void {
@@ -280,6 +299,68 @@ describe("physics, hostile and at the limits", () => {
     expect(notes).toMatch(/spring.*too stiff for its masses to follow/);
     expect(notes).toMatch(/spring.*damped more than its masses can follow/);
     finite(result);
+  });
+
+  it("leaves a body to the formula or rod that already moves it, and judges formulas by whether the figure loops", () => {
+    const result = drawn({
+      type: "illustration",
+      parts: [
+        { id: "floor", rect: [0, 90, 100, 6], material: "wood" },
+        { id: "cart", rect: [30, 70, 20, 10], material: "wood" },
+        { id: "wheel", ellipse: [35, 82, 4], material: "dark", fuse: "cart" },
+        { id: "arm", rect: [70, 20, 2, 20], material: "steel" },
+        { id: "ball", ellipse: [80, 20, 3], material: "red" },
+      ],
+      motion: { parts: { cart: { move: ["10*sin(2*pi*t)", 0] }, wheel: { mass: 1 }, arm: { turn: "90*t" }, floor: { fixed: true }, ball: { mass: 1 } } },
+    });
+    expect(result.warnings.join("\n")).toMatch(/wheel.*another entry already moves/);
+    // The cart keeps its formula: it moves sideways and does not fall.
+    const cart = result.timeline!.loop!.a.find((action) => action[1] === "p1")!.slice(7);
+    expect(Math.max(...cart.filter((_, k) => k % 5 === 0).map(Number))).toBeGreaterThan(5);
+    expect(Math.max(...cart.filter((_, k) => k % 5 === 1).map(Number).map(Math.abs))).toBeLessThan(0.01);
+    // It plays once, so the arm that does not come back is not said to jump.
+    expect(result.timeline!.loop!.r).toBe(false);
+    expect(result.notes.join("\n")).not.toMatch(/every loop jumps/);
+  });
+
+  it("never lets a fast body pass through a thin wall, or another body: the step is cut finer for it", () => {
+    for (const [scale, speed] of [[1000, 25], [1000, 50], [200, 60], [10, 100]] as const) {
+      const result = drawn({
+        type: "illustration",
+        parts: [{ id: "wall", rect: [60, 0, 2, 100], material: "rock" }, { id: "ball", ellipse: [40, 50, 3], material: "red" }],
+        motion: { period: 1, gravity: 0, scale, parts: { wall: { fixed: true }, ball: { mass: 1, velocity: [speed, 0], bounce: 0.5 } } },
+      });
+      const dx = result.timeline!.loop!.a.find((action) => action[1] === "p1")!.slice(7).filter((_, k) => k % 5 === 0).map(Number);
+      // In pixels; the wall's near face is 17 units from the ball's edge, about 150 px: it never gets past it.
+      expect(Math.max(...dx), `scale ${scale}, ${speed} m/s`).toBeLessThan(160);
+      expect(result.notes.join("\n")).not.toMatch(/too fast/);
+    }
+    // Two balls head on, each at 80 m/s at a scale of 100: they bounce apart rather than swap places.
+    const world: World = { bodies: [body({ x: 0.2, y: 0, vx: 80, radius: 0.04, hw: 0.04, hh: 0.04, bounce: 1 }), body({ x: 0.8, y: 0, vx: -80, radius: 0.04, hw: 0.04, hh: 0.04, bounce: 1 })], ties: [], gravity: 0 };
+    simulate(world, 0.006, 6);
+    expect(world.bodies[0]!.x).toBeLessThan(world.bodies[1]!.x);
+    expect(world.bodies[0]!.vx).toBeLessThan(0);
+  });
+
+  it("says when it ignores physics on a flow, a rod's length, or a spring fastened to a part that follows its rod", () => {
+    const flow = drawn({ type: "illustration", parts: [{ id: "a", ellipse: [20, 20, 3], material: "red" }], flows: [{ id: "fl", path: [[10, 10], [90, 10]] }], motion: { parts: { fl: { mass: 1, fixed: true }, a: { mass: 1 } } } });
+    expect(flow.warnings.join("\n")).toMatch(/fl.*is a flow: it has no mass/);
+    const rod = drawn({ type: "illustration", parts: [{ id: "bob", ellipse: [50, 60, 3], material: "steel" }, { id: "rod", link: [[50, 10], "bob"], material: "dark" }], motion: { parts: { bob: { mass: 1 }, rod: { length: 30, damping: 2 } } } });
+    expect(rod.warnings.join("\n")).toMatch(/rod.*is a rod: it keeps its drawn length/);
+    const slider = drawn({
+      type: "illustration",
+      parts: [
+        { id: "wheel", ellipse: [22, 50, 12], material: "metal" },
+        { id: "pin", ellipse: [30, 50, 2], material: "dark", fuse: "wheel" },
+        { id: "slider", rect: [70, 43, 14, 14], material: "wood" },
+        { id: "rod", link: ["pin", "slider"], width: 3, material: "steel" },
+        { id: "ball", ellipse: [77, 20, 3], material: "red" },
+        { id: "spring", link: ["slider.top", "ball"], coils: 6, width: 2, material: "steel" },
+      ],
+      motion: { parts: { wheel: { turn: "-360*t" }, slider: { slide: [1, 0] }, ball: { mass: 1 }, spring: { stiffness: 50 } } },
+    });
+    expect(slider.mustFix.join("\n")).not.toMatch(/joins no body/);
+    expect(slider.warnings.join("\n")).toMatch(/spring.*fastened to a part that slides or swings/);
   });
 
   it("takes at most 16 bodies and 24 rods and springs, saying which are left out", () => {

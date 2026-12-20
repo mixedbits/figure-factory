@@ -28,6 +28,8 @@ export const GRAVITY = 9.81;
 export const SCALE = 10;
 const BOUNCE = 0.5;
 const FRICTION = 0.3;
+/** The most pieces one step is cut into for a fast body. */
+const MOST_PIECES = 64;
 /** Rounds of putting rods back to their length in one step. */
 const ROUNDS = 4;
 /** How fast a spring may ring, as a fraction of a radian a step, for a step to follow it closely. */
@@ -406,16 +408,50 @@ function step(world: World, run: Run, dt: number): void {
 }
 
 /**
+ * How many pieces a step of `dt` must be cut into so that no body gets past the middle of another it may meet: for
+ * every pair that could meet within the step (their boxes, grown by how far each goes in it, overlap), enough that
+ * between two looks they close by at most half the sum of their smaller half-sizes: one gets past the other's middle
+ * only by closing further than that sum in a single look.
+ */
+function piecesFor(bodies: readonly SimBody[], dt: number): number {
+  let pieces = 1;
+  for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i]!;
+    const goes = Math.sqrt(a.vx * a.vx + a.vy * a.vy) * dt;
+    for (let j = i + 1; j < bodies.length; j++) {
+      const b = bodies[j]!;
+      if (a.w + b.w === 0) continue;
+      const closing = goes + Math.sqrt(b.vx * b.vx + b.vy * b.vy) * dt;
+      if (Math.abs(b.x - a.x) >= a.hw + b.hw + closing || Math.abs(b.y - a.y) >= a.hh + b.hh + closing) continue;
+      const reach = (Math.min(a.hw, a.hh) + Math.min(b.hw, b.hh)) / 2;
+      if (reach > 0) pieces = Math.max(pieces, Math.ceil(closing / reach - 1e-9));
+    }
+  }
+  return pieces;
+}
+
+/**
  * Runs the world for `seconds` and gives each body's middle at `samples` + 1 evenly spaced times, from the start to
  * the end. Each sample is reached in whole steps of at most a millisecond.
  */
-export function simulate(world: World, seconds: number, samples: number): Pt[][] {
+export function simulate(world: World, seconds: number, samples: number, seen: { tooFast?: boolean } = {}): Pt[][] {
   const perSample = Math.max(1, Math.ceil(seconds / samples / STEP - 1e-9));
   const dt = seconds / samples / perSample;
   const run = new Run(world);
   const track = world.bodies.map((body) => [{ x: body.x, y: body.y }]);
+  // Steps a fast body is cut into, beyond the ordinary ones: at most this many over the whole run, to bound the work.
+  let spare = Math.max(2 * samples * perSample, 60_000);
   for (let sample = 1; sample <= samples; sample++) {
-    for (let k = 0; k < perSample; k++) step(world, run, dt);
+    for (let k = 0; k < perSample; k++) {
+      let pieces = piecesFor(world.bodies, dt);
+      if (pieces > MOST_PIECES || pieces - 1 > spare) {
+        seen.tooFast = true;
+        pieces = Math.max(1, Math.min(MOST_PIECES, spare + 1));
+      }
+      pieces = Math.max(1, pieces);
+      spare -= pieces - 1;
+      for (let piece = 0; piece < pieces; piece++) step(world, run, dt / pieces);
+    }
     world.bodies.forEach((body, index) => track[index]!.push({ x: body.x, y: body.y }));
   }
   return track;
@@ -473,10 +509,17 @@ export function planPhysics(
     const body = draft.body;
     if (body === undefined) continue;
     const target = lookup(draft.ref);
-    if (target?.part === undefined) continue;
+    if (target === undefined) continue;
+    if (target.part === undefined) {
+      out.warn(draft.where, "is a flow: it has no mass and nothing hits it; its physics is ignored");
+      continue;
+    }
     const part = scene.parts[target.part]!;
     if (part.link !== undefined) {
       if (body.stiffness !== undefined) springs.set(target.part, { draft, body });
+      else if (body.length !== undefined || body.damping !== undefined || body.bounce !== undefined || body.friction !== undefined || body.drag !== undefined) {
+        out.warn(draft.where, 'is a rod: it keeps its drawn length (draw it as long as it should be); its length, damping, bounce, friction and drag are ignored; give it a "stiffness" to make it a spring');
+      }
       if (body.mass !== undefined || body.fixed !== undefined || body.velocity !== undefined) {
         out.warn(draft.where, "is a link: a rod, or a spring with \"stiffness\"; its mass, velocity and fixed are ignored");
       }
@@ -488,6 +531,10 @@ export function planPhysics(
     }
     if (body.stiffness !== undefined || body.damping !== undefined || body.length !== undefined) out.warn(draft.where, "is not a link: stiffness, damping and length are a spring's; ignored");
     if (draft.move !== undefined || draft.turn !== undefined || draft.grow !== undefined || draft.slide !== undefined || draft.swing !== undefined) out.warn(draft.where, IGNORED_ON_BODY);
+    if (poses.has(target.key) || joints.has(target.key)) {
+      out.warn(draft.where, "is part of a body another entry already moves by formulas or a rod (parts fused together move as one); its physics is ignored");
+      continue;
+    }
     if (physical.some((one) => one.key === target.key)) {
       out.warn(draft.where, "is part of a body another entry already makes physical (parts fused together move as one); ignored");
       continue;
@@ -538,7 +585,9 @@ export function planPhysics(
     if (inside !== -1) out.note(owners[i]!.draft.where, `starts overlapping "${quoted(owners[inside]!.draft.ref)}" and is pushed out at once: draw it clear (a floor and walls are parts of their own)`);
   });
   const world: World = { bodies, ties, gravity: drive.gravity ?? GRAVITY };
-  const track = simulate(world, drive.period, frames);
+  const seen: { tooFast?: boolean } = {};
+  const track = simulate(world, drive.period, frames, seen);
+  if (seen.tooFast) out.note("motion.parts", "a body moves too fast for its size, or for the thinnest part it may hit, to be followed every step: it may pass through; make the thin parts thicker, the speeds lower or the scale smaller");
   const reach = LIMITS.coordMax - LIMITS.coordMin;
   const held = (value: number): number => Math.max(-reach, Math.min(reach, value));
   bodies.forEach((body, index) => {
@@ -573,6 +622,7 @@ function tiesOf(
 ): SimTie[] {
   const ties: SimTie[] = [];
   const used = new Set<number>();
+  const softened: { tie: SimTie; draft: DrivenDraft }[] = [];
   scene.parts.forEach((part, index) => {
     const link = part.link;
     if (link === undefined || part.variantOf !== undefined) return;
@@ -584,7 +634,13 @@ function tiesOf(
     const moving = ends.filter((one) => one.body !== -1 && bodies[one.body]!.w > 0);
     if (moving.length === 0) return;
     // A link to a part solved from its rods belongs to the linkage, which follows the body.
-    if (ends.some((one) => one.key !== undefined && joints.has(one.key))) return;
+    if (ends.some((one) => one.key !== undefined && joints.has(one.key))) {
+      if (springs.has(index)) {
+        used.add(index);
+        out.warn(springs.get(index)!.draft.where, "is fastened to a part that slides or swings to follow its rod: it is drawn between them, and is not a spring");
+      }
+      return;
+    }
     if (ends[0]!.key !== undefined && ends[0]!.key === ends[1]!.key) return;
     const where = springs.get(index)?.draft.where ?? `parts[${index}]`;
     if (ties.length >= LIMITS.ties) {
@@ -596,29 +652,57 @@ function tiesOf(
       if (one.key !== undefined && poses.has(one.key)) out.warn(where, "is fastened to a part moved by formulas: physics holds that end where it is drawn");
       return { at: { x: one.end.at.x / scale, y: one.end.at.y / scale } };
     });
-    const drawn = Math.sqrt((link.to.at.x - link.from.at.x) ** 2 + (link.to.at.y - link.from.at.y) ** 2) / scale;
+    const lx = link.to.at.x - link.from.at.x;
+    const ly = link.to.at.y - link.from.at.y;
+    const drawn = Math.sqrt(lx * lx + ly * ly) / scale;
     const spring = springs.get(index);
     used.add(index);
     if (spring === undefined) {
       ties.push({ a: tieEnds[0]!, b: tieEnds[1]!, length: drawn, damping: 0 });
       return;
     }
-    const weight = tieEnds.reduce((sum, end) => sum + endWeight(end, bodies), 0);
-    // A spring stiffer, or more damped, than a step can follow closely is softened to what it can, with a word.
-    const stiffest = (RING / STEP) ** 2 / weight;
-    const most = RING / (STEP * weight);
-    let stiffness = spring.body.stiffness!;
-    let damping = spring.body.damping ?? 0;
-    if (stiffness > stiffest) {
-      out.note(spring.draft.where, `is too stiff for its masses to follow (${stiffness} N/m); ${Math.round(stiffest)} N/m used`);
-      stiffness = stiffest;
-    }
-    if (damping > most) {
-      out.note(spring.draft.where, `is damped more than its masses can follow (${damping} N·s/m); ${Math.round(most)} N·s/m used`);
-      damping = most;
-    }
-    ties.push({ a: tieEnds[0]!, b: tieEnds[1]!, length: spring.body.length === undefined ? drawn : spring.body.length / scale, stiffness, damping });
+    const tie: SimTie = { a: tieEnds[0]!, b: tieEnds[1]!, length: spring.body.length === undefined ? drawn : spring.body.length / scale, stiffness: spring.body.stiffness!, damping: spring.body.damping ?? 0 };
+    ties.push(tie);
+    softened.push({ tie, draft: spring.draft });
   });
+  soften(softened, bodies, out);
   for (const [index, spring] of springs) if (!used.has(index)) out.leftOut(spring.draft.where, `"${quoted(spring.draft.ref)}" joins no body with a mass: a spring moves nothing here`);
   return ties;
+}
+
+/**
+ * Springs stiffer, or more damped, than a step can follow are softened to what it can, with a word. What a step
+ * can follow is a body's total over every spring on it (each spring weighed by how light its two ends are), so
+ * several springs on one body are softened together, by the same share.
+ */
+function soften(springs: readonly { tie: SimTie; draft: DrivenDraft }[], bodies: readonly SimBody[], out: Report): void {
+  const stiffest = (RING / STEP) * (RING / STEP);
+  const most = RING / STEP;
+  const weightOf = (tie: SimTie): number => endWeight(tie.a, bodies) + endWeight(tie.b, bodies);
+  const totals = bodies.map(() => ({ stiffness: 0, damping: 0 }));
+  for (const { tie } of springs) {
+    for (const end of [tie.a, tie.b]) {
+      if ("at" in end) continue;
+      totals[end.body]!.stiffness += tie.stiffness! * weightOf(tie);
+      totals[end.body]!.damping += tie.damping * weightOf(tie);
+    }
+  }
+  for (const { tie, draft } of springs) {
+    let stiffShare = 1;
+    let dampShare = 1;
+    for (const end of [tie.a, tie.b]) {
+      if ("at" in end) continue;
+      const total = totals[end.body]!;
+      if (total.stiffness > stiffest) stiffShare = Math.min(stiffShare, stiffest / total.stiffness);
+      if (total.damping > most) dampShare = Math.min(dampShare, most / total.damping);
+    }
+    if (stiffShare < 1) {
+      out.note(draft.where, `is too stiff for its masses to follow (${tie.stiffness} N/m); ${Math.round(tie.stiffness! * stiffShare)} N/m used`);
+      tie.stiffness = tie.stiffness! * stiffShare;
+    }
+    if (dampShare < 1) {
+      out.note(draft.where, `is damped more than its masses can follow (${tie.damping} N·s/m); ${Math.round(tie.damping * dampShare)} N·s/m used`);
+      tie.damping *= dampShare;
+    }
+  }
 }

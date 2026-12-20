@@ -355,8 +355,13 @@ the line they lay on at the start of the step (SHAKE; along the new line a pendu
 period at 90°, and with SHAKE none); overlapping bodies are pushed apart; speeds are taken from how far each body
 went; then each contact's bounce (the speed they met at, worked out at the moment in the step they touched) and
 friction (Coulomb, from how hard they pressed together) change those speeds. A touch slower than gravity gives in
-two steps does not bounce, so a ball comes to rest. A spring too stiff, or too damped, for a step to follow is
-softened to what it can, with a note. Drag is taken as a share of the speed, so it never turns a body round.
+two steps does not bounce, so a ball comes to rest. Springs too stiff, or too damped, for a step to follow are
+softened to what it can, with a note; what a step can follow is a body's total over every spring on it, so several
+springs on one body are softened together. Drag is taken as a share of the speed, so it never turns a body round.
+A step is cut into pieces (at most 64) wherever two bodies could meet within it and would otherwise close by more
+than half the sum of their smaller half-sizes, so a fast body never gets past the middle of a thin wall or of
+another body; at most 60,000 pieces (or twice the steps) are added to a run, and a body still too fast for them
+is said.
 
 Checked against solutions worked out apart, each within 2%: a ball's bounces (each top bounce² of the one before),
 two blocks colliding (momentum, and the speeds of a collision of that restitution), a damped spring (the equation
