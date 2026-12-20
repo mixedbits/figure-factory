@@ -608,6 +608,91 @@ function spotCandidates(solid, view) {
         }
     }
 }
+/** Points on a solid's outline: its sides at mid-height, its corners and the middles of its edges. */
+function outlinePoints(solid, view) {
+    const body = solid.body;
+    switch (body.kind) {
+        case "poly":
+            return [...body.edges.map((edge) => mix3(body.vertices[edge.a], body.vertices[edge.b], 0.5)), ...body.vertices];
+        case "sheet":
+            return body.vertices;
+        case "round": {
+            const { e2 } = hoopBasis(body.axis, view.camera.toward);
+            const first = body.rings[0];
+            const last = body.rings[body.rings.length - 1];
+            const middle = mix3(first.centre, last.centre, 0.5);
+            const r = (first.r + last.r) / 2;
+            const points = [along(middle, e2, r), along(middle, e2, -r)];
+            for (const ring of body.rings)
+                points.push(along(ring.centre, e2, ring.r), along(ring.centre, e2, -ring.r));
+            return points;
+        }
+        case "ball": {
+            const r = body.layers[0].r;
+            const { right, up } = view.camera;
+            return [along(body.centre, right, r), along(body.centre, right, -r), along(body.centre, up, r), along(body.centre, up, -r)];
+        }
+    }
+}
+/** Whether another solid shows on the page where `p` is: seen through `solid`, or in front of it. */
+function otherShowsAt(scene, solid, view, p) {
+    const toward = view.camera.toward;
+    const behind = along(p, toward, dot(sub(scene.centre, p), toward) - scene.size * 4);
+    for (const other of scene.solids) {
+        if (other === solid)
+            continue;
+        if (hides({ ...other, look: "solid" }, behind, toward, scene.size))
+            return true;
+    }
+    return false;
+}
+/** Whether a level line from `from` to `toX` runs through any of `boxes` or `strokes` (its first few pixels aside). */
+function levelLineMeets(from, toX, boxes, strokes) {
+    const y = from.y;
+    const start = toX > from.x ? from.x + 3 : from.x - 3;
+    const low = Math.min(start, toX);
+    const high = Math.max(start, toX);
+    for (const box of boxes) {
+        if (y >= box.y && y <= box.y + box.h && box.x <= high && box.x + box.w >= low)
+            return true;
+    }
+    for (const { a, b } of strokes) {
+        if ((a.y - y) * (b.y - y) > 0)
+            continue;
+        if (a.y === b.y) {
+            if (Math.max(a.x, b.x) >= low && Math.min(a.x, b.x) <= high)
+                return true;
+            continue;
+        }
+        const x = a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x);
+        if (x >= low && x <= high)
+            return true;
+    }
+    return false;
+}
+/**
+ * Where a see-through solid's label points: a spot of its own where nothing else shows, so the leader does not end
+ * on a solid inside it, and best where the leader runs clear of the marks (`leaderClear`). Its usual spots first,
+ * then its outline, the points farthest out to either side of the picture first (where the label columns are),
+ * and of those the nearest its middle in height. With no such spot, where an opaque solid's label would point.
+ */
+function seenThroughSpot(scene, solid, view, leaderClear) {
+    const middle = project(view, scene.centre);
+    const own = project(view, scale(add(solid.low, solid.high), 0.5));
+    const outline = outlinePoints(solid, view).map((at) => ({ at, page: project(view, at) }));
+    outline.sort((a, b) => {
+        const out = Math.round(Math.abs(b.page.x - middle.x)) - Math.round(Math.abs(a.page.x - middle.x));
+        if (out !== 0)
+            return out;
+        return Math.abs(a.page.y - own.y) - Math.abs(b.page.y - own.y);
+    });
+    const candidates = [...spotCandidates(solid, view), ...outline.map((point) => point.at)];
+    const clear = candidates.filter((candidate) => visibleAt(scene, view, candidate) && !otherShowsAt(scene, solid, view, candidate));
+    const best = clear.find((candidate) => leaderClear(project(view, candidate))) ?? clear[0];
+    if (best !== undefined)
+        return { at: best, hidden: false };
+    return solidSpot(scene, solid, view);
+}
 function solidSpot(scene, solid, view) {
     const candidates = spotCandidates(solid, view);
     for (const candidate of candidates)
@@ -702,15 +787,23 @@ export function drawView(scene, view, theme, defs, options) {
         // A solid seen through is drawn in two goes, behind and in front of what is inside it: both are the one solid.
         svg += mark(`o${item.solid}`, drawn);
     }
+    // A see-through solid's spot is chosen once the marks and their labels are placed, to keep its leader off them.
+    const seenThrough = [];
     if (options.callouts) {
         scene.solids.forEach((solid, index) => {
             // A cut ball's own label is its outer shell's, placed with the other shells.
             if (solid.label === undefined || (solid.body.kind === "ball" && !solid.body.plain))
                 return;
-            const spot = solidSpot(scene, solid, view);
-            const callout = { key: `o${index}`, name: solid.label, at: project(view, spot.at), hidden: spot.hidden, coverLeft: 0, coverRight: 0 };
+            const callout = { key: `o${index}`, name: solid.label, at: { x: 0, y: 0 }, hidden: false, coverLeft: 0, coverRight: 0 };
             if (solid.note !== undefined)
                 callout.note = solid.note;
+            if (solid.look === "solid") {
+                const spot = solidSpot(scene, solid, view);
+                callout.at = project(view, spot.at);
+                callout.hidden = spot.hidden;
+            }
+            else
+                seenThrough.push({ callout, solid });
             spots.push(callout);
         });
     }
@@ -751,6 +844,17 @@ export function drawView(scene, view, theme, defs, options) {
     const crossed = () => crossedLabels(placed, strokes).map((label) => label.request.text);
     if (options.callouts) {
         const box = extent.toBox();
+        const placedBoxes = placed.map((label) => label.box);
+        // The side a label goes to is the side of the picture's middle its spot is on, as the callouts choose it.
+        const leaderClear = (p) => {
+            const toX = p.x < box.x + box.w / 2 ? box.x : box.x + box.w;
+            return !levelLineMeets(p, toX, placedBoxes, marks.strokes);
+        };
+        for (const { callout, solid } of seenThrough) {
+            const spot = seenThroughSpot(scene, solid, view, leaderClear);
+            callout.at = project(view, spot.at);
+            callout.hidden = spot.hidden;
+        }
         const coverBetween = (from, toX) => {
             let covered = 0;
             // While the figure is dragged its labels keep their sides: nothing is asked about what lies in their way.

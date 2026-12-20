@@ -6,8 +6,11 @@ import { hiddenShare } from "./occlude.ts";
 import { paintOrder } from "./order.ts";
 import { renderSolid } from "./render.ts";
 import type { Scene3 } from "./types.ts";
-import { cameraAt, dot, norm, sub, unit } from "./vec.ts";
+import { drawView } from "./scene.ts";
+import { add, cameraAt, dot, norm, project, scale, sub, unit, type View } from "./vec.ts";
+import { Defs } from "../figure/paint.ts";
 import { LIGHT } from "../theme.ts";
+import type { Pt } from "../svg.ts";
 
 const EXAMPLES = new URL("../../examples/", import.meta.url).pathname;
 const examples = readdirSync(EXAMPLES)
@@ -365,6 +368,76 @@ describe("the 3D specs a live run wrote", () => {
     // A ghost hides nothing, and what stands clear is not noted.
     const clear = drawn({ type: "solid", solids: [{ id: "c", cylinder: [2, 4], ghost: true }, { cone: [2, 4], in: "c" }] });
     expect(clear.advice).toEqual([]);
+  });
+});
+
+describe("the label of a solid seen through", () => {
+  /** The outline of a round solid on the page: the hull of points around its rings. */
+  function outlineOnPage(scene: Scene3, index: number, view: View): Pt[] {
+    const body = scene.solids[index]!.body;
+    if (body.kind !== "round") throw new Error("a round solid");
+    const points: Pt[] = [];
+    for (const ring of body.rings) {
+      const e1 = Math.abs(body.axis.z) < 0.9 ? unit({ x: -body.axis.y, y: body.axis.x, z: 0 }) : { x: 1, y: 0, z: 0 };
+      const e2 = { x: body.axis.y * e1.z - body.axis.z * e1.y, y: body.axis.z * e1.x - body.axis.x * e1.z, z: body.axis.x * e1.y - body.axis.y * e1.x };
+      for (let i = 0; i < 72; i++) {
+        const angle = (i / 72) * Math.PI * 2;
+        points.push(project(view, add(ring.centre, add(scale(e1, ring.r * Math.cos(angle)), scale(e2, ring.r * Math.sin(angle))))));
+      }
+    }
+    points.sort((a, b) => a.x - b.x || a.y - b.y);
+    const turn = (o: Pt, a: Pt, b: Pt): number => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const half = (list: Pt[]): Pt[] => {
+      const hull: Pt[] = [];
+      for (const p of list) {
+        while (hull.length >= 2 && turn(hull[hull.length - 2]!, hull[hull.length - 1]!, p) <= 0) hull.pop();
+        hull.push(p);
+      }
+      return hull.slice(0, -1);
+    };
+    return [...half(points), ...half([...points].reverse())];
+  }
+
+  function inside(p: Pt, hull: readonly Pt[], margin: number): boolean {
+    for (let i = 0; i < hull.length; i++) {
+      const a = hull[i]!;
+      const b = hull[(i + 1) % hull.length]!;
+      const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+      if (cross / Math.hypot(b.x - a.x, b.y - a.y) < margin) return false;
+    }
+    return true;
+  }
+
+  const specs = {
+    example: { ...JSON.parse(examples.find((example) => example.name === "solid-02-cone-in-cylinder.json")!.text), solids: [{ id: "cyl", cylinder: [2, 4], ghost: true, label: "Cylinder" }, { cone: [2, 4], in: "cyl", material: "orange", label: "Cone" }] },
+    written: { type: "solid", solids: [{ id: "c", cylinder: [2, 4], ghost: true, label: "Cylinder" }, { id: "k", cone: [2, 4], in: "c", label: "Cone" }], dims: [{ of: "c", measure: "r", label: "r = 2" }, { of: "c", measure: "h", label: "h = 4" }] },
+    glass: { type: "solid", solids: [{ id: "c", cylinder: [2, 4], material: "glass", label: "Jar" }, { cone: [2, 4], in: "c", label: "Cone" }] },
+  };
+
+  for (const [name, spec] of Object.entries(specs)) {
+    it(`points at its own outline, not into the solid inside it (${name})`, () => {
+      const scene = sceneOf(spec);
+      const view: View = { camera: cameraAt(scene.camera.azimuth, scene.camera.elevation), scale: 40, ox: 300, oy: 300 };
+      const drawnView = drawView(scene, view, LIGHT, new Defs("t"), { hidden: false, shadow: false, marks: true, dimensions: "all", callouts: true });
+      const outer = drawnView.spots.find((spot) => spot.key === "o0")!;
+      const inner = drawnView.spots.find((spot) => spot.key === "o1")!;
+      expect(outer.hidden).toBe(false);
+      const cone = outlineOnPage(scene, 1, view);
+      expect(inside(outer.at, cone, -2), `${outer.name} at ${outer.at.x}, ${outer.at.y}`).toBe(false);
+      // The opaque solid inside still points at itself.
+      expect(inside(inner.at, cone, 0)).toBe(true);
+    });
+  }
+
+  it("takes the side of its outline whose leader runs clear of the labels in the picture", () => {
+    const scene = sceneOf(specs.written);
+    const view: View = { camera: cameraAt(scene.camera.azimuth, scene.camera.elevation), scale: 40, ox: 300, oy: 300 };
+    const drawnView = drawView(scene, view, LIGHT, new Defs("t"), { hidden: false, shadow: false, marks: true, dimensions: "all", callouts: true });
+    const outer = drawnView.spots.find((spot) => spot.key === "o0")!;
+    const middle = project(view, scene.centre).x;
+    const ahead = (box: { x: number; w: number }): boolean => (outer.at.x < middle ? box.x < outer.at.x : box.x + box.w > outer.at.x);
+    const inTheWay = drawnView.labelBoxes.filter((box) => outer.at.y >= box.y && outer.at.y <= box.y + box.h && ahead(box));
+    expect(inTheWay).toEqual([]);
   });
 });
 
