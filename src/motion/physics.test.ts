@@ -284,6 +284,32 @@ describe("physics, hostile and at the limits", () => {
     finite(result);
   });
 
+  it("frames a body only until it leaves the picture for good, and fades its label out as it goes", () => {
+    const ledge = (period: number) => ({
+      type: "illustration",
+      parts: [
+        { id: "ledge", rect: [0, 30, 40, 6], material: "wood" },
+        { id: "ball", ellipse: [10, 25, 5], material: "red", label: "Ball" },
+      ],
+      motion: { period, parts: { ledge: { fixed: true }, ball: { mass: 1, velocity: [4, 0], friction: 0 } } },
+    });
+    // The drawing's frame, height over width: the first clip drawn is the panel's.
+    const shape = (result: RenderResult): number => {
+      const frame = result.svg.match(/<clipPath id="[^"]*"><rect[^>]*width="([\d.]+)" height="([\d.]+)"/)!;
+      return Number(frame[2]) / Number(frame[1]);
+    };
+    const lost = drawn(ledge(3));
+    expect(lost.notes.join("\n")).toMatch(/ball.*leaves the picture at t = 0\.\d+ and doesn't come back/);
+    // Well out of the drawing (0–100 wide and 60 high, or the parts' own box, and 30 more around), it is not followed:
+    // falling for longer frames it the same.
+    expect(shape(drawn(ledge(2.2)))).toBeCloseTo(shape(lost), 1);
+    expect(shape(lost)).toBeLessThan(1);
+    const fades = lost.timeline!.loop!.a.filter((action) => action[0] === 6);
+    expect(fades.map((action) => action[1]).sort()).toEqual(["c1", "l1"]);
+    for (const action of fades) expect(action.slice(-4)).toEqual([expect.any(Number), 0, 1, 0]);
+    finite(lost);
+  });
+
   it("says when a body starts inside a fixed part, and when a spring is stiffer than a step can follow", () => {
     const result = drawn({
       type: "illustration",

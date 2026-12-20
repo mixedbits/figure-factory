@@ -26,6 +26,8 @@ export interface CyclePlan {
     phases: PhaseDraft[];
     /** Bodies moved by physics, which travel far: their labels go with them, rather than their leaders stretching. */
     carry: Set<string>;
+    /** By the key of each body moved by physics that leaves the picture for good: the frame it has left at. */
+    left: Map<string, number>;
 }
 /** How many frames a cycle of `seconds` is cut into. */
 export declare function framesFor(seconds: number): number;
