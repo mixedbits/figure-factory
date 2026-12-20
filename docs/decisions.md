@@ -99,3 +99,19 @@ A second package rather than an optional peer dependency of the core behind `fig
 manifest stays free of any dependency, even an optional one, and the plan already makes the rasteriser and the MCP
 server packages of their own (FE11). `figurefactory-png` has the core as a peer dependency, so a host has one copy
 of the engine.
+
+## Every bundle carries its notices, and the release skill enforces it (2026-12-19)
+
+**Decision.** Whatever FigureFactory ships, a package on npm or a downloadable bundle (the MCP server's first, apps
+later), carries FigureFactory's `LICENSE` (Apache-2.0) and `NOTICE`; when it holds resvg-js (MPL-2.0), the MPL-2.0
+text and where resvg-js's source is; when it holds resvg-js's native binary, the notices of the Rust crates, the
+Rust standard library and mimalloc built into it, which resvg-js's packages lack
+(`scripts/licenses/resvg-js-<version>-crates.md`; the same for resvg-wasm's WebAssembly binary when one ships); when it holds the bundled Liberation Sans (SIL OFL 1.1), the OFL
+text. MPL-2.0 and OFL files ship unmodified: each MPL-2.0 package's files are checked against those it was
+published with, and no MPL-2.0 dependency may be patched. `pnpm run notices` (`scripts/notices.ts`) checks this,
+writes a bundle's `THIRD-PARTY-NOTICES.md` and `licenses/`, and holds the fonts and the full licence texts to their
+upstream checksums (`scripts/notices.json`); the release skill (`.claude/skills/release/SKILL.md`) runs it, and a
+release does not ship while it fails. Runtime dependencies are limited to MIT, ISC, BSD-2-Clause, BSD-3-Clause,
+Apache-2.0, 0BSD and MPL-2.0 (with its notice); GPL, LGPL, AGPL, UNLICENSED and unknown licences fail. The Rust crates built into resvg-js's binary are held to a list of their own, the licences they actually
+carry (`scripts/licenses/about.toml`): MIT, Apache-2.0, MPL-2.0, BSD-2-Clause, BSD-3-Clause, ISC, and also
+Unicode-3.0 and Zlib, two permissive licences that only ask for their notice, which the crates file carries.
