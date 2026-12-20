@@ -532,7 +532,7 @@ function relax(molecule: Molecule, atoms: readonly Atom3[], bonds: readonly Bond
     for (const a of outerB) {
       for (const d of outerC) {
         const gauche = torsionDistance(lengthOf.get(pairKey(a, b))!, lengthOf.get(pairKey(b, c))!, lengthOf.get(pairKey(c, d))!, angleOf(b, a, c), angleOf(c, b, d), 60);
-        staggered.push({ i: a, j: d, d: gauche * 0.97, stiffness: 0.5 });
+        staggered.push({ i: a, j: d, d: gauche * 0.995, stiffness: 0.5 });
       }
     }
   }
