@@ -312,6 +312,13 @@ describe("physics, hostile and at the limits", () => {
     finite(lost);
   });
 
+  it("frames a lone falling ball in the canvas's width, not in a strip as narrow as the ball", () => {
+    const result = drawn({ type: "illustration", parts: [{ id: "ball", ellipse: [50, 20, 5], material: "red", label: "Ball" }], motion: { period: 2, parts: { ball: { mass: 1 } } } });
+    expect(result.mustFix).toEqual([]);
+    const frame = result.svg.match(/<clipPath id="[^"]*"><rect[^>]*width="([\d.]+)" height="([\d.]+)"/)!;
+    expect(Number(frame[2]) / Number(frame[1])).toBeLessThan(1);
+  });
+
   it("never takes a body a rod holds for gone, wherever the period leaves it in its swing", () => {
     const pendulum = (period: number) =>
       drawn({

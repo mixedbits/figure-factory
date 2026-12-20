@@ -1083,6 +1083,9 @@ function figureExtent(figure: Figure, report: Report): Box {
     if (box) extent = extent ? unionBox(extent, box) : box;
   }
   if (!extent) return { x: 0, y: 0, w: 100, h: 60 };
+  // Bodies moved by physics travel through the canvas, not only the box of what is drawn: a lone falling ball is framed
+  // in the canvas's width, not in a strip as narrow as the ball.
+  if ((marking()?.plan?.cycle?.carry.size ?? 0) > 0) extent = unionBox(extent, { x: 0, y: extent.y, w: 100, h: extent.h });
   return { x: extent.x, y: extent.y, w: Math.max(extent.w, 4), h: Math.max(extent.h, 4) };
 }
 
