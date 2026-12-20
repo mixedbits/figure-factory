@@ -1,0 +1,2 @@
+{"type":"molecule","title":"A hydrogen bond between two water molecules","smiles":"[H]O[H].O",
+ "interactions":[{"from":2,"to":3,"label":"Hydrogen bond"}]}

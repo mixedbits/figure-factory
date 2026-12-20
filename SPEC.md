@@ -176,6 +176,13 @@ Most keys say what they are. These do not, or share a word with something else o
 
   A view the format does not have gives `iso`, with a warning.
 - **`views`**: `"three"` lays the figure out as front, top and side views with the picture beside them.
+- **`smiles`** (a molecule): the molecule in SMILES, one word of at most 500 characters and 100 atoms other than
+  hydrogen. Read: the organic subset (B, C, N, O, P, S, F, Cl, Br, I and `b c n o p s`), atoms in brackets with an
+  isotope, hydrogens and a charge, the bonds `- = # $ :`, branches, ring numbers to `%99`, pieces apart (`.`) and a
+  reaction (`A.B>>C`, or `A>B>C` with agents). Chirality (`@`), atom classes and `/` `\` are read and not drawn.
+  A SMILES that cannot be read refuses the spec, saying where it stopped. **Atom numbers** (`atoms[].at`,
+  `interactions[].from` and `to`) count the atoms from 0 in the order the SMILES writes them; a hydrogen is an atom
+  only when it is written as one (`[H]`). A number that is not one of the molecule's atoms leaves out the entry.
 
 ## The two forms: lenient and strict
 
@@ -249,6 +256,9 @@ one into anything that interprets it.
 | A point (`points[]`) | `id`, `at`, `label` |  |  |
 | An angle (`angles[]`) | `id`, `at`, `from`, `to`, `label` |  |  |
 | A dimension (`dims[]`): a measure `of` a solid, or the distance `from` one place `to` another | `id`, `of`, `measure`, `from`, `to`, `label` |  |  |
+| A `molecule` | `version`, `type`, `title`, `subtitle`, `caption`, `smiles`, `atoms`, `interactions`, `conditions` |  |  |
+| A marked atom (`atoms[]`), by its number in the SMILES | `at`, `label`, `color` | `colour` → `color` |  |
+| An interaction (`interactions[]`) between two atoms, by their numbers | `from`, `to`, `label` |  |  |
 | A step (`steps[]`) | `caption`, `show`, `hide`, `focus`, `run`, `move`, `turn`, `grow`, `set`, `view` | `text` → `caption`, `title` → `caption`, `highlight` → `focus` |  |
 
 ### Shapes
@@ -291,7 +301,7 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 
 | List | Names | Other words read as one of them |
 |---|---|---|
-| `type` | `architecture`, `state`, `flow`, `sequence`, `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`, `illustration`, `solid` | `system` → `architecture`, `systemdesign` → `architecture`, `statemachine` → `state`, `flowchart` → `flow`, `process` → `flow`, `function` → `plot`, `functions` → `plot`, `doughnut` → `donut`, `column` → `bar`, `figure` → `illustration`, `drawing` → `illustration`, `picture` → `illustration`, `3d` → `solid`, `solids` → `solid`, `scene3d` → `solid` |
+| `type` | `architecture`, `state`, `flow`, `sequence`, `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`, `illustration`, `solid`, `molecule` | `system` → `architecture`, `systemdesign` → `architecture`, `statemachine` → `state`, `flowchart` → `flow`, `process` → `flow`, `function` → `plot`, `functions` → `plot`, `doughnut` → `donut`, `column` → `bar`, `figure` → `illustration`, `drawing` → `illustration`, `picture` → `illustration`, `3d` → `solid`, `solids` → `solid`, `scene3d` → `solid`, `smiles` → `molecule`, `skeletal` → `molecule`, `compound` → `molecule` |
 | `kind` of an architecture node or a participant | `user`, `client`, `mobile`, `cdn`, `loadbalancer`, `gateway`, `service`, `api`, `function`, `worker`, `queue`, `cache`, `database`, `storage`, `search`, `auth`, `external`, `monitor`, `mail`, `scheduler`, `model`, `file` | `server` → `service`, `microservice` → `service`, `backend` → `service`, `app` → `service`, `db` → `database`, `sql` → `database`, `postgres` → `database`, `postgresql` → `database`, `mysql` → `database`, `mongodb` → `database`, `datastore` → `database`, `replica` → `database`, `redis` → `cache`, `memcached` → `cache`, `kafka` → `queue`, `topic` → `queue`, `stream` → `queue`, `bus` → `queue`, `broker` → `queue`, `pubsub` → `queue`, `sqs` → `queue`, `rabbitmq` → `queue`, `browser` → `client`, `web` → `client`, `frontend` → `client`, `webapp` → `client`, `spa` → `client`, `person` → `user`, `actor` → `user`, `customer` → `user`, `phone` → `mobile`, `ios` → `mobile`, `android` → `mobile`, `thirdparty` → `external`, `saas` → `external`, `internet` → `external`, `stripe` → `external`, `apigateway` → `gateway`, `proxy` → `gateway`, `router` → `gateway`, `ingress` → `gateway`, `lb` → `loadbalancer`, `balancer` → `loadbalancer`, `bucket` → `storage`, `s3` → `storage`, `blob` → `storage`, `objectstorage` → `storage`, `objectstore` → `storage`, `disk` → `storage`, `lambda` → `function`, `serverless` → `function`, `edge` → `cdn`, `job` → `worker`, `consumer` → `worker`, `processor` → `worker`, `identity` → `auth`, `idp` → `auth`, `login` → `auth`, `oauth` → `auth`, `index` → `search`, `elasticsearch` → `search`, `metrics` → `monitor`, `logs` → `monitor`, `monitoring` → `monitor`, `observability` → `monitor`, `email` → `mail`, `smtp` → `mail`, `notification` → `mail`, `notifications` → `mail`, `document` → `file`, `cron` → `scheduler`, `timer` → `scheduler`, `ml` → `model`, `ai` → `model`, `llm` → `model` |
 | `kind` of a flow node | `start`, `end`, `decision`, `io`, `step` | `terminal` → `end`, `stop` → `end`, `condition` → `decision`, `if` → `decision`, `input` → `io`, `output` → `io`, `data` → `io`, `process` → `step`, `action` → `step` |
 | `kind` of a state node | `state`, `initial`, `final` | `start` → `initial`, `end` → `final` |
@@ -353,6 +363,10 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `profilePoints` | 32 |
 | `solidMax` | 10000 |
 | `solidMin` | 0.001 |
+| `smiles` | 500 |
+| `heavyAtoms` | 100 |
+| `atoms` | 160 |
+| `branchDepth` | 16 |
 | `errors` | 20 |
 | `warnings` | 40 |
 | `notes` | 30 |

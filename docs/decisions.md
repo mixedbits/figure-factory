@@ -190,3 +190,25 @@ so a reader looks for a meaning that isn't there. Now, when nothing is named:
 Named colours and materials are untouched, and nothing in the format changes. Charts keep their series order: it is
 already checked for colour-blindness, and red comes fifth. An illustration's part with no material stays `grey`: a
 picture of a thing should be in that thing's materials, which the help now asks for.
+
+## Molecules: SMILES in, a layout of the engine's own (2026-12-20)
+
+**Decision.** A `molecule` is written as a SMILES string, and the engine reads it and lays it out itself
+(`src/molecule/`), with no library: the reader, the ring perception, the Kekulé form, the hydrogens and the flat
+layout are written for this engine from the notation's published description and from how textbooks draw skeletal
+formulas, and no code is copied or ported from a cheminformatics toolkit.
+
+**Why SMILES.** Models know it: most molecules a lesson needs have a SMILES a model can write from memory, and one
+string says the whole structure, so a spec cannot place an atom badly. Coordinates in the spec would ask a model for
+what it does worst, and would let it draw a ring that is not one.
+
+**Why our own.** The core has no runtime dependencies and reads no file, so a toolkit could not be a dependency of
+it; the toolkits that lay molecules out are large, and some are under licences that would bind what ships with the
+engine. What a lesson's figures need is small: the organic subset, brackets, rings, branches, charges, a Kekulé form,
+and a layout of regular rings and zigzag chains. Bounds (500 characters, 100 atoms other than hydrogen, branches 16
+deep, a budget for the Kekulé search) keep its work small whatever a spec holds.
+
+**What it leaves out.** Stereochemistry is read and not drawn (no wedges: a wedge drawn the wrong way round is worse
+than none), as are the directions of double bonds. A large ring or a crowded cage can come out with atoms close
+together; the engine says so in a note. The graph is kept apart from the drawing, so a 3D ball-and-stick view can be
+built on it.

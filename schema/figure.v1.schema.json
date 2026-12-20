@@ -36,6 +36,9 @@
     },
     {
       "$ref": "#/$defs/solidFigure"
+    },
+    {
+      "$ref": "#/$defs/moleculeFigure"
     }
   ],
   "$defs": {
@@ -3768,6 +3771,103 @@
       "additionalProperties": false,
       "required": [
         "type"
+      ]
+    },
+    "atom": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 159
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "at"
+      ]
+    },
+    "interaction": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 159
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 159
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    "moleculeFigure": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "type": {
+          "const": "molecule"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "smiles": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^\\S+$"
+        },
+        "atoms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/atom"
+          },
+          "maxItems": 24
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interaction"
+          },
+          "maxItems": 24
+        },
+        "conditions": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "smiles"
       ]
     }
   }

@@ -3,6 +3,7 @@ import { type Bag } from "./read.ts";
 import { Report } from "./report.ts";
 import { type MotionDraft } from "./motion/steps.ts";
 import type { Scene3 } from "./solid/types.ts";
+import type { MoleculeSpec } from "./molecule/types.ts";
 import { type HueName } from "./theme.ts";
 /**
  * Reading a spec. Whatever comes in (a model's JSON, as text or parsed) is checked into the typed shapes below or
@@ -125,7 +126,7 @@ export interface ChartSpec {
     range: [number, number] | undefined;
     motion?: MotionDraft;
 }
-export type FigureSpec = GraphSpec | SequenceSpec | ChartSpec | Figure | Scene3;
+export type FigureSpec = GraphSpec | SequenceSpec | ChartSpec | Figure | Scene3 | MoleculeSpec;
 export interface Parsed {
     spec: FigureSpec | undefined;
     errors: string[];

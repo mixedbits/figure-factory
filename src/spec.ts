@@ -34,6 +34,8 @@ import { quoted, Report, shown } from "./report.ts";
 import { type MotionDraft, readMotion } from "./motion/steps.ts";
 import type { Scene3 } from "./solid/types.ts";
 import { readSolidScene } from "./solid/validate.ts";
+import type { MoleculeSpec } from "./molecule/types.ts";
+import { readMolecule } from "./molecule/validate.ts";
 import { HUE_OF, type HueName } from "./theme.ts";
 
 /**
@@ -149,7 +151,7 @@ export interface ChartSpec {
   motion?: MotionDraft;
 }
 
-export type FigureSpec = GraphSpec | SequenceSpec | ChartSpec | Figure | Scene3;
+export type FigureSpec = GraphSpec | SequenceSpec | ChartSpec | Figure | Scene3 | MoleculeSpec;
 
 export interface Parsed {
   spec: FigureSpec | undefined;
@@ -743,6 +745,10 @@ export function typeOf(bag: Bag, out: Report): string {
     out.warn("type", 'missing; read as "solid" because the spec has solids');
     return "solid";
   }
+  if (type === "" && typeof bag["smiles"] === "string") {
+    out.warn("type", 'missing; read as "molecule" because the spec has a SMILES');
+    return "molecule";
+  }
   return "";
 }
 
@@ -898,10 +904,12 @@ export function readSpec(given: unknown, out: Report): FigureSpec | undefined {
   else if ((CHART_TYPES as readonly string[]).includes(type)) spec = readChart(type as ChartType, value, out);
   else if (type === "illustration") spec = readIllustration(value, out);
   else if (type === "solid") spec = readSolidScene(value, out);
+  else if (type === "molecule") spec = readMolecule(value, out);
   else out.error("type", `must be one of: ${ALL_TYPES.join(", ")}`);
   if (out.failed || spec === undefined) return undefined;
   // Motion is read last and never refuses a figure: a step that cannot be read is left out of a still that stands.
-  const motion = readMotion(value, spec, out);
+  // A molecule is not played in steps: its keys say so, as any key it does not have.
+  const motion = spec.type === "molecule" ? { draft: undefined, steps: undefined } : readMotion(value, spec, out);
   spec.motion = motion.draft;
   if (out.spec !== undefined) {
     const written: Bag = { version: FORMAT_VERSION, type, ...out.spec };
