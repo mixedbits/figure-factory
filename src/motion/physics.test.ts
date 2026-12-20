@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderFigure, type RenderResult } from "../index.ts";
-import { outlineOf, STEP, simulate, type SimBody, type World } from "./physics.ts";
+import { outlineOf, outlineTouch, STEP, simulate, type SimBody, type World } from "./physics.ts";
 
 /** Physics: motion from forces, simulated when the figure is drawn, checked against solutions worked out apart. */
 
@@ -232,6 +232,55 @@ describe("spin and slopes, against solutions worked out apart", () => {
     const labels = poses.filter((action) => /^[lc]\d+$/.test(String(action[1])));
     expect(labels.length).toBeGreaterThan(0);
     for (const action of labels) expect(Math.max(...turns(action)), String(action[1])).toBe(0);
+  });
+
+  const slopeSpec = (points: number[][], thing: object = { id: "box", rect: [20, 10, 8, 8], material: "blue" }, motion: object = { mass: 1, friction: 0.4 }) => ({
+    type: "illustration",
+    parts: [{ id: "floor", rect: [0, 84, 100, 6], material: "wood" }, { id: "wall", rect: [96, 40, 4, 50], material: "rock" }, { id: "ramp", poly: points, material: "rock" }, thing],
+    motion: { period: 5, parts: { floor: { fixed: true }, wall: { fixed: true }, ramp: { fixed: true }, [(thing as { id: string }).id]: motion } },
+  });
+  /** How far across the page (px) a thing goes: one that slides down a ramp goes far, one that falls through it stays put. */
+  const slides = (result: Drawn, key: string): number => {
+    const action = result.timeline!.loop!.a.find((one) => one[0] === 1 && String(one[1]) === key)!;
+    return Math.max(...action.slice(7).filter((_, k) => k % 5 === 0).map(Number));
+  };
+
+  it("takes a corner written twice as written once, and refuses a star or a polygon wound twice", () => {
+    const ramp = [[0, 36], [62, 84], [0, 84]];
+    const doubled = drawn(slopeSpec([[0, 36], [0, 36], [62, 84], [0, 84]]));
+    const once = drawn(slopeSpec(ramp));
+    expect(doubled.notes.join("\n")).not.toMatch(/collides as the box/);
+    expect(slides(doubled, "p3")).toBeCloseTo(slides(once, "p3"), 0);
+    expect(slides(once, "p3")).toBeGreaterThan(200);
+    const star = [0, 2, 4, 1, 3].map((i) => [50 + 20 * Math.sin((2 * Math.PI * i) / 5), 50 - 20 * Math.cos((2 * Math.PI * i) / 5)]);
+    expect(drawn(slopeSpec(star, { id: "ball", ellipse: [62, 5, 2], material: "red" }, { mass: 1 })).notes.join("\n")).toMatch(/ramp.*collides as the box around it/);
+    expect(drawn(slopeSpec([...ramp, ...ramp])).notes.join("\n")).toMatch(/ramp.*collides as the box around it/);
+  });
+
+  it("names the limit of corners when a fixed convex polygon has too many", () => {
+    const round = Array.from({ length: 33 }, (_, k) => [50 + 20 * Math.cos((2 * Math.PI * k) / 33), 50 + 20 * Math.sin((2 * Math.PI * k) / 33)]);
+    expect(drawn(slopeSpec(round)).notes.join("\n")).toMatch(/ramp.*more than 32 corners/);
+  });
+
+  it("a box against a convex polygon is moved out by the way of least overlap, whichever axis it is", () => {
+    const poly = outlineOf([{ x: 8.845, y: 3.899 }, { x: 7.295, y: 1.724 }, { x: 7.035, y: 1.557 }, { x: 6.005, y: 1.128 }], 1);
+    const box = body({ x: 9.849, y: 5.089, hw: 1.642, hh: 1.593 });
+    delete box.radius;
+    const found = outlineTouch(poly, box);
+    expect(found).toBeDefined();
+    expect(found!.depth).toBeCloseTo(0.403, 2);
+  });
+
+  it("a spring on a rolling ball's rim stays level: the ball's turn does not swing the end", () => {
+    const result = drawn({
+      type: "illustration",
+      parts: [{ id: "floor", rect: [0, 84, 100, 6], material: "wood" }, { id: "wall", rect: [0, 60, 3, 30], material: "rock" }, { id: "b", ellipse: [50, 80, 4], material: "red" }, { id: "spring", link: [[3, 80], "b.left"], coils: 8, width: 3, material: "steel" }],
+      motion: { period: 6, scale: 100, parts: { floor: { fixed: true }, wall: { fixed: true }, b: { mass: 1, friction: 1, velocity: [0.3, 0] }, spring: { stiffness: 20, damping: 0.1 } } },
+    });
+    const poses = result.timeline!.loop!.a.filter((action) => action[0] === 1);
+    const turn = (action: (string | number)[]): number => Math.max(...action.slice(7).filter((_, k) => k % 5 === 2).map((value) => Math.abs(Number(value))));
+    expect(Math.max(...poses.filter((action) => String(action[1]).includes("~")).map(turn))).toBeLessThan(0.01);
+    expect(Math.max(...poses.map(turn)), "the ball itself does turn").toBeGreaterThan(5);
   });
 
   it("says that only a fixed convex polygon collides as drawn", () => {

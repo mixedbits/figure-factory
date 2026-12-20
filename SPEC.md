@@ -127,7 +127,7 @@ write them, and a later build of version 1 may give one of them a meaning of its
     it (a disk, so it rolls without slipping at two thirds of the pace a block slides down a slope), its turn is
     the pose's rotation about its middle, and what is fused to it turns with it; a box slides and never turns. A
     `fixed` part drawn as a convex `poly` (at most 32 corners), such as a ramp, collides as drawn, with circles and
-    boxes alike; a moving or concave polygon collides as the box around it, with a note. A body's label goes with
+    boxes alike (a corner written twice is taken once; a star, or any polygon that is not convex, collides as its box, with a note); a moving polygon collides as the box around it, with a note. A rod or spring fastened to a turning circle stays where it was fastened: the circle's turn does not swing its end. A body's label goes with
     it and does not turn. `scale` is how many of the
     figure's units make a metre (10 when left out). A `link` with a body at one end keeps its drawn length (a rod),
     or, given a `stiffness` (N/m), is a spring of that natural `length` (in the figure's units; its drawn length

@@ -136,7 +136,7 @@ function touch(a: SimBody, b: SimBody): { nx: number; ny: number; depth: number 
 }
 
 /** A circle or an upright box against a convex outline: the way from the outline out to it, and how far it is in. */
-function outlineTouch(poly: Outline, other: SimBody): { nx: number; ny: number; depth: number } | undefined {
+export function outlineTouch(poly: Outline, other: SimBody): { nx: number; ny: number; depth: number } | undefined {
   const count = poly.x.length;
   if (other.radius !== undefined) {
     const radius = other.radius;
@@ -194,10 +194,11 @@ function outlineTouch(poly: Outline, other: SimBody): { nx: number; ny: number; 
   const toDown = bottom - (other.y - other.hh);
   const toUp = other.y + other.hh - top;
   if (toRight <= 0 || toLeft <= 0 || toDown <= 0 || toUp <= 0) return undefined;
-  if (toRight < depth && toRight <= toLeft) return { nx: 1, ny: 0, depth: toRight };
-  if (toLeft < depth && toLeft < toRight) return { nx: -1, ny: 0, depth: toLeft };
-  if (toDown < depth && toDown <= toUp) return { nx: 0, ny: 1, depth: toDown };
-  if (toUp < depth && toUp < toDown) return { nx: 0, ny: -1, depth: toUp };
+  // The box's own axes, each way: the box is pushed right by `toRight`, left by `toLeft`, and so on.
+  if (toRight < depth) [depth, nx, ny] = [toRight, 1, 0];
+  if (toLeft < depth) [depth, nx, ny] = [toLeft, -1, 0];
+  if (toDown < depth) [depth, nx, ny] = [toDown, 0, 1];
+  if (toUp < depth) [depth, nx, ny] = [toUp, 0, -1];
   return { nx, ny, depth };
 }
 
@@ -587,8 +588,13 @@ function shapeOf(part: Part, fixed: boolean, where: string, out: Report): { midd
   if (box === undefined) return undefined;
   const found = { middle: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, hw: box.w / 2, hh: box.h / 2 };
   if (shape.kind === "rect") return found;
-  if (shape.kind === "poly" && fixed && shape.points.length <= MOST_CORNERS && isConvex(shape.points)) return { ...found, poly: shape.points };
-  out.note(where, "is not a circle or an upright rectangle: it collides as the box around it (only a fixed, convex polygon, such as a ramp, collides as drawn)");
+  if (shape.kind === "poly" && fixed && shape.points.length > MOST_CORNERS) {
+    out.note(where, `has more than ${MOST_CORNERS} corners: it collides as the box around it (a fixed, convex polygon of at most ${MOST_CORNERS} corners collides as drawn)`);
+    return found;
+  }
+  const corners = withoutRepeats(shape.kind === "poly" ? shape.points : []);
+  if (shape.kind === "poly" && fixed && isConvex(corners)) return { ...found, poly: corners };
+  out.note(where, "is not a circle or an upright rectangle: it collides as the box around it (only a fixed, convex polygon of at most 32 corners, such as a ramp, collides as drawn)");
   return found;
 }
 
@@ -598,24 +604,37 @@ const DEGREES = 57.29577951308232;
 /** The most corners a polygon may have to collide as drawn. */
 const MOST_CORNERS = 32;
 
-/** Whether the points are a convex polygon with an area, whichever way round they go. */
+/** The points with a corner written twice in a row (or last and first) taken once. */
+function withoutRepeats(points: readonly Pt[]): Pt[] {
+  const kept = points.filter((p, i) => i === 0 || p.x !== points[i - 1]!.x || p.y !== points[i - 1]!.y);
+  while (kept.length > 1 && kept[0]!.x === kept[kept.length - 1]!.x && kept[0]!.y === kept[kept.length - 1]!.y) kept.pop();
+  return kept;
+}
+
+/**
+ * Whether the points are the corners of a convex polygon, whichever way round they go: no corner twice, an area, and
+ * every corner on the same side of (or on) every side. A star, or a polygon wound twice, fails; so does a repeated corner.
+ */
 function isConvex(points: readonly Pt[]): boolean {
   const count = points.length;
   if (count < 3) return false;
-  let turn = 0;
   let area = 0;
   for (let i = 0; i < count; i++) {
     const p = points[i]!;
     const q = points[(i + 1) % count]!;
-    const r = points[(i + 2) % count]!;
     area += p.x * q.y - q.x * p.y;
-    const cross = (q.x - p.x) * (r.y - q.y) - (q.y - p.y) * (r.x - q.x);
-    if (cross !== 0) {
-      if (turn !== 0 && cross * turn < 0) return false;
-      turn = cross;
+    for (let j = i + 1; j < count; j++) if (p.x === points[j]!.x && p.y === points[j]!.y) return false;
+  }
+  if (Math.abs(area) <= 1e-9) return false;
+  for (let i = 0; i < count; i++) {
+    const p = points[i]!;
+    const q = points[(i + 1) % count]!;
+    for (let j = 0; j < count; j++) {
+      const side = (q.x - p.x) * (points[j]!.y - p.y) - (q.y - p.y) * (points[j]!.x - p.x);
+      if (side * area < 0) return false;
     }
   }
-  return turn !== 0 && Math.abs(area) > 1e-9;
+  return true;
 }
 
 /** A convex polygon's outline in metres, with each side's outward normal. */

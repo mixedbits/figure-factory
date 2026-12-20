@@ -77,6 +77,12 @@ export interface World {
     /** m/s², down. */
     gravity: number;
 }
+/** A circle or an upright box against a convex outline: the way from the outline out to it, and how far it is in. */
+export declare function outlineTouch(poly: Outline, other: SimBody): {
+    nx: number;
+    ny: number;
+    depth: number;
+} | undefined;
 /**
  * Runs the world for `seconds` and gives each body's middle at `samples` + 1 evenly spaced times, from the start to
  * the end. Each sample is reached in whole steps of at most a millisecond.
