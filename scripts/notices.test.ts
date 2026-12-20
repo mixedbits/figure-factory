@@ -1,20 +1,39 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { check, writeNotices } from "./notices.ts";
+import { bundle as buildBundle } from "./bundle.ts";
+import { check, judgeExpression, writeNotices } from "./notices.ts";
 
 /**
  * The notices check, on bundles and packages built here in a temporary directory: a clean set passes; a GPL
- * dependency, a missing MPL-2.0 text, a missing notice and a modified font each fail.
+ * dependency, a missing MPL-2.0 text, a missing notice, a modified font or MPL-2.0 file, a link out of the bundle
+ * and an absolute path each fail. The licence texts are short stand-ins, recorded as the full texts in each test's
+ * manifest.
  */
 
 const APACHE = "Apache License\nVersion 2.0, January 2004\n";
 const MPL = "Mozilla Public License Version 2.0\n...\nExhibit A - Source Code Form License Notice\n";
 const OFL = "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n...\nPERMISSION & CONDITIONS\n";
 const MIT = "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\n";
-const FONT_BYTES = "not really a font, but bytes with a checksum";
+/** A TrueType header and some bytes: a font to the check, which knows fonts by their first bytes. */
+const FONT_BYTES = "\u0000\u0001\u0000\u0000 not really a font, but bytes with a checksum";
+const RESVG_PKG = JSON.stringify({
+  name: "@resvg/resvg-js",
+  version: "2.6.2",
+  license: "MPL-2.0",
+  repository: { type: "git", url: "git+https://github.com/yisibl/resvg-js.git" },
+  optionalDependencies: { "@resvg/resvg-js-other-platform": "2.6.2" },
+});
+const BINARY_PKG = JSON.stringify({ name: "@resvg/resvg-js-other-platform", version: "2.6.2", license: "MPL-2.0", repository: "git@github.com:yisibl/resvg-js.git" });
+const CRATES = "# Rust crates in the binary\n";
+
+function hash(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
+}
 
 const made: string[] = [];
 afterEach(() => {
@@ -29,9 +48,18 @@ function put(root: string, files: Record<string, string>): void {
 }
 
 function manifest(root: string, bytes = FONT_BYTES): string {
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
   const path = join(root, "..", "manifest.json");
-  writeFileSync(path, JSON.stringify({ files: { "Sans-Regular.ttf": { sha256, license: "OFL-1.1", source: "upstream" } } }));
+  put(join(root, ".."), { "crates.md": CRATES });
+  const published = (files: Record<string, string>) => ({ source: "test", files: Object.fromEntries(Object.entries(files).map(([name, text]) => [name, hash(text)])) });
+  writeFileSync(path, JSON.stringify({
+    files: { "Sans-Regular.ttf": { sha256: hash(bytes), license: "OFL-1.1", source: "upstream" } },
+    texts: { "MPL-2.0": [hash(MPL)], "OFL-1.1": [hash(OFL)] },
+    packages: {
+      "@resvg/resvg-js@2.6.2": published({ "package.json": RESVG_PKG, LICENSE: MPL }),
+      "@resvg/resvg-js-other-platform@2.6.2": published({ "package.json": BINARY_PKG, "resvgjs.node": "binary /home/builder/path" }),
+    },
+    crates: { "@resvg/resvg-js@2.6.2": { file: "crates.md", sha256: hash(CRATES) } },
+  }));
   return path;
 }
 
@@ -47,13 +75,7 @@ function bundle(): string {
     "node_modules/figurefactory-png/LICENSE": APACHE,
     "node_modules/figurefactory-png/fonts/Sans-Regular.ttf": FONT_BYTES,
     "node_modules/figurefactory-png/fonts/LICENSE": OFL,
-    "node_modules/@resvg/resvg-js/package.json": JSON.stringify({
-      name: "@resvg/resvg-js",
-      version: "2.6.2",
-      license: "MPL-2.0",
-      repository: { type: "git", url: "git+https://github.com/yisibl/resvg-js.git" },
-      optionalDependencies: { "@resvg/resvg-js-other-platform": "2.6.2" },
-    }),
+    "node_modules/@resvg/resvg-js/package.json": RESVG_PKG,
     "node_modules/@resvg/resvg-js/LICENSE": MPL,
     "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "MIT" }),
     "node_modules/small/LICENSE": MIT,
@@ -67,8 +89,9 @@ describe("a bundle", () => {
     const path = manifest(root);
     const before = check(root, "bundle", path).problems.join("\n");
     expect(before).toContain("@resvg/resvg-js@2.6.2 is MPL-2.0: no shipped notice names its source");
-    expect(before).toContain("the MPL-2.0 text does not");
-    expect(before).toContain("the SIL OFL 1.1 text does not");
+    expect(before).toContain("the full MPL-2.0 text does not (in licenses/)");
+    expect(before).toContain("no THIRD-PARTY-NOTICES.md ships");
+    expect(before).toContain("the full SIL OFL 1.1 text does not (in licenses/)");
 
     writeNotices(root, path);
     const after = check(root, "bundle", path);
@@ -109,16 +132,16 @@ describe("a bundle", () => {
     const path = manifest(root);
     writeNotices(root, path);
     rmSync(join(root, "licenses/resvg__resvg-js.txt"));
-    expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js@2.6.2 ships, but the MPL-2.0 text does not (outside node_modules)"]);
+    expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js@2.6.2: its LICENSE is not copied into licenses/", "@resvg/resvg-js@2.6.2 ships, but the full MPL-2.0 text does not (in licenses/)"]);
   });
 
   it("fails on a modified font, and on a font with no recorded checksum", () => {
     const root = bundle();
     const path = manifest(root, "the upstream bytes");
     writeNotices(root, path);
-    put(root, { "node_modules/figurefactory-png/fonts/Other.otf": "another font" });
+    put(root, { "node_modules/figurefactory-png/fonts/Other": "wOF2 a font with no extension" });
     expect(check(root, "bundle", path).problems).toEqual([
-      "node_modules/figurefactory-png/fonts/Other.otf: a font with no upstream checksum in scripts/notices.json",
+      "node_modules/figurefactory-png/fonts/Other: a font with no upstream checksum in scripts/notices.json",
       "node_modules/figurefactory-png/fonts/Sans-Regular.ttf differs from its upstream release (upstream): ship it unmodified",
     ]);
   });
@@ -144,11 +167,122 @@ describe("a bundle", () => {
     put(root, { "pnpm-workspace.yaml": "patchedDependencies:\n  '@resvg/resvg-js@2.6.2': patches/resvg.patch\n" });
     expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js@2.6.2 is MPL-2.0 and patched: ship it unmodified"]);
   });
+
+  it("fails on an MPL-2.0 file that is not as published, and on an MPL-2.0 package with nothing recorded", () => {
+    const root = bundle();
+    const path = manifest(root);
+    put(root, {
+      "node_modules/@resvg/resvg-js/index.js": "// changed here",
+      "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "(MIT OR GPL-3.0-only) AND MPL-2.0", repository: "github:someone/small" }),
+    });
+    writeNotices(root, path);
+    expect(check(root, "bundle", path).problems).toEqual([
+      "node_modules/@resvg/resvg-js/index.js is not @resvg/resvg-js@2.6.2 as published: ship it unmodified",
+      "small@1.0.0 is MPL-2.0 and its published files are not recorded (node scripts/notices.ts --record small@1.0.0)",
+    ]);
+  });
+
+  it("checks every package folder: one no manifest reaches, a peer, a bundled one, one with no package.json", () => {
+    const root = bundle();
+    const path = manifest(root);
+    put(root, {
+      "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "MIT", peerDependencies: { peer: "1" }, bundleDependencies: ["inner"] }),
+      "node_modules/small/node_modules/inner/package.json": JSON.stringify({ name: "inner", version: "1.0.0", license: "GPL-3.0-only" }),
+      "node_modules/peer/package.json": JSON.stringify({ name: "peer", version: "1.0.0", license: "AGPL-3.0-only" }),
+      "node_modules/.pnpm/stray@1.0.0/node_modules/stray/package.json": JSON.stringify({ name: "stray", version: "1.0.0", license: "LGPL-2.1-only" }),
+      "node_modules/ghost/index.js": "code",
+    });
+    writeNotices(root, path);
+    expect(check(root, "bundle", path).problems).toEqual([
+      "node_modules/ghost is a package folder with no package.json",
+      'stray@1.0.0: licence "LGPL-2.1-only" is not on the allowlist',
+      'peer@1.0.0: licence "AGPL-3.0-only" is not on the allowlist',
+      'inner@1.0.0: licence "GPL-3.0-only" is not on the allowlist',
+    ]);
+  });
+
+  it("fails on GPL text in a licence file, UNLICENSED, and a pointer to an unknown text", () => {
+    const root = bundle();
+    const path = manifest(root);
+    put(root, {
+      "node_modules/small/LICENSE": "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n",
+      "node_modules/closed/package.json": JSON.stringify({ name: "closed", version: "1.0.0", license: "UNLICENSED" }),
+      "node_modules/pointer/package.json": JSON.stringify({ name: "pointer", version: "1.0.0", license: "SEE LICENSE IN TERMS" }),
+      "node_modules/pointer/TERMS": MIT,
+    });
+    writeNotices(root, path);
+    expect(check(root, "bundle", path).problems).toEqual([
+      'closed@1.0.0: licence "UNLICENSED" is not on the allowlist',
+      "pointer@1.0.0: no licence found",
+      "small@1.0.0: its licence file holds GPL-family text",
+    ]);
+  });
+
+  it("requires the notices of the Rust crates in a native binary", () => {
+    const root = bundle();
+    const path = manifest(root);
+    put(root, { "node_modules/@resvg/resvg-js-other-platform/package.json": BINARY_PKG, "node_modules/@resvg/resvg-js-other-platform/resvgjs.node": "binary /home/builder/path" });
+    writeNotices(root, path);
+    expect(readFileSync(join(root, "licenses/crates.md"), "utf8")).toBe(CRATES);
+    expect(check(root, "bundle", path).problems).toEqual([]);
+    rmSync(join(root, "licenses/crates.md"));
+    expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js-other-platform@2.6.2: licenses/crates.md, the notices of the Rust crates in its binary, is missing or differs"]);
+  });
+
+  it("fails on a link out of the bundle and on an absolute path in a file or a name", () => {
+    const root = bundle();
+    const path = manifest(root);
+    writeNotices(root, path);
+    writeFileSync(join(root, "..", "outside"), "x");
+    symlinkSync(join(root, "..", "outside"), join(root, "linked"));
+    put(root, { "config.json": '{"root": "/home/someone/work"}', "node_modules/.cache/file+..+..+tmp+x/a.txt": "a" });
+    expect(check(root, "bundle", path).problems).toEqual([
+      "linked links outside the bundle",
+      "config.json holds an absolute path",
+      "node_modules/.cache/file+..+..+tmp+x/a.txt: an absolute path in a file or folder name",
+    ]);
+  });
+});
+
+describe("SPDX expressions", () => {
+  it("reads AND before OR, and parentheses", () => {
+    expect(judgeExpression("(MIT OR Apache-2.0) AND GPL-3.0-only")).toEqual({ ok: false, mpl: false });
+    expect(judgeExpression("(MIT OR GPL-3.0-only) AND MPL-2.0")).toEqual({ ok: true, mpl: true });
+    expect(judgeExpression("MIT OR MPL-2.0")).toEqual({ ok: true, mpl: false });
+    expect(judgeExpression("GPL-3.0-only OR MIT AND ISC")).toEqual({ ok: true, mpl: false });
+    expect(judgeExpression("GPL-3.0-only AND MIT OR ISC")).toEqual({ ok: true, mpl: false });
+  });
+
+  it("refuses lower-case operators, exceptions, and broken expressions", () => {
+    for (const expression of ["MIT or GPL-3.0", "Apache-2.0 WITH LLVM-exception", "(MIT", "MIT)", "MIT AND", "", "UNLICENSED"]) {
+      expect(judgeExpression(expression).ok, expression).toBe(false);
+    }
+  });
+});
+
+describe("a bundle built from a workspace", () => {
+  it("names no path of this machine, runs, and passes the check", () => {
+    const work = mkdtempSync(join(tmpdir(), "notices-workspace-"));
+    made.push(work);
+    put(work, {
+      "package.json": JSON.stringify({ name: "root", private: true }),
+      "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
+      "packages/lib/package.json": JSON.stringify({ name: "lib", version: "1.2.3", license: "Apache-2.0", main: "index.js" }),
+      "packages/lib/index.js": "module.exports = 'from lib';\n",
+      "packages/server/package.json": JSON.stringify({ name: "server", version: "1.0.0", license: "Apache-2.0", main: "index.js", dependencies: { lib: "workspace:*" } }),
+      "packages/server/index.js": "console.log(require('lib'));\n",
+    });
+    execFileSync("pnpm", ["install", "--offline"], { cwd: work, stdio: "ignore" });
+    const out = join(work, "out");
+    expect(buildBundle(join(work, "packages/server"), "linux-x64-musl", out)).toEqual([]);
+    expect(JSON.parse(readFileSync(join(out, "package.json"), "utf8")).dependencies).toEqual({ lib: "1.2.3" });
+    expect(execFileSync("node", ["index.js"], { cwd: out, encoding: "utf8" })).toBe("from lib\n");
+  });
 });
 
 describe("a package", () => {
   it("passes for the core as npm would pack it", () => {
-    const result = check(fileURLToRoot(), "package");
+    const result = check(fileURLToPath(new URL("../", import.meta.url)), "package");
     expect(result.problems).toEqual([]);
     expect(result.dependencies).toEqual([]);
     expect(result.files).toContain("LICENSE");
@@ -166,7 +300,3 @@ describe("a package", () => {
     expect(files.files).toContain("THIRD-PARTY-NOTICES.md");
   });
 });
-
-function fileURLToRoot(): string {
-  return new URL("../", import.meta.url).pathname;
-}

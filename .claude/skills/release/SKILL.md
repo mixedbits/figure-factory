@@ -13,8 +13,14 @@ A release is public and can't be taken back. Follow these steps in order; stop a
   npm without the owner's explicit go-ahead for that step in the conversation.** Ask again at step 6.
 - Work on a clean checkout of `main` at the commit to release: `git status --porcelain` prints nothing and
   `git rev-parse HEAD` equals `git rev-parse origin/main` after `git fetch origin`.
-- Commit with the identity the repository's maintainer has configured (`git config user.name` and `user.email`, or
-  the identity you were given for this repository). Never invent one, and never print an e-mail address or a token.
+- Commit with the identity the repository's maintainer has configured, or the identity you were given for this
+  repository. Check that one is set without printing it; if this prints nothing, stop and ask:
+
+  ```sh
+  git config user.name >/dev/null && git config user.email >/dev/null && echo set
+  ```
+
+  Never invent an identity, and never print an e-mail address or a token.
 - npm publishing needs the owner's npm account. Stop and ask the owner to run `npm publish` themselves, or to provide
   authentication in the environment. Never print, echo or commit a token.
 
@@ -63,7 +69,16 @@ going on.
 
 ## 4. Build the MCP server bundles (when `packages/mcp` exists)
 
-One bundle per platform that resvg-js ships a prebuilt binary for:
+**Hard stop: the notices of the Rust crates in resvg-js's binaries.** The `@resvg/resvg-js-<platform>` packages
+ship a native binary and no licence for the crates built into it. `scripts/licenses/resvg-js-<version>-crates.md`
+holds them, for the resvg-js version in `pnpm-lock.yaml`, with its SHA-256 under `crates` in
+`scripts/notices.json`. If it is missing for that version, or resvg-js's version has changed, regenerate it first
+(`sh scripts/licenses/resvg-js-crates.sh <version>`, which needs cargo and cargo-about), review it, record its
+SHA-256, and record the new version's published files with `node scripts/notices.ts --record @resvg/resvg-js@<version>`
+and the same for each of the 8 `@resvg/resvg-js-<platform>` packages, through a PR. No bundle is released without
+it: the notices check fails a bundle that holds a binary without it.
+
+One bundle for each of these 8 platforms, which resvg-js ships prebuilt binaries for:
 
 | Bundle | resvg-js binary package |
 |---|---|
@@ -74,21 +89,21 @@ One bundle per platform that resvg-js ships a prebuilt binary for:
 
 For each platform:
 
-1. Deploy the server with its production dependencies into an empty directory, installing for that platform:
-   `pnpm --filter <mcp package name> deploy --prod --os <os> --cpu <cpu> [--libc <glibc|musl>] out/bundle/<platform>`.
-   The directory holds real files, not links out of it.
-2. Check that it holds exactly one `@resvg/resvg-js-<platform>` package, the one for its platform, with its `.node`
-   binary as published. The binary comes from the registry through the lockfile; never rebuild, patch or replace it.
-3. Write its notices: `node scripts/notices.ts --write out/bundle/<platform>`. This adds `LICENSE` and `NOTICE`
-   (FigureFactory's, if missing), `THIRD-PARTY-NOTICES.md`, and `licenses/` with each dependency's licence text, the
-   MPL-2.0 text and resvg-js's source repository, and the fonts' OFL text. It then checks the bundle and must print
-   no `FAIL`. **A bundle without its notices is not released.**
-4. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`.
+1. `node scripts/bundle.ts packages/mcp <platform> out/bundle/<platform>`. It deploys the server with its
+   production dependencies as real files (`pnpm --filter <name> deploy --prod --config.node-linker=hoisted
+   --os=<os> --cpu=<cpu> [--libc=<glibc|musl>] <dir>`; the flags take the `=` form, or they swallow the directory),
+   removes pnpm's metadata files and gives workspace dependencies their versions (pnpm writes the workspace's
+   absolute path into both), keeps only that platform's resvg-js binary, as published, writes `LICENSE`, `NOTICE`,
+   `THIRD-PARTY-NOTICES.md` and `licenses/` (each package's licence text, the MPL-2.0 text and resvg-js's source,
+   the notices of the Rust crates, the fonts' OFL text), and runs the notices check on the bundle. It must print no
+   `FAIL`. **A bundle without its notices is not released.** Never rebuild, patch or replace a binary.
+2. Run the public-readiness scan of step 3 over every file in `out/bundle/<platform>`, not only what `npm pack`
+   lists. Files byte-identical to a published upstream file (a resvg-js binary holds its builder's paths) are not
+   ours to fix; anything else found is.
+3. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`, list the
+   archive (`tar -tzf` or `unzip -l`) and check the names hold no path of this machine.
 
 Then `cd out/release && shasum -a 256 * > SHA256SUMS`.
-
-The resvg binary is built from Rust crates under MIT, Apache-2.0 and BSD licences as well as MPL-2.0. If resvg-js
-does not ship their notices, tell the owner before the first bundle is released.
 
 ## 5. Publish to npm (only when the owner says go)
 

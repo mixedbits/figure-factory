@@ -1,5 +1,5 @@
 {
-  "about": "Files shipped as their upstream released them, by file name, with the SHA-256 of the upstream file. `node scripts/notices.ts` fails when a shipped copy differs, and when a shipped font is not listed here.",
+  "about": "Upstream files FigureFactory ships unmodified, with their SHA-256. `node scripts/notices.ts` checks shipped copies against them. files: fonts and vendored files, by file name. texts: the full licence texts accepted, by licence. packages: MPL-2.0 packages as published on npm, by file (record a new version with `node scripts/notices.ts --record <name>@<version>`). crates: the notices of the Rust crates in a native binary (`scripts/licenses/resvg-js-crates.sh`), required in any bundle that holds one.",
   "files": {
     "LiberationSans-Regular.ttf": {
       "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8",
@@ -15,6 +15,99 @@
       "sha256": "e5bae5c4cde31f22142753855f4f8fb86da6ff39955ed3c0a11248b0d16948b0",
       "license": "OFL-1.1",
       "source": "https://github.com/liberationfonts/liberation-fonts (liberation-fonts-ttf-2.1.5)"
+    }
+  },
+  "texts": {
+    "MPL-2.0": [
+      "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "4b89d4518bd135ab4ee154a7bce722246b57a98c3d7efc1a09409898160c2bd1"
+    ],
+    "OFL-1.1": [
+      "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b"
+    ]
+  },
+  "packages": {
+    "@resvg/resvg-js@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "LICENSE": "4b89d4518bd135ab4ee154a7bce722246b57a98c3d7efc1a09409898160c2bd1",
+        "README.md": "26e1e747532706012aa7a870a2aa0ab5d427bc82658e7c8dbf496e99a6574361",
+        "index.d.ts": "83875b6b9b3c21945803a77f2ccaf09064099f50f53603d3ae64815ef313e255",
+        "index.js": "b670803d88b380b0610edf743d8b74dcc132d9e2aa6aaa04cfaa06b2fcad397d",
+        "js-binding.d.ts": "70cfbbe03a8cb1df607fbe1d0eb5343455ba4dce86f02ed0060d2dba9396f1f2",
+        "js-binding.js": "d5fbe3b7450d1e393ea9856e86e16465d25be8743cae7db03e2f3249aed61e56",
+        "package.json": "2669617af27d91b0dfc0828cc2190ba87b8d8ea6e4cf08619a23784a2f1d8c95"
+      }
+    },
+    "@resvg/resvg-js-darwin-arm64@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "62b4f597b45bc8c556465b5ae4d350e4f40d7b249ee3601733da62b827facb5c",
+        "package.json": "35e4838b3fa981db9f0bc5f1095fbe167e5a605447946a9239f1002862e3ce8e",
+        "resvgjs.darwin-arm64.node": "0f5288bc516ad6e30e9df0a660edf44d05ddb528beaf2eba10291ae6822bba78"
+      }
+    },
+    "@resvg/resvg-js-darwin-x64@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "0e322834ffbd1e1bafc5315bd37aef961dfbc2b0838b2355aaa2a29a56a51b28",
+        "package.json": "65622ecdd30cdb356d803c98bad08f15256e5f0d60733f1bdbc0f4a23b190903",
+        "resvgjs.darwin-x64.node": "750e5fb6412034ca01abd3cf580b2567ce78e783bc44e2540cb67dd84b0660ad"
+      }
+    },
+    "@resvg/resvg-js-linux-arm64-gnu@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "8880a97b843ea533243bb128bca68b416e3bd42cbbc06a41ec0484d57d0cde5d",
+        "package.json": "b6aacc28e1dc53db8bda6345c35b698e5b211a47d28f3e55704045780687cca8",
+        "resvgjs.linux-arm64-gnu.node": "e32d9868d6d5407af3d2a5bca404bcd3b92a53816e3c6d807dcf23d93592c153"
+      }
+    },
+    "@resvg/resvg-js-linux-arm64-musl@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "bdec3fcb675e3796db3868a5b9ff3e4ef0caa75bd27f607fefa85710f7168b78",
+        "package.json": "426e77fc50d4ecb55e1203e86d58080f598acb0c5d5ac6cee9c307b083088404",
+        "resvgjs.linux-arm64-musl.node": "b719b4ff2c782420f88891fc2685797eb6a83fbe48ddfbd4f9f6a1530f4e666c"
+      }
+    },
+    "@resvg/resvg-js-linux-x64-gnu@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "f3ce81b076600fb376707f60569e366b7a97c30d8bb999a3e23aa8a181a634f6",
+        "package.json": "061ed749ead730a1f2c70c633a8107b0c9066a3d7a7bf284aa08984a1bdfd0a8",
+        "resvgjs.linux-x64-gnu.node": "56c967fa1e26484021a1a32d5b4e6b75cfe789ce396d58ec1bb87f4d7e7d39b8"
+      }
+    },
+    "@resvg/resvg-js-linux-x64-musl@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "c911dda108ed02a8816eb59fae5d0535fe826d2d3e8e6395f5b63d9daf807107",
+        "package.json": "440b96f98f4e7b2e79683d3b97c6933fc997c7f63b0172688d79df76949875ae",
+        "resvgjs.linux-x64-musl.node": "36c4b162f6ac0c1b41a03081b9a2ef60d256bc923c91cccb2e91b032fd405461"
+      }
+    },
+    "@resvg/resvg-js-win32-arm64-msvc@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "4e149e2236df52252c1d454b86c13bf34641bf9c1c33dda98a98ab6843f05a74",
+        "package.json": "023350da913bf341b2946fb693bc9bd6ab605f1ca187f2c1037bb9fd5b258b70",
+        "resvgjs.win32-arm64-msvc.node": "d11881fd12f25a81761fd46f59fdf56d34693673f40caca2145cf66d16ac85ae"
+      }
+    },
+    "@resvg/resvg-js-win32-x64-msvc@2.6.2": {
+      "source": "https://registry.npmjs.org/ (the published tarball)",
+      "files": {
+        "README.md": "cf0cd81e1cf5a679f83fc02edd78bcc0a610f3802c9169960476c734e9fe71d1",
+        "package.json": "6babfc8427ffd70dbefc451822a11cfbe68104ad1acab1b8d72702f578183229",
+        "resvgjs.win32-x64-msvc.node": "a762c7c3d34a0083e50e44a88b6bb95bbc156386ae473e6eb7231c27cb23c04d"
+      }
+    }
+  },
+  "crates": {
+    "@resvg/resvg-js@2.6.2": {
+      "file": "licenses/resvg-js-2.6.2-crates.md",
+      "sha256": "d033471c56044a1c849c0d3902679be0fe75d48958b0df3880399735cfb6a953"
     }
   }
 }
