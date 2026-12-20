@@ -114,7 +114,10 @@ write them, and a later build of version 1 may give one of them a meaning of its
     what it was for, which has to be fixed; where one gives no number, 0 (1 for `grow`) is used there, which has
     to be fixed too. `show` ranges and `set` changes are times of the cycle, in order. `phases` cut the cycle into
     stages, in order; a phase without `from` starts where the one before ended. A figure with `motion` is not
-    played in steps.
+    played in steps. A part that `slide`s (along the direction [dx, dy]) or `swing`s (about a part or a point) has
+    no formulas: at each `t` it is placed so that a `link` fastened to it keeps the length it is drawn with while
+    its other end moves, the placement nearest the one before; where none can, it stays where it last was, which
+    has to be fixed, as does a part that slides or swings with no link fastened to it.
 11. **Defaults**: what a key means when it is left out.
 
     | Key left out | Read as |
@@ -281,7 +284,7 @@ one into anything that interprets it.
 | An interaction (`interactions[]`) between two atoms, by their numbers | `from`, `to`, `label` |  |  |
 | A step (`steps[]`) | `caption`, `show`, `hide`, `focus`, `run`, `move`, `turn`, `grow`, `set`, `view` | `text` → `caption`, `title` → `caption`, `highlight` → `focus` |  |
 | Motion over time of an illustration (`motion`) | `period`, `loop`, `still`, `parts`, `phases` | `duration` → `period`, `repeat` → `loop`, `stages` → `phases` |  |
-| A part that moves over time (`motion.parts.<id>`): each value a number or a formula of `t` | `move`, `turn`, `grow`, `about`, `show`, `set` | `rotate` → `turn`, `scale` → `grow`, `pivot` → `about`, `visible` → `show` |  |
+| A part that moves over time (`motion.parts.<id>`): each value a number or a formula of `t` | `move`, `turn`, `grow`, `about`, `slide`, `swing`, `show`, `set` | `rotate` → `turn`, `scale` → `grow`, `pivot` → `about`, `visible` → `show`, `along` → `slide`, `rock` → `swing` |  |
 | A phase of the cycle (`motion.phases[]`) | `from`, `to`, `caption` | `start` → `from`, `end` → `to`, `text` → `caption`, `title` → `caption`, `label` → `caption` |  |
 
 ### Shapes

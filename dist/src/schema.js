@@ -337,12 +337,15 @@ function buildSchema() {
     });
     // Motion over time: an illustration's parts driven by formulas of t, which runs from 0 to 1 over each period.
     const cycleTime = within(BOUNDS.cycleTime);
+    const span = LIMITS.coordMax - LIMITS.coordMin;
     defs["formula"] = oneOf({ type: "number" }, name(LIMITS.expression));
     defs["driven"] = formatted("driven", {
         move: tuple([ref("formula"), ref("formula")]),
         turn: ref("formula"),
         grow: ref("formula"),
         about: ref("linkEnd"),
+        slide: tuple([number(-span, span), number(-span, span)]),
+        swing: ref("linkEnd"),
         show: list(tuple([cycleTime, cycleTime]), 1, LIMITS.cycleEntries),
         set: list(tuple([cycleTime, ref("material")]), 1, LIMITS.cycleEntries),
     });

@@ -15,10 +15,10 @@ expected result for every case reads the format the way this one does.
 |---|---|---|
 | `example/…` | 45 | one or more of every type, written by hand, valid as written |
 | `motion/…` | 10 | figures with steps |
-| `loops/…` | 3 | illustrations that move over time: a loop, phases |
+| `loops/…` | 5 | illustrations that move over time: a loop, phases, linkages |
 | `live/…` | 34 | what a model wrote for 18 requests, first shot and after one look at its own picture; two are replies that were not valid JSON |
 | `live3d/…` | 11 | what a model wrote for 10 requests for 3D figures |
-| `case/…` | 84 | the version field, specs that are refused, JSON that is mended, other and old spellings, ids that are not ids, unknown keys and names, entries that are left out, numbers out of bounds, markup in text, molecules whose SMILES or atom numbers are wrong, molecules in 3D, motion over time and formulas that cannot be read |
+| `case/…` | 87 | the version field, specs that are refused, JSON that is mended, other and old spellings, ids that are not ids, unknown keys and names, entries that are left out, numbers out of bounds, markup in text, molecules whose SMILES or atom numbers are wrong, molecules in 3D, motion over time, formulas that cannot be read and linkages that cannot close |
 
 ## A case
 

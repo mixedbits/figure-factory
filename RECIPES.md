@@ -69,9 +69,8 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Waves: `plot` (`sin(x)`), wavelength and amplitude in labels; travel: a row of beads in `motion`, bead k
   `"move":[0,"4*sin(2*pi*(t-k/12))"]`.
 - Machines: `illustration` with `motion`. Pendulum: bob `"turn":"25*cos(2*pi*t)","about":"pivot"`, string a
-  `link`. Slider-crank: crank `"turn":"-720*t"` (a four-stroke cycle), rod a `link` from crank pin to piston,
-  piston `"move":[0,drop]`, drop = r(1 − cos θ) + L − √(L² − r² sin² θ), θ = 4*pi*t (r crank, L rod); valves by
-  `step`; `phases` for strokes. Gas (`set`): intake `sky`, compression `air`, power `fire`, exhaust `ash`.
+  `link`. Engine: crank `"turn":"-720*t"` (a four-stroke cycle), rod a `link` from crank pin to piston, piston
+  `"slide":[0,1]`; a rocker `"swing":"pivot"` (four-bar); valves by `step`; `phases` for strokes. Gas (`set`): intake `sky`, compression `air`, power `fire`, exhaust `ash`.
 - Colours: one per quantity (forces `dark`, velocity `teal`); `red` and `blue` only with a + or − sign beside.
 - Mistakes: forces the object exerts; a "force of motion"; equal arrows for unequal forces.
 - Not yet: circuit schematics, ray diagrams, field lines. Describe a circuit in words or a table.

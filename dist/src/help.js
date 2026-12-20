@@ -283,6 +283,9 @@ or a formula of t), \`about\`:
 - \`about\`: an id, \`"id.top"\` (left, right, bottom) or [x,y]: what it turns about (its middle by default).
 - \`show\`: [[from,to],…] seen only then (a spark); \`set\`: [[t,"material"],…] its material from t on.
 - A flow takes only \`show\`; a \`link\` follows its ends; a part \`in\` or fused to another moves with it.
+- Linkages: \`"slide":[dx,dy]\` moves a part along that line, \`"swing":"id"\` (or [x,y]) turns it about that point,
+  just so a \`link\` fastened to it keeps its drawn length as its other end moves: a piston
+  \`{"crank":{"turn":"-360*t"},"piston":{"slide":[0,1]}}\` with \`{"link":["piston","pin"]}\`, pin fused to crank.
 - \`phases\`: [{"to":t,"caption":…}], stages Next and Back step through, each still at its middle. \`still\`: the t
   a picture shows (0).`;
 /** A few lines for a prompt that only needs to say drawing is possible. */

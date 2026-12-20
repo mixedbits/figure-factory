@@ -3165,7 +3165,7 @@
        "parts.tube": 2,
        "parts.rect": 6,
        "parts.link": 1,
-       "parts.capsule": 1,
+       "parts.capsule": 2,
        "flows.usual": 2
       },
       "labels": [
@@ -3213,6 +3213,123 @@
      ],
      "texts": 24,
      "elements": 317,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/4-crank-and-slider",
+   "file": "examples/loops/4-crank-and-slider.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 3,
+       "parts.ellipse": 3,
+       "parts.link": 1
+      },
+      "labels": [
+       5,
+       5
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Guides": [
+        0.81,
+        0.34
+       ],
+       "Crank": [
+        0.19,
+        0.37
+       ],
+       "Axle": [
+        0.19,
+        0.48
+       ],
+       "Slider": [
+        0.81,
+        0.45
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      248
+     ],
+     "texts": 8,
+     "elements": 136,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/5-four-bar-linkage",
+   "file": "examples/loops/5-four-bar-linkage.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 3,
+       "parts.capsule": 2,
+       "parts.ellipse": 4,
+       "parts.link": 1
+      },
+      "labels": [
+       4,
+       4
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ground (fixed)": [
+        0.18,
+        0.78
+       ],
+       "Crank": [
+        0.18,
+        0.48
+       ],
+       "Rocker": [
+        0.82,
+        0.28
+       ],
+       "Coupler": [
+        0.82,
+        0.21
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      390
+     ],
+     "texts": 7,
+     "elements": 169,
      "normalise": "unchanged"
     }
    }
@@ -10871,6 +10988,320 @@
      "texts": 2,
      "elements": 20,
      "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/motion-slide",
+   "about": "A part that slides follows its rod: the slider keeps the rod's length as the crank turns it.",
+   "case": "motion-slide",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 2,
+       "parts.rect": 1,
+       "parts.link": 1
+      },
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         25,
+         50,
+         12
+        ],
+        "material": "metal",
+        "id": "wheel"
+       },
+       {
+        "ellipse": [
+         33,
+         50,
+         2
+        ],
+        "material": "dark",
+        "id": "pin",
+        "fuse": "wheel"
+       },
+       {
+        "rect": [
+         60,
+         44,
+         12,
+         12
+        ],
+        "material": "wood",
+        "id": "slider"
+       },
+       {
+        "width": 3,
+        "material": "steel",
+        "id": "rod",
+        "link": [
+         "pin",
+         "slider"
+        ]
+       }
+      ],
+      "motion": {
+       "parts": {
+        "wheel": {
+         "turn": "-360*t"
+        },
+        "slider": {
+         "slide": [
+          1,
+          0
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      272
+     ],
+     "texts": 0,
+     "elements": 75,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/motion-swing-cannot-reach",
+   "about": "A rocker whose rod cannot reach at some time is a must-fix naming that time; it is held where it last was.",
+   "case": "motion-swing-cannot-reach",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "motion.parts.rocker"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 4,
+       "parts.capsule": 1,
+       "parts.link": 1
+      },
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         25,
+         60,
+         12
+        ],
+        "material": "metal",
+        "id": "wheel"
+       },
+       {
+        "ellipse": [
+         35,
+         60,
+         2
+        ],
+        "material": "dark",
+        "id": "pin",
+        "fuse": "wheel"
+       },
+       {
+        "width": 3,
+        "capsule": [
+         45,
+         70,
+         45,
+         60
+        ],
+        "material": "metal",
+        "id": "rocker"
+       },
+       {
+        "ellipse": [
+         45,
+         60,
+         1.5
+        ],
+        "material": "dark",
+        "id": "tip",
+        "fuse": "rocker"
+       },
+       {
+        "width": 2,
+        "material": "steel",
+        "id": "rod",
+        "link": [
+         "pin",
+         "tip"
+        ]
+       },
+       {
+        "ellipse": [
+         45,
+         70,
+         2
+        ],
+        "material": "dark",
+        "id": "base"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "wheel": {
+         "turn": "-360*t"
+        },
+        "rocker": {
+         "swing": "base"
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.parts.rocker"
+     ],
+     "advice": [],
+     "size": [
+      680,
+      313
+     ],
+     "texts": 0,
+     "elements": 99,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/motion-slide-no-rod",
+   "about": "A part told to slide with no rod fastened to it stays where drawn, with a must-fix that says how to fasten one.",
+   "case": "motion-slide-no-rod",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "motion.parts.slider"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 2,
+       "parts.rect": 1
+      },
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         25,
+         50,
+         12
+        ],
+        "material": "metal",
+        "id": "wheel"
+       },
+       {
+        "ellipse": [
+         33,
+         50,
+         2
+        ],
+        "material": "dark",
+        "id": "pin",
+        "fuse": "wheel"
+       },
+       {
+        "rect": [
+         60,
+         44,
+         12,
+         12
+        ],
+        "material": "wood",
+        "id": "slider"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "wheel": {
+         "turn": "-360*t"
+        },
+        "slider": {
+         "turn": 30,
+         "slide": [
+          1,
+          0
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.parts.slider",
+      "motion.parts.slider"
+     ],
+     "advice": [],
+     "size": [
+      680,
+      272
+     ],
+     "texts": 0,
+     "elements": 62,
+     "normalise": "unchanged"
     }
    }
   }

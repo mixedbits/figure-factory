@@ -25,6 +25,11 @@ const PANELS: RenderOptions = { stepsAsPanels: true };
 const formula = "3*sin(2*pi*t + 0.1)*cos(4*pi*t) + 2*min(abs(sin(6*pi*t)), 0.5) - clamp(mod(t + 0.3, 1), 0.2, 0.8)";
 const driven = { period: 60, parts: Object.fromEntries(R(24, (i) => [`p${i}`, { move: [formula, formula], turn: formula, grow: "1 + 0.1*sin(2*pi*t)", show: R(8, (k) => [k / 8, k / 8 + 0.1]) }])), phases: R(8, (k) => ({ to: (k + 1) / 8, caption: words(k) })) };
 const looping = { ...blobs, steps: undefined, motion: driven };
+// A crank driving a chain of 23 sliders, each solved from the one before, every frame of the longest cycle.
+const sliders = R(23, (k) => ({ id: `s${k}`, rect: [16 + k * 3.5, 48, 2, 4], material: "wood", label: words(k) }));
+const rods = R(23, (k) => ({ link: [k === 0 ? "pin" : `s${k - 1}`, `s${k}`], width: 0.5, material: "steel" }));
+const crank = [{ id: "wheel", ellipse: [10, 50, 4], material: "metal" }, { id: "pin", ellipse: [12, 50, 0.5], material: "dark", fuse: "wheel" }];
+const chained = { type: "illustration", parts: [...crank, ...sliders, ...rods], motion: { period: 60, parts: { wheel: { turn: "-360*t" }, ...Object.fromEntries(R(23, (k) => [`s${22 - k}`, { slide: [1, k % 2 === 0 ? 0 : 0.2] }])) } } };
 
 /** The costliest specs the limits allow, each with the options it is drawn with; `packages/png` times them as PNGs too. */
 export const cases: [string, unknown, RenderOptions][] = [
@@ -43,6 +48,7 @@ export const cases: [string, unknown, RenderOptions][] = [
   ["sequence, 12 by 60, 20 steps as panels", sequence, PANELS],
   ["80 blobs, 24 driven over a 60 s cycle", looping, {}],
   ["  with 8 phases as panels", looping, PANELS],
+  ["a crank driving a chain of 23 sliders, 60 s", chained, {}],
   ["80 trees of depth 5", trees, {}],
   ["80 blobs of 64 points, 20 steps as panels", blobs, PANELS],
 ];
