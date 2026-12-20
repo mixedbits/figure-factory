@@ -53,7 +53,8 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Other colours: nerves \`yellow\`, bone \`bone\`, fat \`fat\`, muscle \`muscle\`, chloroplasts \`leaf\`, nucleus \`purple\`.
 - Cell: membrane outside, organelles to scale (the nucleus the largest); a plant cell has a wall, a vacuole and
   chloroplasts. Cycles (cell cycle, life cycle): \`state\` in order, or \`panels\`.
-- Labels: 6 or fewer key structures; a narrow screen fits few. Name the view and plane in the subtitle.
+- Labels: the key structures only (a heart: chambers and main vessels), fewer for a narrow screen. Name the view
+  in the subtitle.
 - Mistakes: chambers as separate balls; vessels floating beside the organ; left and right swapped.
 - Not yet: body outlines, phylogenetic trees, pedigrees. A Punnett square is a table.
 
@@ -65,8 +66,8 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Motion graphs: \`line\` or \`plot\`, time across with units; x–t, v–t, a–t as separate figures on one time range.
 - Waves: \`plot\` (\`sin(x)\`), wavelength and amplitude in labels; \`steps\` for travel.
 - Machines (engine, pump, pendulum): \`illustration\` with \`steps\`. A slider-crank: the crank turns by \`turn\`, the
-  rod is a \`link\` from the crank pin to the piston, and the piston moves straight by \`move\` as far as the pin's
-  height changes, never sideways. Gas by stroke: intake \`sky\`, compression \`air\`, power \`fire\`, exhaust \`ash\`.
+  rod is a \`link\` from the crank pin to the piston, and the piston moves only up and down by \`move\`: its drop at
+  crank angle θ is r(1 − cos θ) + L − √(L² − r² sin² θ), with r the crank and L the rod. Gas by stroke: intake \`sky\`, compression \`air\`, power \`fire\`, exhaust \`ash\`.
 - Colours: one per quantity (forces \`dark\`, velocity \`teal\`); \`red\` and \`blue\` only with a + or − sign beside.
 - Mistakes: forces the object exerts; a "force of motion"; equal arrows for unequal forces.
 - Not yet: circuit schematics, ray diagrams, field lines. Describe a circuit in words or a table.
