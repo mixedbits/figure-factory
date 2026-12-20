@@ -98,9 +98,9 @@ import it.
 ```ts
 import { renderPng } from "figurefactory-png";
 
-const result = renderPng(spec, { theme: "dark", scale: 2 });
+const result = await renderPng(spec, { theme: "dark", scale: 2 });
 if (result.ok) {
-  result.png; // the bytes of a PNG file, `scale` times the figure's size
+  result.png; // the bytes of a PNG file, `scale` times the figure's size (missing if it took too long)
   result.notes; // the same notes as renderFigure gives, and result.svg the SVG it was made from
 } else {
   result.errors;
@@ -108,14 +108,20 @@ if (result.ok) {
 ```
 
 - `renderPng(spec, options)` takes the options of `renderFigure` (`theme`, `maxWidth`, `step`, `stepsAsPanels`,
-  `print`) and `scale`, image pixels per CSS pixel: 2 by default, from 0.25 to 4. It never throws.
-- `toPng(result, { scale })` makes a PNG of a result `renderFigure` already gave. It takes only what the engine drew.
+  `print`), `scale` (image pixels per CSS pixel: 2 by default, from 0.25 to 4) and `timeout` (10,000 ms by default).
+  It never throws or rejects.
+- `toPng(result, { scale, timeout })` makes a PNG of a result `renderFigure` already gave. It takes only an SVG the
+  engine could have written: the elements and attributes it writes, and no more of anything than it writes.
+- The pixels are made in a process apart, so the caller's event loop is never held. A picture that takes longer than
+  `timeout` is stopped: the result has the SVG and no PNG, and a must-fix note says why.
 - An image has 8 million pixels at most: a figure that would be larger is made at a lower scale, and the notes say so.
 - It draws with [resvg](https://github.com/yisibl/resvg-js) and sets text in Liberation Sans, which it brings, so a
-  PNG looks the same on every machine and no label is wider than the engine measured it. Why these, and their
+  PNG looks the same on every machine and no label is wider than the engine measured it. A character that font lacks
+  is drawn from the system's fonts; one no font has is drawn as a box, and the notes say so. Why these, and their
   licences: [`docs/decisions.md`](docs/decisions.md).
 
-Until the first release, install it from GitHub beside the core, with pnpm:
+Until the first release, install the core and the PNG package from GitHub, both at the same tag, with pnpm:
+`pnpm add "github:mixedbits/figurefactory#<tag>"`, then
 `pnpm add "github:mixedbits/figurefactory#<tag>&path:/packages/png"`.
 
 ## The format, and what may change

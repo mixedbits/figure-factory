@@ -11,11 +11,11 @@ Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation.
 Licensed under the SIL Open Font License, Version 1.1: the full text is in [`fonts/LICENSE`](fonts/LICENSE). The
 fonts are shipped as they were released; a modified copy would have to drop the name "Liberation".
 
-## resvg-js 2.6.2 (a dependency, installed from the registry; not bundled)
+## resvg-js 2.6.2 and resvg-wasm 2.6.2 (dependencies, installed from the registry; not bundled)
 
-`@resvg/resvg-js` and its prebuilt binary for the platform (`@resvg/resvg-js-<platform>`), from
+`@resvg/resvg-js` and its prebuilt binary for the platform (`@resvg/resvg-js-<platform>`), and `@resvg/resvg-wasm`, from
 <https://github.com/yisibl/resvg-js>. Licensed under the Mozilla Public License 2.0
-(<https://mozilla.org/MPL/2.0/>). This package uses it unmodified, through its published interface; its source is
-available from the address above. Its binary is built from resvg and the libraries it uses (usvg, tiny-skia,
+(<https://mozilla.org/MPL/2.0/>). This package uses them unmodified, through their published interfaces; their source
+is available from the address above. Their binaries are built from resvg and the libraries it uses (usvg, tiny-skia,
 fontdb, rustybuzz, ttf-parser, roxmltree, svgtypes and others), each under its own licence (MPL-2.0, MIT,
 Apache-2.0 or BSD); a copy of this package that bundled the binary would carry their notices too.

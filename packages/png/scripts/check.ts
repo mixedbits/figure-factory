@@ -8,15 +8,19 @@
  * - Time: the median time of every example as a PNG at scale 2, the engine's part and the rasteriser's apart.
  * - The worst: each of the costliest specs the limits allow (`scripts/worst.ts`) as a PNG, its time and the most
  *   memory its process held.
+ * - The shape: every figure the engine draws from the examples and the live specs, in every option, measured as the
+ *   check of a forged SVG measures it; fails when one is refused, and shows how far each bound is above them.
  *
- *   node packages/png/scripts/check.ts [pictures|time|worst]
+ *   node packages/png/scripts/check.ts [shape|pictures|time|worst]
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
-import { LIGHT, renderFigure } from "figurefactory";
+import { LIGHT, renderFigure, type RenderOptions } from "figurefactory";
 import { cases } from "../../../scripts/worst.ts";
+import { BOUNDS, shapeOf } from "../src/allow.ts";
 import { renderPng } from "../src/index.ts";
+import { draw } from "../src/rasterise.ts";
 
 const ROOT = new URL("../../../", import.meta.url).pathname;
 const OUT = `${ROOT}out/png/`;
@@ -134,8 +138,8 @@ async function pictures(): Promise<boolean> {
   let passed = true;
   console.log("figure".padEnd(34), "sizes".padEnd(24), "same font: differ  mean", "  browser's font: differ  mean");
   for (const [name, theme] of PICTURES) {
-    const result = renderPng(example(name), { theme, scale: SCALE });
-    if (!result.ok) throw new Error(`${name}: ${result.errors.join(" ")}`);
+    const result = await renderPng(example(name), { theme, scale: SCALE });
+    if (!result.ok || result.png === undefined) throw new Error(`${name}: ${result.ok ? "too slow" : result.errors.join(" ")}`);
     writeFileSync(`${OUT}${name}-${theme}.png`, result.png);
     const bundled = await compare(page, result.png, await shoot(page, result.svg, result.width, true));
     const browsers = await compare(page, result.png, await shoot(page, result.svg, result.width, false));
@@ -155,13 +159,13 @@ function median(values: number[]): number {
   return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 }
 
-function time(): void {
+async function time(): Promise<void> {
   const names = readdirSync(`${ROOT}examples`).filter((name) => name.endsWith(".json")).sort();
   console.log("example".padEnd(30), "pixels".padStart(11), "engine ms".padStart(10), "PNG ms".padStart(8), "KB".padStart(6));
   const all: number[] = [];
   for (const name of names) {
     const text = readFileSync(`${ROOT}examples/${name}`, "utf8");
-    renderPng(text);
+    await renderPng(text);
     const engine: number[] = [];
     const whole: number[] = [];
     let size = "";
@@ -171,11 +175,11 @@ function time(): void {
       renderFigure(text);
       engine.push(performance.now() - started);
       started = performance.now();
-      const result = renderPng(text);
+      const result = await renderPng(text);
       whole.push(performance.now() - started);
       if (result.ok) {
         size = `${Math.round(result.width * result.scale)}x${Math.round(result.height * result.scale)}`;
-        bytes = result.png.length;
+        bytes = result.png?.length ?? 0;
       }
     }
     all.push(median(whole));
@@ -184,14 +188,50 @@ function time(): void {
   console.log(`median of the medians: ${median(all).toFixed(0)} ms; the slowest: ${Math.max(...all).toFixed(0)} ms`);
 }
 
-/** One worst case, in a process of its own so that the memory it held is its own: its time and its peak memory. */
-function worstOne(index: number): void {
+/**
+ * One worst case, in a process of its own so that the memory it held is its own: the engine, the check and the
+ * drawing done here rather than in a drawer, with its time and its peak memory.
+ */
+async function worstOne(index: number): Promise<void> {
   const [, spec, options] = cases[index]!;
   const started = performance.now();
-  const result = renderPng(spec, options);
+  const result = renderFigure(spec, options);
+  let size = result.ok ? "" : `refused: ${result.errors.join(" ")}`;
+  if (result.ok) {
+    const shape = shapeOf(result.svg);
+    const scale = Math.min(SCALE, Math.floor(Math.sqrt(8_000_000 / (result.width * result.height)) * 100) / 100);
+    const fonts = ["Regular", "Bold", "Italic"].map((face) => `${FONTS}LiberationSans-${face}.ttf`);
+    const svg = result.svg.split(`font-family='${LIGHT.font}'`).join('font-family="Liberation Sans"');
+    const png = shape === undefined ? undefined : await draw({ id: 0, svg, scale, width: result.width, height: result.height, fonts, more: [], family: "Liberation Sans" });
+    size = shape === undefined ? "refused by the check" : `${Math.round(result.width * scale)}x${Math.round(result.height * scale)} at ${scale}${png === undefined ? ", not drawn" : ""}`;
+  }
   const ms = performance.now() - started;
-  const size = result.ok ? `${Math.round(result.width * result.scale)}x${Math.round(result.height * result.scale)} at ${result.scale}` : `refused: ${result.errors.join(" ")}`;
   console.log(JSON.stringify({ ms, mb: process.resourceUsage().maxRSS / 1024, size }));
+}
+
+/** What the engine's own figures come to, measured as the check measures them: what its bounds must stay above. */
+function shape(): void {
+  const most: Record<string, number> = {};
+  const least: Record<string, number> = {};
+  let drawnFigures = 0;
+  const all: [string, unknown, RenderOptions][] = [...cases];
+  for (const directory of ["examples", "examples/motion", "examples/live", "examples/live3d"]) {
+    for (const name of readdirSync(`${ROOT}${directory}`).filter((file) => /\.(json|txt)$/.test(file))) {
+      const text = readFileSync(`${ROOT}${directory}/${name}`, "utf8");
+      for (const options of [{}, { theme: "dark" }, { print: true }, { stepsAsPanels: true }, { step: 1 }, { maxWidth: 400 }, { maxWidth: 4000 }] as RenderOptions[]) all.push([`${directory}/${name}`, text, options]);
+    }
+  }
+  for (const [name, spec, options] of all) {
+    const result = renderFigure(spec, options);
+    if (!result.ok) continue;
+    const measured = shapeOf(result.svg);
+    if (measured === undefined) throw new Error(`refused: ${name} ${JSON.stringify(options)}`);
+    drawnFigures++;
+    for (const key of ["drawn", "depth", "layers", "blur", "enlarged", "largest"] as const) most[key] = Math.max(most[key] ?? 0, measured[key]);
+    for (const key of ["dash", "tile"] as const) least[key] = Math.min(least[key] ?? Infinity, measured[key]);
+    most.chars = Math.max(most.chars ?? 0, result.svg.length);
+  }
+  console.log(`${drawnFigures} figures, every one within the bounds. The most of each:`, most, "the least:", least, "the bounds:", BOUNDS);
 }
 
 function worst(): void {
@@ -204,11 +244,12 @@ function worst(): void {
 }
 
 const [what, index] = process.argv.slice(2);
-if (what === "worst-one") worstOne(Number(index));
+if (what === "worst-one") await worstOne(Number(index));
 else {
   let passed = true;
+  if (what === undefined || what === "shape") shape();
   if (what === undefined || what === "pictures") passed = await pictures();
-  if (what === undefined || what === "time") time();
+  if (what === undefined || what === "time") await time();
   if (what === undefined || what === "worst") worst();
   if (!passed) process.exitCode = 1;
 }

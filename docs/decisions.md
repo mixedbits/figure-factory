@@ -22,7 +22,7 @@ resvg-js would have to be published under MPL-2.0. No LGPL or GPL code is used.
 | Candidate | Licence | Kind | Install | SVG the engine writes | Speed | Verdict |
 |---|---|---|---|---|---|---|
 | **@resvg/resvg-js** | MPL-2.0 | native (Rust, prebuilt) | about 4 MB: one binary for the platform | everything: gradients, masks, clip paths, patterns, `use`, `feDropShadow`, `feGaussianBlur`, `paint-order` | an example in 15–90 ms at scale 2 (diagrams more, below) | **chosen** |
-| @resvg/resvg-wasm | MPL-2.0 | WebAssembly | 2.4 MB | the same engine, byte-identical PNGs | 3–5 times slower, measured (a flowchart 870 ms against 175 ms) | the fallback if a platform has no binary |
+| @resvg/resvg-wasm | MPL-2.0 | WebAssembly | 2.4 MB | the same engine, byte-identical PNGs | 3–5 times slower, measured (a flowchart 870 ms against 175 ms) | used beside the native build to set text in the system's fonts as outlines (below); not a fallback yet |
 | sharp (librsvg) | Apache-2.0, but its prebuilt libvips and librsvg are LGPL-3.0 | native | about 20 MB | good | fast | rejected for the LGPL |
 | @napi-rs/canvas, skia-canvas | MIT | native (Skia) | about 30 MB | Skia's SVG module; not measured | – | larger, and its SVG support is narrower than resvg's |
 | canvg with node-canvas | MIT, Cairo LGPL | native build | large | filters partly | – | rejected |
@@ -30,8 +30,7 @@ resvg-js would have to be published under MPL-2.0. No LGPL or GPL code is used.
 
 resvg-js publishes prebuilt binaries for macOS (x64, arm64), Linux (x64 and arm64, glibc and musl; armv7), Windows
 (x64, ia32, arm64) and Android, so nothing is compiled on install and no browser is needed. It works offline. It reads
-the font files it is given, and the system's fonts only for a character those lack; `toPng` refuses an SVG that
-refers to anything outside itself, so a forged one can't make it read an image from disk.
+the font files it is given and nothing else: never the system's whole font list (`loadSystemFonts` is off).
 
 ### The font
 
@@ -49,7 +48,29 @@ close to the browser's on Windows and Linux; on a Mac the browser shows SF Pro, 
 letters, not in where the text goes. The fonts are bundled unmodified (an OFL font that is changed, a subset
 included, must drop its reserved name), so the PNG is the same on every machine. 1.2 MB for three faces: regular,
 bold and italic; the engine's weight 500 is set in the regular face and 600 in the bold. When a text has a character
-Liberation Sans lacks (CJK, for one), the system's fonts are looked through as well, which takes 0.25–1.2 s more.
+Liberation Sans lacks (CJK, Thai, Arabic…), the package lists the system's font files once a process (only their
+character tables are read; 3,000 files at most, about 130 ms on a Mac) and hands resvg the few that have the
+characters. The native build reads a font file again for every text it sets, which for a CJK font of 20 MB took
+28 s for a dense diagram; so such a figure's text is first set as outlines by the WebAssembly build, which takes fonts
+as bytes, and then drawn by the native build: within 1.2 times the time of the same figure in Latin text, and the
+same pixels (0.003% differ). A colour emoji font made of pictures (Apple's, most Linux systems' Noto) is one resvg
+draws nothing from, so an emoji there is drawn as a box; a character no font has is drawn as a box too, and the
+notes say which.
+
+### What is drawn, and how long it may take
+
+`toPng` takes a result from anywhere, so the SVG in it is read before resvg sees it: by a small tokenizer, one pass
+over the text, with no document type, entity, processing instruction, CDATA section or prefixed name of any kind.
+Every element and attribute must be on the list the engine writes from (`WRITTEN_SVG`, which the player mounts by
+too), every reference must be to an id in the figure, and every quantity that sets the cost of drawing must be
+within what the engine writes, with room: depth 24 (the engine: 8), layers open at once 8 (5), elements drawn,
+counting each `use`, mask and pattern again where it is drawn, 200,000 (36,000), a blur of 20 (9.3), a transform
+enlarging 20 times (1.8), a dash pattern of at least 1 (5.5), a pattern tile of at least 4 (18), a number at most
+100,000 (20,158). `pnpm png-check shape` measures the engine's figures against these.
+
+The pixels are made in a few processes apart (up to four), started when first needed. The caller's event loop is
+never held, and a picture not made within its `timeout` (10 s by default) has its process stopped, wherever resvg
+is: the result is the SVG, with a must-fix note and no PNG.
 
 ### The package
 

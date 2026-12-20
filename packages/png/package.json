@@ -30,10 +30,16 @@
     "node": ">=24.11"
   },
   "dependencies": {
-    "@resvg/resvg-js": "2.6.2"
+    "@resvg/resvg-js": "2.6.2",
+    "@resvg/resvg-wasm": "2.6.2"
   },
   "peerDependencies": {
-    "figurefactory": "0.1.0"
+    "figurefactory": "^0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "figurefactory": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "figurefactory": "workspace:*"

@@ -3,7 +3,8 @@
  * the figure's SVG into `element`; for steps it adds a caption and Back / Next / Replay under it and plays the
  * timeline `renderFigure` made, with the Web Animations API; a 3D figure is turned by dragging it.
  *
- * This file imports nothing, so a page can load it alone (`runtime/mount.ts` is the same with the engine at hand,
+ * This file imports nothing but the list of what the engine writes (`src/written.ts`, itself importing nothing), so a
+ * page can load it without the engine (`runtime/mount.ts` is the same with the engine at hand,
  * for a caller that has a spec and no result yet). It decides nothing about how things move: every time, distance
  * and order is in the timeline (`src/motion/timeline.ts` says what an action is). It also trusts nothing in it: a
  * key is only ever looked up in a table of the SVG's own elements, a number is checked to be one before it is
@@ -14,8 +15,10 @@
  * figure still plays what its steps show, hide and dim, and stays seen from where it was drawn.
  *
  * What is mounted is a result of the engine, never text from anywhere else: the SVG is read as XML and has to be
- * made of exactly the elements and attributes the engine writes (`WRITTEN` below). Anything else is refused whole.
+ * made of exactly the elements and attributes the engine writes (`WRITTEN_SVG`, shared with the PNG package). Anything
+ * else is refused whole.
  */
+import { WRITTEN_SVG as WRITTEN } from "../src/written.js";
 const OPACITY = 0;
 const POSE = 1;
 const DRAW = 2;
@@ -77,27 +80,6 @@ function readSteps(timeline) {
         return { c: caption, d: time(step.d, MOST_STEP), a: actions };
     });
 }
-/** Every element the engine writes, with every attribute it writes on it. Nothing else is ever mounted. */
-const WRITTEN = {
-    circle: "cx cy fill fill-opacity opacity r stroke stroke-width".split(" "),
-    clipPath: "clip-path id".split(" "),
-    defs: [],
-    ellipse: "cx cy fill opacity rx ry transform".split(" "),
-    feDropShadow: "dx dy flood-color flood-opacity stdDeviation".split(" "),
-    feGaussianBlur: ["stdDeviation"],
-    filter: "filterUnits height id width x y".split(" "),
-    g: "clip-path data-k display fill filter id mask opacity stroke stroke-linecap stroke-linejoin stroke-width transform".split(" "),
-    linearGradient: "gradientUnits id x1 x2 y1 y2".split(" "),
-    mask: "height id maskUnits width x y".split(" "),
-    path: "clip-path clip-rule d data-k fill fill-opacity fill-rule id opacity paint-order pathLength stroke stroke-dasharray stroke-linecap stroke-linejoin stroke-opacity stroke-width transform".split(" "),
-    pattern: "height id patternUnits width".split(" "),
-    radialGradient: "cx cy fx fy gradientUnits id r".split(" "),
-    rect: "fill height mask opacity rx width x y".split(" "),
-    stop: "offset stop-color".split(" "),
-    svg: "aria-label data-timeline font-family height role style viewBox width x y".split(" "),
-    text: "fill font-size font-style font-weight letter-spacing paint-order stroke stroke-linejoin stroke-opacity stroke-width text-anchor x y".split(" "),
-    use: "fill href stroke stroke-linejoin stroke-opacity stroke-width transform".split(" "),
-};
 /** The one style the engine writes, on the figure itself. */
 const FIGURE_STYLE = "font-variant-numeric:tabular-nums;max-width:100%;height:auto";
 /** A reference to something in the same figure: all a `href` or a `url(…)` may be. */

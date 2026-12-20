@@ -3,4 +3,4 @@ Copyright 2026 MixedBits, LLC
 
 This product includes software developed by MixedBits, LLC.
 
-It bundles the Liberation Sans fonts and depends on resvg-js; see THIRD-PARTY-NOTICES.md.
+It bundles the Liberation Sans fonts and depends on resvg-js and resvg-wasm; see THIRD-PARTY-NOTICES.md.
