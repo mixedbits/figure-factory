@@ -37,16 +37,16 @@ function timeOf(value) {
         return undefined;
     return t;
 }
-function readAbout(entry, out) {
-    const value = entry.raw("about");
+function readAbout(entry, out, key = "about") {
+    const value = entry.raw(key);
     if (value === undefined)
         return undefined;
-    const where = `${entry.where}.about`;
+    const where = `${entry.where}.${key}`;
     if (typeof value === "string" && textOf(value, LIMITS.label) !== "") {
         const ref = textOf(value, LIMITS.label);
         const dot = ref.lastIndexOf(".");
         const id = out.ids.has(ref) || dot <= 0 ? ref : ref.slice(0, dot);
-        entry.put("about", out.ids.has(id) ? out.ids.declare(id) + ref.slice(id.length) : ref);
+        entry.put(key, out.ids.has(id) ? out.ids.declare(id) + ref.slice(id.length) : ref);
         return { ref };
     }
     const x = Array.isArray(value) && value.length === 2 ? numberOf(value[0]) : undefined;
@@ -55,8 +55,23 @@ function readAbout(entry, out) {
         out.warn(where, 'must be the id of a part ("id", or "id.left", .right, .top, .bottom) or a point [x, y]; ignored');
         return undefined;
     }
-    entry.put("about", [x, y]);
+    entry.put(key, [x, y]);
     return { at: { x, y } };
+}
+/** A direction to slide along, [dx, dy], not both 0. */
+function readSlide(entry, out) {
+    const value = entry.raw("slide");
+    if (value === undefined)
+        return undefined;
+    const x = Array.isArray(value) && value.length === 2 ? numberOf(value[0]) : undefined;
+    const y = Array.isArray(value) && value.length === 2 ? numberOf(value[1]) : undefined;
+    const reach = LIMITS.coordMax - LIMITS.coordMin;
+    if (x === undefined || y === undefined || Math.abs(x) > reach || Math.abs(y) > reach || Math.hypot(x, y) < 1e-6) {
+        out.leftOut(`${entry.where}.slide`, "must be a direction [dx, dy] to slide along, such as [0, 1] (up and down); left out");
+        return undefined;
+    }
+    entry.put("slide", [x, y]);
+    return { x, y };
 }
 /** The ranges a thing is seen in, in order, each from one time to a later one; one out of order is ignored. */
 function readShow(entry, out) {
@@ -136,6 +151,12 @@ function readDriven(ref, raw, out) {
     const about = readAbout(entry, out);
     if (about !== undefined)
         draft.about = about;
+    const slide = readSlide(entry, out);
+    if (slide !== undefined)
+        draft.slide = slide;
+    const swing = readAbout(entry, out, "swing");
+    if (swing !== undefined)
+        draft.swing = swing;
     const show = readShow(entry, out);
     if (show !== undefined)
         draft.show = show;

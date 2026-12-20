@@ -135,7 +135,7 @@ export const OBJECTS = {
     interaction: object(["from", "to", "label"]),
     step: object(["caption", "show", "hide", "focus", "run", "move", "turn", "grow", "set", "view"], { text: "caption", title: "caption", highlight: "focus" }),
     motion: object(["period", "loop", "still", "parts", "phases"], { duration: "period", repeat: "loop", stages: "phases" }),
-    driven: object(["move", "turn", "grow", "about", "show", "set"], { rotate: "turn", scale: "grow", pivot: "about", visible: "show" }),
+    driven: object(["move", "turn", "grow", "about", "slide", "swing", "show", "set"], { rotate: "turn", scale: "grow", pivot: "about", visible: "show", along: "slide", rock: "swing" }),
     phase: object(["from", "to", "caption"], { start: "from", end: "to", text: "caption", title: "caption", label: "caption" }),
 };
 /** The keys every solid may have, whatever its shape. */

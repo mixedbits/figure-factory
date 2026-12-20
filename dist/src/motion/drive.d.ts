@@ -29,6 +29,10 @@ export interface DrivenDraft {
     turn?: Formula;
     grow?: Formula;
     about?: AboutDraft;
+    /** Slides along this direction, keeping the rods (links) fastened to it at their length: a piston. */
+    slide?: Pt;
+    /** Swings about this point, keeping the rods fastened to it at their length: a rocker. */
+    swing?: AboutDraft;
     /** The ranges of the cycle in which the thing is seen; outside them it is not there. */
     show?: [number, number][];
     /** From each time on, the material the part is drawn in; before the first, its own. */

@@ -5,7 +5,8 @@ import { linkSpot, readLinkTarget } from "../figure/validate.ts";
 import { LIMITS } from "../limits.ts";
 import { quoted, type Report } from "../report.ts";
 import type { Pt } from "../svg.ts";
-import type { DrivenDraft, Formula, PhaseDraft } from "./drive.ts";
+import type { AboutDraft, DrivenDraft, Formula, PhaseDraft } from "./drive.ts";
+import { type Joint, solveLinkages } from "./linkage.ts";
 import { addVariants, bodyKey, draftStep, figureLookup, type Plan, type Target, variantKey } from "./plan.ts";
 
 /**
@@ -75,16 +76,15 @@ function middlesOf(scene: Scene): Pt[] {
   return buildParts(scene, { scale: 1, dx: 0, dy: 0 }, false).map((part) => ({ x: part.box.x + part.box.w / 2, y: part.box.y + part.box.h / 2 }));
 }
 
-/** A point named by `about`: a part's middle or the middle of one of its sides, or a point; nothing with a word. */
-function aboutPoint(draft: DrivenDraft, scene: Scene, out: Report): Pt | undefined {
-  const about = draft.about;
+/** A point named by `about` or `swing`: a part's middle or the middle of one of its sides, or a point; nothing with a word. */
+function aboutPoint(about: AboutDraft | undefined, where: string, scene: Scene, out: Report): Pt | undefined {
   if (about === undefined) return undefined;
   if ("at" in about) return about.at;
   const ids = new Set(scene.parts.flatMap((part) => (part.id === undefined ? [] : [part.id])));
   const named = readLinkTarget(about.ref, ids);
   const index = scene.parts.findIndex((part) => part.id === named.id);
   if (index === -1) {
-    out.leftOut(`${draft.where}.about`, `no part has the id "${quoted(named.id)}"; the part turns about its own middle`);
+    out.leftOut(where, `no part has the id "${quoted(named.id)}"; the part turns about its own middle`);
     return undefined;
   }
   const box = buildParts({ parts: [scene.parts[index]!], flows: [] }, { scale: 1, dx: 0, dy: 0 }, false)[0]?.box;
@@ -172,6 +172,7 @@ function rangesIn(set: readonly { t: number; material: string }[], own: string, 
 
 const LINK_MOVES = "is a link: it goes where its ends go, and can only be shown or hidden; the rest is ignored";
 const FLOW_SHOWS = "is a flow: it can only be shown or hidden; the rest is ignored";
+const FOLLOWS = "slides or swings to follow its rod: its move, turn and grow are ignored";
 
 /** Whether a driven part asks to be moved, turned or grown. */
 function moves(draft: DrivenDraft): boolean {
@@ -192,6 +193,7 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
   const plan: Plan = { steps: [], hidden: new Set(), draw: new Set(), pulse: new Set(), ring: new Set(), solid: false };
   const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat: drive.loop, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases };
   const middles = middlesOf(scene);
+  const joints: Joint[] = [];
   for (const draft of drive.parts) {
     const target = lookup(draft.ref);
     if (target === undefined) {
@@ -205,20 +207,27 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
     }
     const part = scene.parts[target.part]!;
     if (draft.set !== undefined) planSet(scene, part, target, draft, cycle);
-    if (!moves(draft)) continue;
+    const follows = draft.slide !== undefined || draft.swing !== undefined;
+    if (!moves(draft) && !follows) continue;
     if (part.link !== undefined) {
       out.warn(draft.where, LINK_MOVES);
       continue;
     }
-    if (cycle.poses.has(target.key)) {
+    if (cycle.poses.has(target.key) || joints.some((joint) => joint.key === target.key)) {
       out.warn(draft.where, "moves a body another entry already moves (parts fused together move as one); ignored");
       continue;
     }
     const root = Number(target.key.slice(1));
     const middle = middles[root]!;
-    const about = aboutPoint(draft, scene, out) ?? middle;
+    if (follows) {
+      if (moves(draft)) out.warn(draft.where, FOLLOWS);
+      joints.push(jointOf(draft, target.key, middle, scene, out));
+      continue;
+    }
+    const about = aboutPoint(draft.about, `${draft.where}.about`, scene, out) ?? middle;
     cycle.poses.set(target.key, posesOf(draft, middle, about, frames, drive.loop, out));
   }
+  solveLinkages(joints, scene, middles, cycle.poses, frames, out);
   // A part's copies in other materials are wherever it is.
   for (const [key, poses] of [...cycle.poses]) {
     const part = scene.parts[Number(key.slice(1))];
@@ -234,6 +243,15 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
   });
   plan.cycle = cycle;
   return plan;
+}
+
+/** A part that follows its rod: it slides (`slide` wins when both are said) or swings about its pivot. */
+function jointOf(draft: DrivenDraft, key: string, middle: Pt, scene: Scene, out: Report): Joint {
+  if (draft.slide !== undefined) {
+    if (draft.swing !== undefined) out.warn(`${draft.where}.swing`, "a part slides or swings, not both: it slides");
+    return { draft, key, middle };
+  }
+  return { draft, key, middle, pivot: aboutPoint(draft.swing, `${draft.where}.swing`, scene, out) ?? middle };
 }
 
 /** The fades of a part's copies, one shown at a time, as the part's material changes through the cycle. */
