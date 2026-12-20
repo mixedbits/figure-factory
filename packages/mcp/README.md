@@ -40,7 +40,7 @@ is built). It needs Node 24.11 or later and pnpm.
 ```sh
 git clone --depth 1 --branch <tag> https://github.com/mixedbits/figurefactory.git
 cd figurefactory
-pnpm install --prod --frozen-lockfile
+pnpm install --frozen-lockfile
 node packages/mcp/dist/main.js --help
 ```
 
