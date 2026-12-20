@@ -351,7 +351,9 @@ export function cameraFor(model) {
         thin += atom.at.x * atom.at.x;
         spread += dot(atom.at, atom.at);
     }
-    const flat = thin <= FLAT_SPREAD * spread;
+    // Only a molecule of one centre and its neighbours is turned for it: in a larger one what covers what says more.
+    const centres = model.neighbours.filter((round) => round.length >= 2).length;
+    const flat = thin <= FLAT_SPREAD * spread || centres > 1;
     for (const round of TRIED_ROUND) {
         for (const up of TRIED_UP) {
             const azimuth = MOLECULE_CAMERA.azimuth + round;
