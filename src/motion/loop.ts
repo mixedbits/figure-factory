@@ -79,9 +79,12 @@ class LoopBuilder {
         }
         // A body moved by physics only travels: its label goes along, text and leader, as drawn.
         if (this.cycle.carry.has(key)) {
-          this.add(follower.key, origin, poses.flatMap(flat));
           const text = follower.key.replace(/^l/, "c");
-          if (this.marks.infos.has(text)) this.add(text, origin, poses.flatMap(flat));
+          for (const one of [follower.key, text]) {
+            if (!this.marks.infos.has(one)) continue;
+            this.add(one, origin, poses.flatMap(flat));
+            this.fadeAsItLeaves(key, one);
+          }
           continue;
         }
         const middle = { x: origin.x, y: origin.y + leader.lift };
@@ -89,6 +92,14 @@ class LoopBuilder {
         this.add(follower.key, leader.from, poses.flatMap((pose) => leaderSwing(leader, posed(leader.to, middle, pose))));
       }
     }
+  }
+
+  /** A label carried by a body that leaves the drawing for good: it fades out as the body goes, as it is cut off at the frame. */
+  private fadeAsItLeaves(body: string, key: string): void {
+    const left = this.cycle.left.get(body);
+    if (left === undefined || this.cycle.fades.has(body)) return;
+    const info = this.marks.infos.get(key)!;
+    this.actions.push([FADE, info.wrapper ?? key, 0, 1, round3((left - 1) / this.cycle.frames), 1, round3(left / this.cycle.frames), 0, 1, 0]);
   }
 
   /** Where one end of a rod is at a frame: on the part it is on, moved by that part and by what holds it. */

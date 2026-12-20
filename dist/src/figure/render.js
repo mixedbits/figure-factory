@@ -933,9 +933,9 @@ function stepPoses() {
     if (plan === undefined)
         return undefined;
     const poses = new Map();
-    // A figure that moves over time is framed to hold every frame of its cycle.
+    // A figure that moves over time is framed to hold every frame of its cycle, but not a body once it has left for good.
     for (const [key, list] of plan.cycle?.poses ?? [])
-        poses.set(Number(key.slice(1)), [...list]);
+        poses.set(Number(key.slice(1)), list.slice(0, plan.cycle?.left.get(key) ?? list.length));
     for (const step of plan.steps) {
         for (const [key, pose] of step.pose) {
             const root = Number(key.slice(1));

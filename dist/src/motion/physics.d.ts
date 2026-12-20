@@ -73,7 +73,8 @@ export declare function isPhysical(draft: DrivenDraft, part: Part): boolean;
 /**
  * Plans the physics of an illustration's motion: the bodies, the fixed parts and the ties between them, simulated
  * through one period and sampled into `poses` (by body key) at `frames` + 1 times, each moving body's key added to
- * `carry`. Returns whether anything was simulated. `poses` already holds the bodies moved by formulas, and `joints`
+ * `carry`. A body that leaves the picture and doesn't come back has the frame it leaves at set in `left`, so the
+ * figure is not framed to follow it. Returns whether anything was simulated. `poses` already holds the bodies moved by formulas, and `joints`
  * the keys of those solved from their rods: a tie to one of those is not physics.
  */
-export declare function planPhysics(drive: DriveDraft, scene: Scene, lookup: Lookup, frames: number, poses: Map<string, BodyPose[]>, joints: ReadonlySet<string>, carry: Set<string>, out: Report): boolean;
+export declare function planPhysics(drive: DriveDraft, scene: Scene, lookup: Lookup, frames: number, poses: Map<string, BodyPose[]>, joints: ReadonlySet<string>, carry: Set<string>, left: Map<string, number>, out: Report): boolean;

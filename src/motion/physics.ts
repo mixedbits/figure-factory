@@ -1,8 +1,9 @@
+import { unionBox } from "../figure/geometry.ts";
 import { buildParts, type BodyPose } from "../figure/scene.ts";
 import type { Part, Scene } from "../figure/types.ts";
 import { LIMITS } from "../limits.ts";
 import { quoted, type Report } from "../report.ts";
-import type { Pt } from "../svg.ts";
+import type { Box, Pt } from "../svg.ts";
 import type { BodyDraft, DriveDraft, DrivenDraft } from "./drive.ts";
 import { bodyKey, type Lookup } from "./plan.ts";
 
@@ -489,7 +490,8 @@ const IGNORED_ON_BODY = "moves under forces: its move, turn, grow, slide and swi
 /**
  * Plans the physics of an illustration's motion: the bodies, the fixed parts and the ties between them, simulated
  * through one period and sampled into `poses` (by body key) at `frames` + 1 times, each moving body's key added to
- * `carry`. Returns whether anything was simulated. `poses` already holds the bodies moved by formulas, and `joints`
+ * `carry`. A body that leaves the picture and doesn't come back has the frame it leaves at set in `left`, so the
+ * figure is not framed to follow it. Returns whether anything was simulated. `poses` already holds the bodies moved by formulas, and `joints`
  * the keys of those solved from their rods: a tie to one of those is not physics.
  */
 export function planPhysics(
@@ -500,6 +502,7 @@ export function planPhysics(
   poses: Map<string, BodyPose[]>,
   joints: ReadonlySet<string>,
   carry: Set<string>,
+  left: Map<string, number>,
   out: Report,
 ): boolean {
   const physical: Physical[] = [];
@@ -589,23 +592,56 @@ export function planPhysics(
   const track = simulate(world, drive.period, frames, seen);
   if (seen.tooFast) out.note("motion.parts", "a body moves too fast for its size, or for the thinnest part it may hit, to be followed every step: it may pass through; make the thin parts thicker, the speeds lower or the scale smaller");
   const reach = LIMITS.coordMax - LIMITS.coordMin;
-  const held = (value: number): number => Math.max(-reach, Math.min(reach, value));
+  const picture = pictureOf(scene);
+  const held = heldOf(bodies, ties);
+  const within = (value: number): number => Math.max(-reach, Math.min(reach, value));
   bodies.forEach((body, index) => {
     if (body.w === 0) return;
     const path = track[index]!;
     const start = path[0]!;
-    let gone: number | undefined;
-    const list: BodyPose[] = path.map((at, k) => {
-      const x = at.x * scale;
-      const y = at.y * scale;
-      if (gone === undefined && (x < LIMITS.coordMin || x > LIMITS.coordMax || y < LIMITS.coordMin || y > LIMITS.coordMax)) gone = k / frames;
-      return { dx: held((at.x - start.x) * scale), dy: held((at.y - start.y) * scale), rot: 0, scale: 1 };
-    });
-    if (gone !== undefined) out.note(owners[index]!.draft.where, `leaves the picture at t = ${Math.round(gone * 1000) / 1000}: give it a floor or a wall ("fixed": true) to stop against`);
+    const list: BodyPose[] = path.map((at) => ({ dx: within((at.x - start.x) * scale), dy: within((at.y - start.y) * scale), rot: 0, scale: 1 }));
+    let last = list.length - 1;
+    while (last > 0 && !held[index] && !inside(picture, { x: middles[index]!.x + list[last]!.dx, y: middles[index]!.y + list[last]!.dy })) last--;
+    if (last < list.length - 1) {
+      left.set(keys[index]!, last + 1);
+      out.note(owners[index]!.draft.where, `leaves the picture at t = ${Math.round(((last + 1) / frames) * 1000) / 1000} and doesn't come back: give it a floor or a wall ("fixed": true) to stop against`);
+    }
     poses.set(keys[index]!, list);
     carry.add(keys[index]!);
   });
   return true;
+}
+
+/** How far past the drawing a body may go and still be framed: a weight hanging a little low, not a body falling away. */
+const ROOM = 30;
+
+/** The canvas a figure is drawn on, 0–100 wide and 60 high, widened to hold every part as drawn, with `ROOM` around it. */
+function pictureOf(scene: Scene): Box {
+  let box: Box = { x: 0, y: 0, w: 100, h: 60 };
+  for (const part of buildParts(scene, { scale: 1, dx: 0, dy: 0 }, false)) if (part.filled.length > 0) box = unionBox(box, part.box);
+  return { x: box.x - ROOM, y: box.y - ROOM, w: box.w + 2 * ROOM, h: box.h + 2 * ROOM };
+}
+
+/** By body: whether rods and springs tie it, through other bodies or not, to something fixed: it never falls away. */
+function heldOf(bodies: readonly SimBody[], ties: readonly SimTie[]): boolean[] {
+  const held = bodies.map((body) => body.w === 0);
+  for (const tie of ties) {
+    for (const [one, other] of [[tie.a, tie.b], [tie.b, tie.a]] as const) if ("body" in one && !("body" in other)) held[one.body] = true;
+  }
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const tie of ties) {
+      if (!("body" in tie.a) || !("body" in tie.b) || held[tie.a.body] === held[tie.b.body]) continue;
+      held[tie.a.body] = held[tie.b.body] = true;
+      grew = true;
+    }
+  }
+  return held;
+}
+
+function inside(box: Box, at: Pt): boolean {
+  return at.x >= box.x && at.x <= box.x + box.w && at.y >= box.y && at.y <= box.y + box.h;
 }
 
 /** The rods and springs: every link with a moving body at one end at least. */

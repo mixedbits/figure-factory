@@ -128,8 +128,11 @@ write them, and a later build of version 1 may give one of them a meaning of its
     or, given a `stiffness` (N/m), is a spring of that natural `length` (in the figure's units; its drawn length
     when left out) with `damping` (N·s/m). A body's move, turn, grow, slide and swing are ignored; a part with
     physics but no mass or `fixed`, and a spring that joins no body, have to be fixed. A figure whose parts move by
-    physics plays once unless `loop` says otherwise. Motion is worked out when the figure is drawn and does not
-    depend on the platform.
+    physics plays once unless `loop` says otherwise. A body that ends the period more than 30 units outside the
+    drawing (0–100 wide and 60 high, or the parts' own box), and that no rod or spring ties to something fixed, has
+    left it: the figure is framed only up to the moment
+    it goes, so it falls out of view, and its label fades out. Motion is worked out when the figure is drawn and
+    does not depend on the platform.
 11. **Defaults**: what a key means when it is left out.
 
     | Key left out | Read as |

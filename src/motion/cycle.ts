@@ -34,6 +34,8 @@ export interface CyclePlan {
   phases: PhaseDraft[];
   /** Bodies moved by physics, which travel far: their labels go with them, rather than their leaders stretching. */
   carry: Set<string>;
+  /** By the key of each body moved by physics that leaves the picture for good: the frame it has left at. */
+  left: Map<string, number>;
 }
 
 /** Frames of a cycle: enough that a turn between two is a few degrees, few enough to keep the timeline small. */
@@ -200,7 +202,7 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
     return part !== undefined && isPhysical(draft, scene.parts[part]!) && draft.body?.fixed !== true;
   });
   const repeat = drive.loopSaid || !simulates ? drive.loop : false;
-  const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases, carry: new Set() };
+  const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases, carry: new Set(), left: new Map() };
   const middles = middlesOf(scene);
   const joints: Joint[] = [];
   for (const draft of drive.parts) {
@@ -238,13 +240,16 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
     const about = aboutPoint(draft.about, `${draft.where}.about`, scene, out) ?? middle;
     cycle.poses.set(target.key, posesOf(draft, middle, about, frames, repeat, out));
   }
-  planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, out);
+  planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, cycle.left, out);
   solveLinkages(joints, scene, middles, cycle.poses, frames, out);
-  // A part's copies in other materials are wherever it is.
+  // A part's copies in other materials are wherever it is, and leave the picture when it does.
   for (const [key, poses] of [...cycle.poses]) {
     const part = scene.parts[Number(key.slice(1))];
+    const left = cycle.left.get(key);
     scene.parts.forEach((entry, index) => {
-      if (part !== undefined && entry.variantOf === part) cycle.poses.set(`p${index}`, poses);
+      if (part === undefined || entry.variantOf !== part) return;
+      cycle.poses.set(`p${index}`, poses);
+      if (left !== undefined) cycle.left.set(`p${index}`, left);
     });
   }
   scene.parts.forEach((part, index) => {
