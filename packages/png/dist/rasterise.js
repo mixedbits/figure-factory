@@ -56,8 +56,9 @@ async function outlined(job, files) {
         resvg.free();
     }
 }
-/** The worker thread: finds the fonts, says so, draws, and answers. */
+/** The worker thread: says it is ready once resvg is loaded; then finds the fonts, says so, draws, and answers. */
 function work() {
+    parentPort.postMessage({ ready: true });
     parentPort.on("message", (job) => {
         void (async () => {
             try {
@@ -105,9 +106,20 @@ function watch() {
     setInterval(() => {
         if (process.memoryUsage.rss() > MOST_MEMORY)
             endFor("memory");
-    }, 100).unref();
+    }, 25).unref();
+    let ready = false;
+    const begin = (next) => {
+        endBy(next.missing.length > 0 ? next.fontTime : next.drawTime);
+        worker.postMessage(next);
+    };
     worker.on("message", (answer) => {
-        if ("fonts" in answer && job !== undefined)
+        if ("ready" in answer) {
+            ready = true;
+            // A job that came while resvg was loading starts now: the loading is not counted against it.
+            if (job !== undefined)
+                begin(job);
+        }
+        else if ("fonts" in answer && job !== undefined)
             endBy(job.drawTime);
         else
             clearTimeout(deadline);
@@ -115,8 +127,8 @@ function watch() {
     });
     process.on("message", (next) => {
         job = next;
-        endBy(next.missing.length > 0 ? next.fontTime : next.drawTime);
-        worker.postMessage(next);
+        if (ready)
+            begin(next);
     });
 }
 if (!isMainThread && parentPort !== null)

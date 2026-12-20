@@ -33,12 +33,16 @@ interface Waiting {
 
 interface Drawer {
   child: ChildProcess;
-  busy: { id: number; job: Request; settle: (outcome: Outcome) => void; timer: NodeJS.Timeout; phase: "fonts" | "draw" } | undefined;
+  /** Whether it has loaded resvg: until then a picture's time has not started. */
+  ready: boolean;
+  busy: { id: number; job: Request; settle: (outcome: Outcome) => void; timer: NodeJS.Timeout | undefined; phase: "fonts" | "draw" } | undefined;
 }
 
 const MOST_DRAWERS = Math.max(1, Math.min(4, availableParallelism() - 1));
 /** The JavaScript heap of a drawing process; resvg's own memory is watched by the process itself. */
 const HEAP_MB = 256;
+/** How long a process may take to start and load resvg before it is taken for broken. */
+const STARTING = 20_000;
 // Built, this file is `pool.js` beside `rasterise.js`; in the sources, `pool.ts` beside `rasterise.ts`.
 const ENTRY = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./rasterise.ts" : "./rasterise.js", import.meta.url));
 
@@ -88,8 +92,19 @@ function pump(): void {
 function started(): Drawer {
   // No flags of the caller's (a test runner's, a debugger's) are passed on: the drawer is a plain process.
   const child = fork(ENTRY, [], { execArgv: [`--max-old-space-size=${HEAP_MB}`], serialization: "advanced", stdio: ["ignore", "ignore", "ignore", "ipc"] });
-  const drawer: Drawer = { child, busy: undefined };
+  const drawer: Drawer = { child, ready: false, busy: undefined };
+  // A process that never gets ready is ended, and its picture fails.
+  const starting = setTimeout(() => {
+    if (!drawer.ready) child.kill("SIGKILL");
+  }, STARTING);
+  starting.unref();
   child.on("message", (answer: Answer) => {
+    if ("ready" in answer) {
+      clearTimeout(starting);
+      drawer.ready = true;
+      if (drawer.busy !== undefined) startTimer(drawer);
+      return;
+    }
     const busy = drawer.busy;
     if (busy === undefined || answer.id !== busy.id) return;
     if ("ended" in answer) {
@@ -122,11 +137,19 @@ function give(drawer: Drawer, waiting: Waiting): void {
   const id = next++;
   const { job } = waiting;
   const phase = job.missing.length > 0 ? "fonts" : "draw";
-  const timer = setTimeout(() => stop(drawer, phase === "fonts" ? "fonts late" : "late"), phase === "fonts" ? job.fontTime : job.drawTime);
-  drawer.busy = { id, job, settle: waiting.settle, timer, phase };
+  drawer.busy = { id, job, settle: waiting.settle, timer: undefined, phase };
+  // A process just started has its picture's time start once it is ready.
+  if (drawer.ready) startTimer(drawer);
   drawer.child.ref();
   (drawer.child.channel as { ref?: () => void } | null | undefined)?.ref?.();
   drawer.child.send({ ...job, id } satisfies Job);
+}
+
+/** Starts the time of a drawer's picture: for finding its fonts first, if it needs any, else for drawing it. */
+function startTimer(drawer: Drawer): void {
+  const busy = drawer.busy!;
+  const fonts = busy.phase === "fonts";
+  busy.timer = setTimeout(() => stop(drawer, fonts ? "fonts late" : "late"), fonts ? busy.job.fontTime : busy.job.drawTime);
 }
 
 /** Stops a drawer in the middle of its picture: resvg can't be interrupted from inside, so the process is ended. */

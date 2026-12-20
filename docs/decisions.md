@@ -62,7 +62,8 @@ notes say which.
 `toPng` takes a result from anywhere, so the SVG in it is read before resvg sees it: by a small tokenizer, one pass
 over the text, with no document type, entity, processing instruction, CDATA section or prefixed name of any kind.
 Every element and attribute must be on the list the engine writes from (`WRITTEN_SVG`, which the player mounts by
-too), and every reference must be to an id in the figure. The figure's `viewBox` must be exactly its size, and a
+too), and every reference must be to an id in the figure. Every size is in the figure's own units
+(`userSpaceOnUse`, all the engine writes; a pattern always says so). The figure's `viewBox` must be exactly its size, and a
 figure within it (a panel of its steps) stands only on the figure itself. Every quantity that sets the cost of drawing
 must be within two to four times what the engine writes at the most over 650 figures, the worst the limits allow
 among them (in brackets):
@@ -76,7 +77,7 @@ among them (in brackets):
 | filters, masks and clips, opacities drawn | 16, 2,500, 5,000 | 8, 848, 1,920 |
 | enlargement, multiplied down every chain of transforms, panels and references | 4 | 1.84 |
 | blur, stroke width, text size | 20, 120, 64 | 9.3, 47.6, 22 |
-| dashes drawn (each dashed path's length, at most the sum of its numbers, over its pattern) | 1,000,000 | 331,730 |
+| dashes drawn (each dashed path's length, its curves by their control polygons, over its pattern) | 300,000 | 75,394 |
 | pattern tile | 4 to 256 | 18 to 96 |
 | `pathLength` | 400 | 100 |
 | any number | 60,000 | 20,158 |
@@ -85,11 +86,12 @@ among them (in brackets):
 
 The pixels are made in a few processes apart (up to four), started when first needed. The caller's event loop is
 never held. Each process does the work in a worker thread and keeps watch from its main thread: it ends itself when
-its caller goes (it was killed, or ended), when a picture runs past its time, and when it holds more than 1.5 GB;
-its JavaScript heap is held to 256 MB. Finding the system's fonts has its own time (20 s; the first time a process
-needs them it lists them), apart from the picture's `timeout` (10 s by default, 30 s at most). A picture not made in
-its time, or that needed too much memory, gives the SVG with a must-fix note and no PNG; one that waited for a busy
-process, or for the fonts, gives the SVG with a note that does not blame the figure.
+its caller goes (it was killed, or ended), when a picture runs past its time, and when it holds more than 1.5 GB
+(looked at every 25 ms); its JavaScript heap is held to 256 MB. A picture's time starts once its process has started
+and loaded resvg. Finding the system's fonts has its own time (20 s; the first time a process needs them it lists
+them), apart from the picture's `timeout` (10 s by default, 30 s at most). A picture not made in its time, or that
+needed too much memory, gives the SVG with a must-fix note and no PNG; one that waited for a busy process, or for the
+fonts, gives the SVG with a note that does not blame the figure.
 
 ### The package
 

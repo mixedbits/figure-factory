@@ -21,7 +21,11 @@ export interface Job {
     fontTime: number;
     drawTime: number;
 }
-export type Answer = {
+export type Answer = 
+/** The process has started and loaded resvg: a job's time starts from here, not from its start. */
+{
+    ready: true;
+} | {
     id: number;
     fonts: true;
 } | {

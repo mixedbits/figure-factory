@@ -17,7 +17,7 @@ export const BOUNDS = {
     blur: 20,
     stroke: 120,
     font: 64,
-    dashes: 1_000_000,
+    dashes: 300_000,
     /** No pattern tile smaller than the first, nor larger than the second. */
     tile: 4,
     largestTile: 256,
@@ -224,8 +224,10 @@ export function shapeOf(svg) {
         }
         if (name === "svg" && !framed(node, isRoot, shape))
             return undefined;
-        // A dash pattern repeats along the path: over `pathLength` when it is given, else over the path's length, which
-        // is never more than the sum of its numbers.
+        // A pattern without its units would be sized by what it fills; the engine always says them.
+        if (name === "pattern" && node.attributes.get("patternUnits") !== "userSpaceOnUse")
+            return undefined;
+        // A dash pattern repeats along the path: over `pathLength` when it is given, else over the path's length.
         node.length = node.period > 0 ? (node.pathLength ?? node.length) / node.period : 0;
         node.attributes.clear();
         if (nodes.length >= BOUNDS.elements)
@@ -292,6 +294,9 @@ function attributeIsWritten(key, value, name, allowed, isRoot) {
         return isRoot && value === SVG_SPACE;
     if (!allowed.includes(key))
         return false;
+    // The engine measures everything in the figure's own units: a size relative to an element's box is never written.
+    if (key.endsWith("Units"))
+        return value === "userSpaceOnUse";
     if (key === "href")
         return OWN_REFERENCE.test(value);
     if (key === "style")
@@ -303,6 +308,92 @@ function attributeIsWritten(key, value, name, allowed, isRoot) {
     if (/url\(|[a-z]+:/i.test(value))
         return OWN_URL.test(value) && (REFERRING.has(key) || name === "use");
     return true;
+}
+/** How many numbers each path command takes. */
+const ARGUMENTS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+/**
+ * How long a path is at most: each line its length, each curve the length of its control polygon (a smooth curve's
+ * reflected control point among them), each arc twice round its larger radius and its chord. Nothing when it is not
+ * path data.
+ */
+function pathLengthOf(d) {
+    if (!/^[MLHVCSQTAZmlhvcsqtaz\d.eE+\-,\s]*$/.test(d))
+        return undefined;
+    const tokens = d.match(/[MLHVCSQTAZmlhvcsqtaz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? [];
+    let length = 0;
+    let [x, y, startX, startY, controlX, controlY] = [0, 0, 0, 0, 0, 0];
+    let previous = "";
+    let at = 0;
+    const distance = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+    while (at < tokens.length) {
+        const command = tokens[at++];
+        const upper = command.toUpperCase();
+        const count = ARGUMENTS[upper];
+        if (count === undefined)
+            return undefined;
+        const relative = command !== upper;
+        if (count === 0) {
+            length += distance(x, y, startX, startY);
+            [x, y, controlX, controlY] = [startX, startY, startX, startY];
+            previous = upper;
+            continue;
+        }
+        // A command's numbers may repeat it; a moveto's further pairs are lines.
+        let first = true;
+        do {
+            const values = [];
+            for (let k = 0; k < count; k++) {
+                const token = tokens[at++];
+                const value = Number(token);
+                if (token === undefined || !Number.isFinite(value))
+                    return undefined;
+                values.push(value);
+            }
+            const [ox, oy] = relative ? [x, y] : [0, 0];
+            const kind = upper === "M" && !first ? "L" : upper;
+            let [nx, ny] = [x, y];
+            let [cx, cy] = [x, y];
+            if (kind === "M") {
+                [nx, ny] = [ox + values[0], oy + values[1]];
+                [startX, startY] = [nx, ny];
+            }
+            else if (kind === "L" || kind === "T") {
+                [nx, ny] = [ox + values[0], oy + values[1]];
+                if (kind === "T") {
+                    // The control point is the previous curve's reflected, or the current point after anything else.
+                    [cx, cy] = previous === "Q" || previous === "T" ? [2 * x - controlX, 2 * y - controlY] : [x, y];
+                    length += distance(x, y, cx, cy) + distance(cx, cy, nx, ny);
+                }
+                else
+                    length += distance(x, y, nx, ny);
+            }
+            else if (kind === "H" || kind === "V") {
+                [nx, ny] = kind === "H" ? [(relative ? x : 0) + values[0], y] : [x, (relative ? y : 0) + values[0]];
+                length += distance(x, y, nx, ny);
+            }
+            else if (kind === "Q") {
+                [cx, cy] = [ox + values[0], oy + values[1]];
+                [nx, ny] = [ox + values[2], oy + values[3]];
+                length += distance(x, y, cx, cy) + distance(cx, cy, nx, ny);
+            }
+            else if (kind === "C" || kind === "S") {
+                const [ax, ay] = kind === "C" ? [ox + values[0], oy + values[1]] : previous === "C" || previous === "S" ? [2 * x - controlX, 2 * y - controlY] : [x, y];
+                const rest = kind === "C" ? 2 : 0;
+                [cx, cy] = [ox + values[rest], oy + values[rest + 1]];
+                [nx, ny] = [ox + values[rest + 2], oy + values[rest + 3]];
+                length += distance(x, y, ax, ay) + distance(ax, ay, cx, cy) + distance(cx, cy, nx, ny);
+            }
+            else if (kind === "A") {
+                [nx, ny] = [ox + values[5], oy + values[6]];
+                length += 2 * Math.PI * Math.max(Math.abs(values[0]), Math.abs(values[1])) + distance(x, y, nx, ny);
+            }
+            [x, y] = [nx, ny];
+            [controlX, controlY] = kind === "Q" || kind === "T" || kind === "C" || kind === "S" ? [cx, cy] : [nx, ny];
+            previous = kind === "M" ? "M" : kind;
+            first = false;
+        } while (at < tokens.length && !/[A-Za-z]/.test(tokens[at]));
+    }
+    return Number.isFinite(length) ? length : undefined;
 }
 /** Notes what an attribute adds to the cost of drawing; false when its value is not a number where one belongs. */
 function measure(key, value, name, node, shape) {
@@ -346,8 +437,12 @@ function measure(key, value, name, node, shape) {
                 return false;
             node.enlarges *= most;
         }
-        if (key === "d")
-            node.length = sum;
+        if (key === "d") {
+            const length = pathLengthOf(value);
+            if (length === undefined)
+                return false;
+            node.length = length;
+        }
         if (key === "stroke-dasharray")
             node.period = sum;
         return true;

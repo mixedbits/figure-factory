@@ -30,6 +30,8 @@ export interface Job {
 }
 
 export type Answer =
+  /** The process has started and loaded resvg: a job's time starts from here, not from its start. */
+  | { ready: true }
   | { id: number; fonts: true }
   | { id: number; png: Uint8Array; none: number[] }
   | { id: number; failed: true }
@@ -90,8 +92,9 @@ async function outlined(job: Job, files: string[]): Promise<string> {
   }
 }
 
-/** The worker thread: finds the fonts, says so, draws, and answers. */
+/** The worker thread: says it is ready once resvg is loaded; then finds the fonts, says so, draws, and answers. */
 function work(): void {
+  parentPort!.postMessage({ ready: true } satisfies Answer);
   parentPort!.on("message", (job: Job) => {
     void (async (): Promise<Answer> => {
       try {
@@ -137,16 +140,24 @@ function watch(): void {
   worker.on("exit", end);
   setInterval(() => {
     if (process.memoryUsage.rss() > MOST_MEMORY) endFor("memory");
-  }, 100).unref();
+  }, 25).unref();
+  let ready = false;
+  const begin = (next: Job): void => {
+    endBy(next.missing.length > 0 ? next.fontTime : next.drawTime);
+    worker.postMessage(next);
+  };
   worker.on("message", (answer: Answer) => {
-    if ("fonts" in answer && job !== undefined) endBy(job.drawTime);
+    if ("ready" in answer) {
+      ready = true;
+      // A job that came while resvg was loading starts now: the loading is not counted against it.
+      if (job !== undefined) begin(job);
+    } else if ("fonts" in answer && job !== undefined) endBy(job.drawTime);
     else clearTimeout(deadline);
     process.send?.(answer);
   });
   process.on("message", (next: Job) => {
     job = next;
-    endBy(next.missing.length > 0 ? next.fontTime : next.drawTime);
-    worker.postMessage(next);
+    if (ready) begin(next);
   });
 }
 

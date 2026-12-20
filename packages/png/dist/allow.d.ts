@@ -25,7 +25,7 @@ export interface Shape {
     blur: number;
     stroke: number;
     font: number;
-    /** How many dashes are drawn in all: each dashed path's length over its pattern's, counted as `drawn` is. */
+    /** How many dashes are drawn in all: each dashed path's length (at most) over its pattern's, counted as `drawn` is. */
     dashes: number;
     /** The smallest and the largest pattern tile, in user units. */
     tile: number;
@@ -53,7 +53,7 @@ export declare const BOUNDS: {
     readonly blur: 20;
     readonly stroke: 120;
     readonly font: 64;
-    readonly dashes: 1000000;
+    readonly dashes: 300000;
     /** No pattern tile smaller than the first, nor larger than the second. */
     readonly tile: 4;
     readonly largestTile: 256;

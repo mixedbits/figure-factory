@@ -296,6 +296,19 @@ describe("the processes that draw", () => {
     }
   });
 
+  it("start a picture's time once a process is ready, not while it starts", { timeout: 30_000 }, async () => {
+    const directory = mkdtempSync(join(tmpdir(), "ff-png-"));
+    const script = join(directory, "cold.mjs");
+    writeFileSync(script, [
+      `import { renderPng } from ${JSON.stringify(new URL("./index.ts", import.meta.url).pathname)};`,
+      `const result = await renderPng(${JSON.stringify(FLOW)}, { scale: 1, timeout: 100 });`,
+      `console.log(JSON.stringify({ png: result.ok && result.png !== undefined, notes: result.ok ? result.notes : result.errors }));`,
+    ].join("\n"));
+    // A process of its own, so that no drawing process is warm: the first picture waits for one to start.
+    const output = execFileSync(process.execPath, [script], { encoding: "utf8" });
+    expect(JSON.parse(output.trim())).toEqual({ png: true, notes: [] });
+  });
+
   it("never sets a timer with a negative delay, however many pictures wait", { timeout: 30_000 }, async () => {
     const warnings: string[] = [];
     const listen = (warning: Error): void => {
@@ -449,6 +462,15 @@ describe("a hostile spec or host", () => {
       "3,000 masks": at(`<defs><mask id="m"><rect ${full} fill="#fff"/></mask></defs>` + R(3000, () => `<rect width="1" height="1" mask="url(#m)"/>`)),
       "100 filters": at(`<defs><filter id="f"><feGaussianBlur stdDeviation="5"/></filter></defs>` + R(100, () => `<rect width="1" height="1" filter="url(#f)"/>`)),
       "text 2,000 high": at(`<text x="0" y="0" font-size="2000">W</text>`),
+      "a tile sized by what it fills": at(`<defs><pattern id="p" width="0.001" height="0.001" patternUnits="objectBoundingBox"><rect width="10" height="10"/></pattern></defs><rect ${full} fill="url(#p)"/>`),
+      "a tile without its units": at(`<defs><pattern id="p" width="10" height="10"><rect width="5" height="5"/></pattern></defs><rect ${full} fill="url(#p)"/>`),
+      "a filter sized by its element": at(`<defs><filter id="f" filterUnits="objectBoundingBox"><feGaussianBlur stdDeviation="5"/></filter></defs><rect ${full} filter="url(#f)"/>`),
+      "a mask sized by its element": at(`<defs><mask id="m" maskUnits="objectBoundingBox"><rect ${full} fill="#fff"/></mask></defs><rect ${full} mask="url(#m)"/>`),
+      "a gradient sized by its element": at(`<defs><linearGradient id="g" gradientUnits="objectBoundingBox"/></defs><rect ${full} fill="url(#g)"/>`),
+      "a mask's content units": at(`<defs><mask id="m" maskContentUnits="objectBoundingBox"><rect width="1" height="1"/></mask></defs><rect ${full} mask="url(#m)"/>`),
+      "a pattern's content units": at(`<defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"><rect width="1" height="1"/></pattern></defs><rect ${full} fill="url(#p)"/>`),
+      "dashes along smooth curves whose control points run away": at(`<path d="M0 0 Q0 0 0 0${" T1 0 T0 0".repeat(400)}" stroke="#f00" stroke-dasharray="1 1" fill="none"/>`),
+      "path data that isn't": at(`<path d="M0 0 X10 10" stroke="#f00"/>`),
       "a raw control character": at(`<text>\u0001</text>`),
       "half a character": at(`<text>\ud800</text>`),
     };
