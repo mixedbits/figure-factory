@@ -662,9 +662,9 @@ function mountLoop(element, svg, loop, options) {
             animation.currentTime = at;
     };
     const phaseAt = (at) => phases.findIndex((one, k) => at >= one[0] && (at < one[1] || (k === phases.length - 1 && at <= one[1])));
-    /** The phase Next and Back count from: the one walked to, or, while it plays on or rests, the one it is in. */
+    /** The phase Next and Back count from: the one walked to (-1 before any), or, while it plays on, the one it is in. */
     const current = () => {
-        if (until !== undefined || (!running && phase >= 0))
+        if (until !== undefined || !running)
             return phase;
         return phaseAt(t);
     };
@@ -707,6 +707,7 @@ function mountLoop(element, svg, loop, options) {
             else {
                 t = 1;
                 running = false;
+                phase = phaseAt(t);
             }
         }
         show();

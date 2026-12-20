@@ -103,6 +103,18 @@ write them, and a later build of version 1 may give one of them a meaning of its
    `[round, up]` is degrees round the vertical from the x axis and degrees above the ground.
 10. **Steps**: a step's `move` is an offset from where the thing was **drawn**, not from where the step before left
     it; `turn` is degrees from how it was drawn; `grow` is a factor of the size it was drawn at.
+    **Motion over time** (`motion`, an illustration's): time `t` runs from 0 to 1 over each `period` (seconds).
+    Each part named under `parts` is where its `move`, `turn` and `grow` say at each `t`, measured the same way
+    from how it was drawn, each a number or a formula of `t`; `turn` and `grow` are about `about` (the part's own
+    middle by default), and a part turned about another point moves round it. A formula is read with numbers, `t`,
+    `pi`, `e`, `+ - * / ^` (and `**`), brackets, a number written before a value multiplying it (`2t`), and the
+    functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, ln, log (base 10), log2, sqrt, abs, floor,
+    ceil, sign, step (0 below zero, else 1), min and max (2 to 8 values), clamp(v, low, high), mod(a, b) (with the
+    sign of b) and atan2(y, x); nothing else. A formula over 120 characters, or one that can't be read, leaves out
+    what it was for, which has to be fixed; where one gives no number, 0 (1 for `grow`) is used there, which has
+    to be fixed too. `show` ranges and `set` changes are times of the cycle, in order. `phases` cut the cycle into
+    stages, in order; a phase without `from` starts where the one before ended. A figure with `motion` is not
+    played in steps.
 11. **Defaults**: what a key means when it is left out.
 
     | Key left out | Read as |
@@ -129,6 +141,9 @@ write them, and a later build of version 1 may give one of them a meaning of its
     | a vector's `from`, `length` | the origin, 1 |
     | `view` | `iso`, which the engine may turn to show the scene better |
     | a plot's `domain` | `[-10, 10]` |
+    | `motion`'s `period`, `loop`, `still` | 4, true, 0 |
+    | a moving part's `move`, `turn`, `grow`, `about` | [0, 0], 0, 1, its own middle |
+    | a phase's `from` | where the phase before it ended (0 for the first) |
 
 12. **Text is text.** Nothing in a spec is markup, a style, a script or a link. All text is escaped where it is
     drawn. Ids never reach the picture. Characters that are not seen (control, format and tag characters, fillers)
