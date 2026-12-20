@@ -29,8 +29,9 @@ resvg-js would have to be published under MPL-2.0. No LGPL or GPL code is used.
 | a headless browser | various | a browser | over 100 MB, seconds to start | exact | slow to start | only for the tests that compare against one |
 
 resvg-js publishes prebuilt binaries for macOS (x64, arm64), Linux (x64 and arm64, glibc and musl; armv7), Windows
-(x64, ia32, arm64) and Android, so nothing is compiled on install and no browser is needed. It works offline; it
-reads only the font files it is given.
+(x64, ia32, arm64) and Android, so nothing is compiled on install and no browser is needed. It works offline. It reads
+the font files it is given, and the system's fonts only for a character those lack; `toPng` refuses an SVG that
+refers to anything outside itself, so a forged one can't make it read an image from disk.
 
 ### The font
 

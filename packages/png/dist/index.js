@@ -17,39 +17,67 @@ const FONT_FILES = ["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "Li
  * image that could not be made, comes back with the errors.
  */
 export function renderPng(input, given = {}) {
-    const options = optionsOf(given);
-    const figureOptions = {
-        theme: options.theme,
-        maxWidth: options.maxWidth,
-        step: options.step,
-        stepsAsPanels: options.stepsAsPanels,
-        print: options.print,
-    };
-    return toPng(renderFigure(input, figureOptions), { scale: options.scale });
-}
-/** A result of `renderFigure` as a PNG. Only what the engine drew is taken: an SVG from anywhere else is refused. */
-export function toPng(result, given = {}) {
-    if (!result.ok)
-        return { ok: false, errors: result.errors, warnings: result.warnings };
-    const advice = [...result.advice];
-    const notes = [...result.notes];
     try {
-        if (!drawnByEngine(result.svg))
-            return { ok: false, errors: ["png: only a figure the engine drew can be made a PNG"], warnings: result.warnings };
-        const asked = scaleOf(optionsOf(given).scale);
-        const scale = fittedScale(asked, result.width, result.height);
-        if (scale < asked) {
-            const message = `png: drawn at scale ${scale}, not ${asked}, to keep the image within ${MOST_PIXELS / 1_000_000} million pixels`;
-            advice.push(message);
-            notes.push(message);
-        }
-        const png = rasterise(result.svg, scale);
-        const { svg, width, height, warnings, mustFix } = result;
+        const options = optionsOf(given);
+        const figureOptions = {
+            theme: options.theme,
+            maxWidth: options.maxWidth,
+            step: options.step,
+            stepsAsPanels: options.stepsAsPanels,
+            print: options.print,
+        };
+        return toPng(renderFigure(input, figureOptions), { scale: options.scale });
+    }
+    catch {
+        return { ok: false, errors: [COULD_NOT], warnings: [] };
+    }
+}
+const COULD_NOT = "png: could not be drawn";
+const NOT_THE_ENGINES = "png: only a figure the engine drew can be made a PNG";
+/**
+ * A result of `renderFigure` as a PNG. Never throws. Only what the engine drew is taken: an SVG from anywhere else,
+ * or one whose size is not the size the result gives, is refused.
+ */
+export function toPng(result, given = {}) {
+    try {
+        return makePng(result, given);
+    }
+    catch {
+        return { ok: false, errors: [COULD_NOT], warnings: [] };
+    }
+}
+function makePng(result, given) {
+    if (typeof result !== "object" || result === null)
+        return { ok: false, errors: [NOT_THE_ENGINES], warnings: [] };
+    const warnings = strings(result.warnings);
+    if (result.ok !== true)
+        return { ok: false, errors: strings(result.errors), warnings };
+    const { svg, width, height } = result;
+    if (!drawnByEngine(svg) || !sizedAs(svg, width, height))
+        return { ok: false, errors: [NOT_THE_ENGINES], warnings };
+    const mustFix = strings(result.mustFix);
+    const advice = strings(result.advice);
+    const notes = strings(result.notes);
+    const asked = scaleOf(optionsOf(given).scale);
+    const scale = fittedScale(asked, width, height);
+    if (scale < asked) {
+        const message = `png: drawn at scale ${scale}, not ${asked}, to keep the image within ${MOST_PIXELS / 1_000_000} million pixels`;
+        advice.push(message);
+        notes.push(message);
+    }
+    try {
+        const png = rasterise(svg, scale);
         return { ok: true, png, svg, width, height, scale, warnings, mustFix, advice, notes };
     }
     catch {
-        return { ok: false, errors: ["png: could not be drawn"], warnings: result.warnings };
+        return { ok: false, errors: [COULD_NOT], warnings };
     }
+}
+/** The strings of a list a result holds; nothing for anything else. */
+function strings(value) {
+    if (!Array.isArray(value))
+        return [];
+    return value.filter((item) => typeof item === "string");
 }
 function optionsOf(given) {
     if (typeof given !== "object" || given === null || Array.isArray(given))
@@ -69,13 +97,35 @@ function fittedScale(asked, width, height) {
     return Math.max(0.01, Math.floor(Math.sqrt(MOST_PIXELS / area) * 100) / 100);
 }
 /**
- * Whether `svg` is something the engine wrote: one figure, with nothing that would make the rasteriser load a file
- * (an image or a foreign object). Text from a spec is always escaped, so these never appear inside a label.
+ * Whether `svg` is something the engine wrote, as far as the rasteriser is concerned: one figure that refers to
+ * nothing outside itself. Every reference is to an id within it (`href="#…"`, `url(#…)`); there is no element that
+ * loads anything (an image, a filter's image, a foreign object, a script, a style sheet), no element under a prefix,
+ * and no declaration. Text from a spec is always escaped, so none of these can come from a label.
  */
 function drawnByEngine(svg) {
     if (typeof svg !== "string" || !svg.startsWith("<svg "))
         return false;
-    return !/<(image|foreignObject|script|style)[\s>/]/i.test(svg);
+    // The timeline is data for the player, which resvg does not read; its captions may say anything.
+    const drawn = svg.replace(/ data-timeline='[^']*'/, "");
+    if (/<[!?]|<\/?[A-Za-z_][\w.-]*:/.test(drawn))
+        return false;
+    if (/<(image|feImage|foreignObject|script|style)\b/i.test(drawn))
+        return false;
+    if (/href\s*=\s*["'](?!#)/i.test(drawn))
+        return false;
+    // The attributes that may hold a `url(…)`: a paint, a filter, a mask, a clip, a marker, or a style.
+    return !/\b(fill|stroke|filter|mask|clip-path|marker-start|marker-mid|marker-end|style)\s*=\s*("[^"]*|'[^']*)url\(\s*(?!#)/i.test(drawn);
+}
+/**
+ * Whether the size `svg` says it has is `width` by `height`: the image is held to its most pixels by that size, so it
+ * must be the one resvg draws. The root's attributes are read with the timeline left out, which is escaped data.
+ */
+function sizedAs(svg, width, height) {
+    if (typeof width !== "number" || typeof height !== "number" || !(width > 0) || !(height > 0))
+        return false;
+    const root = svg.slice(0, svg.indexOf(">")).replace(/ data-timeline='[^']*'/, "");
+    const own = (name) => Number(new RegExp(` ${name}="([^"]*)"`).exec(root)?.[1]);
+    return Math.abs(own("width") - width) < 0.01 && Math.abs(own("height") - height) < 0.01;
 }
 function rasterise(svg, scale) {
     // The engine names a stack of system fonts; here every text is set in the font this package brings, whose widths
@@ -169,10 +219,11 @@ function format4Has(data, at) {
             if (code < start)
                 return false;
             const offset = data.getUint16(offsets + 2 * k);
+            const delta = data.getUint16(deltas + 2 * k);
             if (offset === 0)
-                return ((code + data.getUint16(deltas + 2 * k)) & 0xffff) !== 0;
+                return ((code + delta) & 0xffff) !== 0;
             const glyph = data.getUint16(offsets + 2 * k + offset + 2 * (code - start));
-            return glyph !== 0;
+            return glyph !== 0 && ((glyph + delta) & 0xffff) !== 0;
         }
         return false;
     };

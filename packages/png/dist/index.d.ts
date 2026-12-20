@@ -42,7 +42,10 @@ export type PngResult = {
  * image that could not be made, comes back with the errors.
  */
 export declare function renderPng(input: unknown, given?: PngOptions): PngResult;
-/** A result of `renderFigure` as a PNG. Only what the engine drew is taken: an SVG from anywhere else is refused. */
+/**
+ * A result of `renderFigure` as a PNG. Never throws. Only what the engine drew is taken: an SVG from anywhere else,
+ * or one whose size is not the size the result gives, is refused.
+ */
 export declare function toPng(result: RenderResult, given?: {
     scale?: number;
 }): PngResult;

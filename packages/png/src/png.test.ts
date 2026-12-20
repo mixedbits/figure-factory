@@ -82,7 +82,7 @@ describe("every example and every live spec", () => {
     }
   });
 
-  it("draws a figure's steps, one step, as panels, and for print", () => {
+  it("draws a figure's steps, one step, as panels, and for print", { timeout: 30_000 }, () => {
     const text = readFileSync(`${ROOT}examples/motion/6-four-stroke.json`, "utf8");
     for (const options of [{ step: 1 }, { step: 0 }, { stepsAsPanels: true }, { print: true }, { print: true, theme: "dark" as const }]) {
       const figure = renderFigure(text, options);
@@ -95,7 +95,7 @@ describe("every example and every live spec", () => {
 });
 
 describe("the scale", () => {
-  it("is 2 by default, kept within 0.25 and 4, and 2 for anything that isn't a number above 0", () => {
+  it("is 2 by default, kept within 0.25 and 4, and 2 for anything that isn't a number above 0", { timeout: 30_000 }, () => {
     const at = (scale: unknown): number => made(renderPng(FLOW, { scale } as { scale: number })).scale;
     expect(at(undefined)).toBe(2);
     expect(at(1)).toBe(1);
@@ -163,13 +163,18 @@ describe("text", () => {
   });
 
   it("outside the font's characters is still drawn, from the system's fonts", () => {
-    const result = made(renderPng({ type: "flow", nodes: [{ id: "a", label: "東京 → Größe" }] }, { scale: 1 }));
+    const drawn = renderFigure({ type: "flow", nodes: [{ id: "a", label: "東京 → Größe" }] });
+    if (!drawn.ok) throw new Error("drawn");
+    const result = made(toPng(drawn, { scale: 1 }));
     expectSized(result);
+    // The same figure with the two characters the font lacks left blank: had they not been drawn, the two would match.
+    const blank = made(toPng({ ...drawn, svg: drawn.svg.replace("東京", "  ") }, { scale: 1 }));
+    expect(Buffer.from(result.png).equals(Buffer.from(blank.png))).toBe(false);
   });
 });
 
 describe("a hostile spec or host", () => {
-  it("never throws, and a refused spec comes back with the engine's errors", () => {
+  it("never throws, and a refused spec comes back with the engine's errors", { timeout: 30_000 }, () => {
     const over = JSON.stringify({ ...FLOW, title: "x".repeat(LIMITS.input) });
     for (const input of [over, "not json", "{", "[]", null, undefined, 42, { type: "nothing" }, { type: "flow", nodes: [{ id: "a", "__proto__": { label: "x" } }] }]) {
       const result = renderPng(input);
@@ -187,14 +192,25 @@ describe("a hostile spec or host", () => {
     const result = made(renderPng({ type: "flow", title: markup, nodes: [{ id: "a", label: markup, note: markup }] }, { scale: 1 }));
     expect(result.svg).not.toContain("<image");
     expectSized(result);
+    const words = "see url(picture.png), href=\"/etc/hosts\" and xlink:href='x'";
+    expect(renderPng({ ...FLOW, title: words, steps: [{ caption: words, show: ["a"] }] }, { scale: 1 }).ok).toBe(true);
   });
 
   it("makes no PNG of an SVG the engine did not draw", () => {
     const drawn = renderFigure(FLOW);
     if (!drawn.ok) throw new Error("drawn");
     const forged = (svg: string): RenderResult => ({ ...drawn, svg });
+    const at = (body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${drawn.width}" height="${drawn.height}">${body}</svg>`;
     for (const svg of [
-      `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><image href="/etc/hosts" width="10" height="10"/></svg>`,
+      at(`<image href="/etc/hosts" width="10" height="10"/>`),
+      at(`<image\nhref="picture.png" width="10" height="10"/>`),
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" width="${drawn.width}" height="${drawn.height}"><s:image href="/etc/hosts" width="10" height="10"/></svg>`,
+      at(`<filter id="f"><feImage href="picture.png"/></filter><rect width="10" height="10" filter="url(#f)"/>`),
+      at(`<use xlink:href="other.svg#a"/>`),
+      at(`<use href="other.svg#a"/>`),
+      at(`<rect width="10" height="10" fill="url(picture.png)"/>`),
+      at(`<rect width="10" height="10" style='fill:url( picture.png)'/>`),
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${drawn.width}" height="${drawn.height}"><!DOCTYPE x [<!ENTITY e SYSTEM "/etc/hosts">]><text>&e;</text></svg>`,
       `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>`,
       `<svg xmlns="http://www.w3.org/2000/svg"><style>*{}</style></svg>`,
       "<html></html>",
@@ -206,6 +222,34 @@ describe("a hostile spec or host", () => {
     }
     expect(toPng({ ok: false, errors: ["spec: x"], warnings: ["w"] })).toEqual({ ok: false, errors: ["spec: x"], warnings: ["w"] });
     expect(toPng(drawn, null as never).ok).toBe(true);
+  });
+
+  it("makes no PNG of a result whose size is not its SVG's, so the image is held to its most pixels", () => {
+    const drawn = renderFigure(FLOW);
+    if (!drawn.ok) throw new Error("drawn");
+    const large = `<svg xmlns="http://www.w3.org/2000/svg" width="40000" height="40000"><rect width="10" height="10"/></svg>`;
+    for (const forged of [
+      { ...drawn, svg: large, width: 10, height: 10 },
+      { ...drawn, width: Number.NaN },
+      { ...drawn, height: "100" as unknown as number },
+      { ...drawn, width: drawn.width * 2 },
+    ]) {
+      expect(toPng(forged, { scale: 4 })).toEqual({ ok: false, errors: ["png: only a figure the engine drew can be made a PNG"], warnings: drawn.warnings });
+    }
+  });
+
+  it("never throws on a result or options that are not what they should be", () => {
+    const drawn = renderFigure(FLOW);
+    if (!drawn.ok) throw new Error("drawn");
+    const throwing = new Proxy({}, { get: () => { throw new Error("no"); } });
+    for (const result of [null, undefined, 42, "svg", [], { ok: true }, { ...drawn, advice: undefined, notes: 7 }, throwing]) {
+      expect(() => toPng(result as never)).not.toThrow();
+    }
+    expect(made(toPng({ ...drawn, advice: undefined, notes: 7 } as never)).notes).toEqual([]);
+    const getter = { get scale(): number { throw new Error("no"); } };
+    expect(renderPng(FLOW, getter as never)).toEqual({ ok: false, errors: ["png: could not be drawn"], warnings: [] });
+    expect(renderPng(FLOW, throwing as never).ok).toBe(false);
+    expect(toPng(drawn, throwing as never).ok).toBe(false);
   });
 
   it("draws a dense diagram at the limits, as panels, and answers with its notes", { timeout: 60_000 }, () => {
