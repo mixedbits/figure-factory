@@ -50,6 +50,9 @@ const OBJECT_TITLES: Record<format.ObjectName, string> = {
   atom: "A marked atom (`atoms[]`), by its number in the SMILES",
   interaction: "An interaction (`interactions[]`) between two atoms, by their numbers",
   step: "A step (`steps[]`)",
+  motion: "Motion over time of an illustration (`motion`)",
+  driven: "A part that moves over time (`motion.parts.<id>`): each value a number or a formula of `t`",
+  phase: "A phase of the cycle (`motion.phases[]`)",
 };
 
 function objectRows(): string[] {

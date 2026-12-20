@@ -3,6 +3,7 @@ import { n } from "../svg.ts";
 import type { Theme } from "../theme.ts";
 import type { LinkPoint, MarkInfo, Marks } from "./marks.ts";
 import type { Plan, PlanStep, PlanSwap, Pose } from "./plan.ts";
+import { buildLoop, type TimelineLoop } from "./loop.ts";
 
 /**
  * From a plan to a timeline: for each step, what changes, when and for how long. This is where motion is designed.
@@ -20,6 +21,7 @@ import type { Plan, PlanStep, PlanSwap, Pose } from "./plan.ts";
  *   [PULSE, key, start, duration, from, to, times]                a bead or a sheen run along a line, seen only as it runs
  *   [SCENE, "scene", start, duration]                             a 3D figure's solids go to where this step leaves them
  *   [CAMERA, "camera", start, duration, azimuth, elevation]           a 3D figure is turned to be seen from there
+ *   [FADE, key, t, opacity, t, opacity, …]                        in a loop: how seen a thing is through the cycle
  *
  * The last two cannot be played by sliding what is drawn: the figure is drawn again for every frame, by whoever
  * mounted it with the engine at hand. Without the engine they are skipped.
@@ -34,6 +36,8 @@ export const DRAW = 2;
 export const PULSE = 3;
 export const SCENE = 4;
 export const CAMERA = 5;
+/** A thing's opacity through a cycle, as times and opacities: only in a loop (`loop.ts`). */
+export const FADE = 6;
 
 export type Action = (string | number)[];
 
@@ -52,6 +56,8 @@ export interface Timeline {
   /** What is not as drawn before the first step: keys and their opacity. */
   init: [string, number][];
   steps: TimelineStep[];
+  /** An illustration that moves over time: its cycle, played again and again or walked through by phases. */
+  loop?: TimelineLoop;
 }
 
 /** Every time below is in milliseconds, every speed in pixels a second. */
@@ -105,14 +111,14 @@ function canDim(key: string): boolean {
   return !key.startsWith("g") && !key.includes("~");
 }
 
-interface PoseState {
+export interface PoseState {
   dx: number;
   dy: number;
   rot: number;
   scale: number;
 }
 
-const HOME: PoseState = { dx: 0, dy: 0, rot: 0, scale: 1 };
+export const HOME: PoseState = { dx: 0, dy: 0, rot: 0, scale: 1 };
 
 /** One part's move in one step: from where it is, through each pose, in `duration` milliseconds. */
 interface Move {
@@ -129,7 +135,7 @@ function mix(a: PoseState, b: PoseState, t: number): PoseState {
 }
 
 /** Where `point` is when the part it lies on, whose middle is `origin`, is in `pose`. */
-function posed(point: Pt, origin: Pt, pose: PoseState): Pt {
+export function posed(point: Pt, origin: Pt, pose: PoseState): Pt {
   const angle = (pose.rot * Math.PI) / 180;
   const x = (point.x - origin.x) * pose.scale;
   const y = (point.y - origin.y) * pose.scale;
@@ -140,7 +146,7 @@ function posed(point: Pt, origin: Pt, pose: PoseState): Pt {
 }
 
 /** The pose that swings a leader about its label so that its far end, drawn at `leader.to`, lies on `end`. */
-function leaderSwing(leader: { from: Pt; to: Pt }, end: Pt): number[] {
+export function leaderSwing(leader: { from: Pt; to: Pt }, end: Pt): number[] {
   const home = Math.atan2(leader.to.y - leader.from.y, leader.to.x - leader.from.x);
   const reach = Math.hypot(leader.to.x - leader.from.x, leader.to.y - leader.from.y);
   const angle = Math.atan2(end.y - leader.from.y, end.x - leader.from.x) - home;
@@ -150,15 +156,15 @@ function leaderSwing(leader: { from: Pt; to: Pt }, end: Pt): number[] {
   return [0, 0, round(degrees), round3(stretch), round3(stretch)];
 }
 
-function flat(pose: PoseState): number[] {
+export function flat(pose: PoseState): number[] {
   return [round(pose.dx), round(pose.dy), round(pose.rot), round3(pose.scale), round3(pose.scale)];
 }
 
-function round(value: number): number {
+export function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function round3(value: number): number {
+export function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
@@ -591,15 +597,12 @@ class Builder {
 
 /** The timeline of a plan, timed from what the draw noted in `marks`. */
 export function buildTimeline(plan: Plan, marks: Marks, theme: Theme): Timeline {
+  const ink = { text: theme.text, muted: theme.textMuted, line: theme.groupBorder, face: theme.canvas };
+  if (plan.cycle !== undefined) return { v: 1, ink, init: [], steps: [], loop: buildLoop(plan.cycle, marks) };
   const builder = new Builder(marks, plan);
   const init = builder.init();
   const steps = plan.steps.map((step) => builder.step(step));
-  return {
-    v: 1,
-    ink: { text: theme.text, muted: theme.textMuted, line: theme.groupBorder, face: theme.canvas },
-    init,
-    steps,
-  };
+  return { v: 1, ink, init, steps };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
