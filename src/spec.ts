@@ -531,7 +531,8 @@ function readSequence(bag: Bag, out: Report): SequenceSpec | undefined {
   }
   const titles = titlesOf(top);
   top.put("participants", writtenParticipants);
-  if (writtenSteps.length > 0) top.put("messages", writtenSteps);
+  // An empty list is written too: left out, the figure's `steps` would be read as its messages.
+  if (writtenSteps.length > 0 || top.raw("messages") !== undefined) top.put("messages", writtenSteps);
   out.spec = top.canon;
   return { type: "sequence", ...titles, participants, steps };
 }
