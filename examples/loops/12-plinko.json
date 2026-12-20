@@ -329,7 +329,7 @@
   }
  ],
  "motion": {
-  "period": 8,
+  "period": 4.5,
   "gravity": 9.81,
   "parts": {
    "peg00": {
@@ -431,6 +431,7 @@
      0
     ]
    }
-  }
+  },
+  "scale": 80
  }
 }

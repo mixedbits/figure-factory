@@ -97,7 +97,7 @@
   }
  ],
  "motion": {
-  "period": 6,
+  "period": 3.2,
   "parts": {
    "step0": {
     "fixed": true
@@ -126,6 +126,7 @@
    "wall": {
     "fixed": true
    }
-  }
+  },
+  "scale": 50
  }
 }

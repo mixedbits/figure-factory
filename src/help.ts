@@ -294,7 +294,7 @@ or a formula of t), \`about\`:
   and \`"velocity"\` [vx,vy] (m/s, down +vy) on a part; \`"fixed":true\` on a floor or wall (each its own part);
   \`bounce\` 0–1, \`friction\`, \`drag\`; a \`link\` from a body is a rod, with \`"stiffness"\` (N/m) and \`damping\` a spring.
   A ball (round \`ellipse\`) rolls and spins with friction: \`fuse\` a bar to it to show it; a fixed convex \`poly\` is a
-  ramp; a box slides, never turns. On \`motion\`: \`gravity\` (9.81), \`scale\` (figure units a metre, 10). Plays once. A formula is enough when the
+  ramp; a box slides, never turns. On \`motion\`: \`gravity\` (9.81), \`scale\` (figure units a metre, 10: set it so sizes look real, a 7 cm ball drawn 7 across is 100, or it falls in slow motion). Plays once. A formula is enough when the
   motion has one (a small swing, a wave).`;
 
 /** A few lines for a prompt that only needs to say drawing is possible. */
