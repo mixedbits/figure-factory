@@ -330,7 +330,7 @@ function turnable(result: RenderResult, setting: Setting): RenderResult {
   if (!result.ok || spec.type !== "solid") return result;
   const turns = canTurn(spec);
   if (turns) result.view = { ...spec.camera };
-  const kept: Kept = { hold: false, turns: new Map(), sides: new Map() };
+  const kept: Kept = { hold: false, turns: new Map(), sides: new Map(), anchors: new Map() };
   result.frame = (played, azimuth, elevation, holding) => {
     kept.hold = holding === true;
     const at = Number.isFinite(played) ? played : 0;

@@ -12,7 +12,7 @@ short, unique, of letters, digits, \`_\`, \`-\`. Angles: degrees, anticlockwise.
 \`\`\`json
 {"type":"architecture",
  "nodes":[{"id":"lb","label":"Load balancer","kind":"loadbalancer"},
-          {"id":"api","label":"API","note":"3 pods","kind":"service","group":"vpc"},
+          {"id":"api","label":"API","kind":"service","group":"vpc"},
           {"id":"db","label":"Postgres","kind":"database","group":"vpc"}],
  "groups":[{"id":"vpc","label":"VPC"}],
  "edges":[{"from":"lb","to":"api","label":"HTTPS"},{"from":"api","to":"db","kind":"async"}]}
@@ -25,17 +25,17 @@ short, unique, of letters, digits, \`_\`, \`-\`. Angles: degrees, anticlockwise.
 - State: an edge from \`"*"\` marks the initial state, one to \`"*"\` a final one.
 - \`groups\`: \`id\`, \`label\`, \`parent\`. An edge may name a group.
 - \`edges\`: \`from\`, \`to\`, \`label\`, \`kind\` (\`async\`, \`data\`), \`arrows\` (\`both\`, \`none\`).
-- Leave \`direction\` (\`right\`, \`down\`) out unless it matters.
+- Leave \`direction\` (\`right\`, \`down\`) out unless needed.
 
 ## \`sequence\`
 
 \`\`\`json
 {"type":"sequence","participants":[{"id":"u","label":"User","kind":"user"},{"id":"api","label":"API"}],
- "messages":[{"from":"u","to":"api","label":"POST /login"},{"note":"Checks the password","over":["api"]},
+ "messages":[{"from":"u","to":"api","label":"POST /login"},{"note":"Checks password","over":["api"]},
              {"from":"api","to":"u","label":"200 OK","kind":"reply"}]}
 \`\`\`
 
-Message \`kind\`: \`sync\` (default), \`reply\` (dashed), \`async\`; \`note\`: small text under the label.
+Message \`kind\`: \`sync\`, \`reply\`, \`async\`; \`note\`: small text under the label.
 Keep names and messages short.
 
 ## Charts: \`bar\`, \`line\`, \`area\`, \`scatter\`, \`pie\`, \`donut\`, \`histogram\`, \`plot\`
@@ -43,7 +43,7 @@ Keep names and messages short.
 All take \`source\`, \`xLabel\`, \`yLabel\`, \`unit\` (\`"%"\`, \`"$"\`). At most 6 series.
 
 \`\`\`json
-{"type":"bar","unit":"$","x":["Q1","Q2"],"stacked":false,
+{"type":"bar","x":["Q1","Q2"],"stacked":false,
  "series":[{"label":"2024","values":[120,150]},{"label":"2025","values":[140,180]}]}
 \`\`\`
 
@@ -56,13 +56,14 @@ All take \`source\`, \`xLabel\`, \`yLabel\`, \`unit\` (\`"%"\`, \`"$"\`). At mos
 
 ## Illustrations: \`illustration\`
 
-A thing's parts and roughly where. x runs 0–100 left to right, y down. Later parts cover earlier ones.
+A thing's parts and roughly where, in a 0–100 box: x right, y grows downward. Anything underground goes below its
+ground line. Later parts cover earlier ones.
 
 \`\`\`json
 {"type":"illustration","parts":[
 {"rect":[0,0,100,30],"material":"air"},
 {"band":[[[0,28],[50,30],[100,27]],[[0,70],[100,70]]],"material":"rock","cut":true,"label":"Rock"},
-{"id":"pool","ellipse":[50,60,24,7],"material":"magma","label":"Magma","note":"heats the water"},
+{"ellipse":[50,60,24,7],"material":"magma","label":"Magma"},
 {"tube":[[50,56],[48,40],[50,29]],"width":[5,3],"material":"water","label":"Vent"},
 {"ellipse":[0,0,2.4,1.6],"turn":20,"material":"vapour","repeat":{"along":[[50,24],[47,14],[52,4]],"count":4},"label":"Steam"}],
 "flows":[{"path":[[30,34],[34,50],[44,56]],"color":["blue","red"],"label":"Water sinks"}]}
@@ -78,8 +79,8 @@ A thing's parts and roughly where. x runs 0–100 left to right, y down. Later p
 - \`"sector": [cx,cy,r,fromDeg,toDeg]\` with \`inner\` (0° is right)
 - \`"band": [topPoints, bottomPoints]\`
 - \`"tube": [[x,y],…]\` with \`width\` (or \`[start,end]\` to taper)
-- \`"link": [a,b]\` with \`width\`: a rod kept on both ends as steps move them. An end: \`"id"\`, \`"id.left"\` (right, top,
-  bottom) or \`[x,y]\`. \`"coils": n\`: a spring. Move both ends alike.
+- \`"link": [a,b]\` with \`width\`: a rod that follows both ends. An end: \`"id"\`, \`"id.left"\` (right, top,
+  bottom) or \`[x,y]\`. \`"coils": n\`: a spring.
 - \`"tree": [x,y]\` with \`angle\`, \`length\`, \`depth\` (1–5), \`spread\`, \`width\`
 
 A shape's array holds numbers only; \`turn\`, \`r\`, \`width\`, \`inner\` are keys beside it: \`{"ellipse":[40,30,6,3],"turn":30}\`.
@@ -90,7 +91,7 @@ Draw the repeated shape around \`[0,0]\`.
 Materials: rock, bedrock, soil, humus, sand, clay, magma, lava, fire, water, ice, air, cloud, ash, metal, steel, glass,
 wood, leaf, stem, tissue, muscle, bone, fat, membrane, fluid, vapour, lime, sky, brown, and every colour.
 
-**Flow:** \`{"path": [[x,y],…], "color": name or [from,to], "label", "note"}\`: a bold smooth arrow, at least 15 units
+**Flow:** \`{"path": [[x,y],…], "color": name or [from,to], "label", "note"}\`: a bold arrow, at least 15 units
 long, kept off labelled parts. Colours: red, orange, yellow, green, teal, cyan, blue,
 indigo, purple, pink, grey, dark, white.
 
@@ -118,7 +119,7 @@ x comes toward the viewer, y runs right, z is up; the front view looks along x.
 - \`vectors\` {from, to | dir, length, color} (dir: [x,y,z], up, down, normal, uphill), \`lines\` {from, to, dashed},
   \`points\` {at}, \`angles\` {at, from, to}, \`dims\` {of, measure: r|d|h|w} or {from, to}: each with \`label\`, \`id\`.
 - \`axes\`, \`hidden\` (dash far edges), \`net\`: true; \`"views": "three"\`. Leave \`view\` (front, side, top, above,
-  low) out unless needed: the engine turns the camera.
+  low) out: the engine turns the camera.
 
 ## Steps (any type)
 
@@ -127,7 +128,8 @@ ids: \`show\` (hidden till then), \`hide\`, \`focus\` (the rest dims), \`run\` (
 message, flow or vector). An edge is \`"from>to"\`, a message its \`id\` or its number (notes not counted), a series its label. Parts and solids also
 \`"move":{"id":[dx,dy]}\` (from where drawn; a solid [dx,dy,dz]), \`"turn":{"id":degrees}\`, \`"grow":{"id":factor}\`;
 parts \`"set":{"id":"material"}\`; in 3D \`"view":"top"\` turns the camera. \`"animate":true\` alone reveals it in
-order.`;
+order. A \`link\` follows ends given by id, a part \`in\` another moves with it; move or turn the rest too. Down is
++dy.`;
 
 /** A few lines for a prompt that only needs to say drawing is possible. */
 export const FIGURES_BRIEF = `You can draw. A figure is one JSON object with a \`type\`; you say what is in it and the engine lays it out, styles

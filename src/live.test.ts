@@ -408,6 +408,9 @@ describe("the help a model is given", () => {
     expect(FIGURES_HELP).toContain("Keep names and messages short");
     expect(FIGURES_HELP).toContain("at least 15 units\nlong, kept off labelled parts");
     expect(FIGURES_HELP).toContain("Maps are not a strength");
+    expect(FIGURES_HELP).toContain("y grows downward. Anything underground goes below its\nground line");
+    expect(FIGURES_HELP).toContain("A `link` follows ends given by id, a part `in` another moves with it; move or turn the rest too. Down is\n+dy.");
+    expect(FIGURES_HELP).toContain("the front view looks along x");
     // No shape is shown with an option inside its array.
     expect(FIGURES_HELP).not.toMatch(/\[[^\]]*"(turn|rot|r|width|inner)"\s*:/);
   });

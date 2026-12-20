@@ -2,6 +2,11 @@ import type { Solid } from "./types.ts";
 import { type Vec3 } from "./vec.ts";
 /** Whether `solid` stands between `p` and the camera. What is seen through hides nothing. */
 export declare function hides(solid: Solid, p: Vec3, toward: Vec3, size: number): boolean;
+/**
+ * Whether the line of sight through `p` passes through `solid` in front of `p`, however the solid is seen (glass and
+ * ghosts too), and without counting the work: for a caller that keeps its own count.
+ */
+export declare function bodyInSight(solid: Solid, p: Vec3, toward: Vec3, size: number): boolean;
 export declare function hiddenAt(solids: readonly Solid[], p: Vec3, toward: Vec3, size: number): boolean;
 /** A stretch of a line, by how far along it (0 to 1), that is all seen or all hidden. */
 export type Run = {
