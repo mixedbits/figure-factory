@@ -969,6 +969,10 @@ function figureExtent(figure, report) {
     }
     if (!extent)
         return { x: 0, y: 0, w: 100, h: 60 };
+    // A body moved by physics may travel far from everything else drawn: a lone falling ball is framed no narrower than
+    // it is tall, about its own middle, not in a strip as narrow as the ball.
+    if ((marking()?.plan?.cycle?.carry.size ?? 0) > 0 && extent.w < extent.h)
+        extent = { x: extent.x - (extent.h - extent.w) / 2, y: extent.y, w: extent.h, h: extent.h };
     return { x: extent.x, y: extent.y, w: Math.max(extent.w, 4), h: Math.max(extent.h, 4) };
 }
 /** Says where the layout had to fall back: labels moved into a key, or a drawing too small to read. */

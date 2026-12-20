@@ -1083,6 +1083,9 @@ function figureExtent(figure: Figure, report: Report): Box {
     if (box) extent = extent ? unionBox(extent, box) : box;
   }
   if (!extent) return { x: 0, y: 0, w: 100, h: 60 };
+  // A body moved by physics may travel far from everything else drawn: a lone falling ball is framed no narrower than
+  // it is tall, about its own middle, not in a strip as narrow as the ball.
+  if ((marking()?.plan?.cycle?.carry.size ?? 0) > 0 && extent.w < extent.h) extent = { x: extent.x - (extent.h - extent.w) / 2, y: extent.y, w: extent.h, h: extent.h };
   return { x: extent.x, y: extent.y, w: Math.max(extent.w, 4), h: Math.max(extent.h, 4) };
 }
 

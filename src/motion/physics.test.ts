@@ -312,6 +312,17 @@ describe("physics, hostile and at the limits", () => {
     finite(lost);
   });
 
+  it("frames a lone falling ball no narrower than tall, not in a strip as narrow as the ball", () => {
+    const result = drawn({ type: "illustration", parts: [{ id: "ball", ellipse: [50, 20, 5], material: "red", label: "Ball" }], motion: { period: 2, parts: { ball: { mass: 1 } } } });
+    expect(result.mustFix).toEqual([]);
+    const frame = result.svg.match(/<clipPath id="[^"]*"><rect[^>]*width="([\d.]+)" height="([\d.]+)"/)!;
+    expect(Number(frame[2]) / Number(frame[1])).toBeLessThanOrEqual(1.01);
+    // Drawn away from the canvas and wider than tall, it is framed as it would be standing still.
+    const away = (motion: boolean) => drawn({ type: "illustration", parts: [{ id: "floor", rect: [120, 50, 60, 5] }, { id: "ball", ellipse: [150, 20, 5], label: "Ball" }], ...(motion ? { motion: { period: 2, parts: { ball: { mass: 1 }, floor: { fixed: true } } } } : {}) });
+    const clip = (result: Drawn) => result.svg.match(/<clipPath id="[^"]*"><rect[^>]*width="([\d.]+)" height="([\d.]+)"/)!.slice(1).join(" ");
+    expect(clip(away(true))).toBe(clip(away(false)));
+  });
+
   it("never takes a body a rod holds for gone, wherever the period leaves it in its swing", () => {
     const pendulum = (period: number) =>
       drawn({
