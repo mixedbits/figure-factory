@@ -89,6 +89,44 @@ limits allow.
 **Messages are text.** Errors, warnings and notes quote the spec (a key, an id, a label, cut to 40 characters).
 Show them as text, never as HTML, and do not hand them to anything that interprets them.
 
+## PNG
+
+For a host that can only show a picture, the optional package `figurefactory-png` (in
+[`packages/png`](packages/png)) makes a figure a PNG, locally and offline. The core does not need it and does not
+import it.
+
+```ts
+import { renderPng } from "figurefactory-png";
+
+const result = await renderPng(spec, { theme: "dark", scale: 2 });
+if (result.ok) {
+  result.png; // the bytes of a PNG file, `scale` times the figure's size (missing if it took too long)
+  result.notes; // the same notes as renderFigure gives, and result.svg the SVG it was made from
+} else {
+  result.errors;
+}
+```
+
+- `renderPng(spec, options)` takes the options of `renderFigure` (`theme`, `maxWidth`, `step`, `stepsAsPanels`,
+  `print`), `scale` (image pixels per CSS pixel: 2 by default, from 0.25 to 4) and `timeout` (10,000 ms by default,
+  30,000 at most). It never throws or rejects. A host that draws for a model, like the MCP server, sets the timeout
+  itself and does not let the model choose it.
+- `toPng(result, { scale, timeout })` makes a PNG of a result `renderFigure` already gave. It takes only an SVG the
+  engine could have written: the elements and attributes it writes, and no more of anything than it writes.
+- The pixels are made in a process apart, so the caller's event loop is never held. A picture that takes longer than
+  `timeout`, or more than 1.5 GB of memory, is stopped: the result has the SVG and no PNG, and a must-fix note says
+  why. The process ends with its caller.
+- An image has 8 million pixels at most: a figure that would be larger is made at a lower scale, and the notes say so.
+- It draws with [resvg](https://github.com/yisibl/resvg-js) and sets text in Liberation Sans, which it brings, so a
+  PNG looks the same on every machine and no label is wider than the engine measured it. A character that font lacks
+  is drawn from the system's fonts; one no font has is drawn as a box, and the notes say so. Why these, and their
+  licences: [`docs/decisions.md`](docs/decisions.md).
+
+Until the first release, install the core and the PNG package from GitHub, both at the same tag, with pnpm, the
+core first: the PNG package needs the core beside it and does not fetch it.
+`pnpm add "github:mixedbits/figurefactory#<tag>"`, then
+`pnpm add "github:mixedbits/figurefactory#<tag>&path:/packages/png"`.
+
 ## The format, and what may change
 
 The format is **version 1** and is fixed: [`SPEC.md`](SPEC.md) lists every key and every name, and
@@ -133,6 +171,7 @@ pnpm run help      writes src/help.ts from HELP.md (plain `pnpm help` is pnpm's 
 pnpm run schema    writes schema/figure.v1.schema.json from the format's tables
 pnpm run spec      writes the tables of SPEC.md
 pnpm conformance   runs the suite; `-- --write` records a change that is meant
+pnpm png-check     PNG output against Chromium's pictures, its times, and the worst cases' time and memory
 ```
 
 Pictures the scripts write (`scripts/shots.ts`, `scripts/motion.ts`) go to `out/`, which is not committed. How to

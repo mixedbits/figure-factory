@@ -26,6 +26,7 @@ export { LIMITS } from "./limits.js";
 export { checkSpec, normalise } from "./normalise.js";
 export { Entry } from "./reading.js";
 export { FIGURE_SCHEMA } from "./schema.js";
+export { WRITTEN_SVG } from "./written.js";
 export { parseSpec } from "./spec.js";
 export { DARK, LIGHT } from "./theme.js";
 const DEFAULT_WIDTH = 860;

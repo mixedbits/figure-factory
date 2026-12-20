@@ -3,7 +3,8 @@
  * the figure's SVG into `element`; for steps it adds a caption and Back / Next / Replay under it and plays the
  * timeline `renderFigure` made, with the Web Animations API; a 3D figure is turned by dragging it.
  *
- * This file imports nothing, so a page can load it alone (`runtime/mount.ts` is the same with the engine at hand,
+ * This file imports nothing but the list of what the engine writes (`src/written.ts`, itself importing nothing), so a
+ * page can load it without the engine (`runtime/mount.ts` is the same with the engine at hand,
  * for a caller that has a spec and no result yet). It decides nothing about how things move: every time, distance
  * and order is in the timeline (`src/motion/timeline.ts` says what an action is). It also trusts nothing in it: a
  * key is only ever looked up in a table of the SVG's own elements, a number is checked to be one before it is
@@ -14,7 +15,8 @@
  * figure still plays what its steps show, hide and dim, and stays seen from where it was drawn.
  *
  * What is mounted is a result of the engine, never text from anywhere else: the SVG is read as XML and has to be
- * made of exactly the elements and attributes the engine writes (`WRITTEN` below). Anything else is refused whole.
+ * made of exactly the elements and attributes the engine writes (`WRITTEN_SVG`, shared with the PNG package). Anything
+ * else is refused whole.
  */
 export interface MountOptions {
     /** Whether the steps play one after another on their own once the figure is on screen. Default: yes. */

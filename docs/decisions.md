@@ -1,0 +1,101 @@
+# Decisions
+
+Choices that shape the repository, with the reasons and what was weighed against them. The roadmap is in
+[`PLAN.md`](../PLAN.md).
+
+## PNG output: the rasteriser, the font and the package (2026-12-19)
+
+**Decision.** PNG output is a package of its own, `figurefactory-png` in `packages/png` (a pnpm workspace in this
+repository). It turns the engine's SVG into a PNG with **resvg-js** (`@resvg/resvg-js` 2.6.2, native, **MPL-2.0**)
+and sets every text in **Liberation Sans** (2.1.5, **SIL OFL 1.1**), which it bundles. The core keeps no runtime
+dependencies.
+
+**For the owner to confirm: the rasteriser is MPL-2.0.** It is a weak, file-level copyleft. As it is used here
+(a dependency installed from the registry, unmodified, called through its published interface) it asks nothing of
+this repository's code, which stays Apache-2.0: MPL-2.0 §3.3 allows a larger work under other terms, and MPL-2.0
+and Apache-2.0 are compatible. What it does ask, only if someone distributes resvg-js's own files (for example a
+bundled single-file build of the MCP server): keep its licence notice and say where its source is. A modified
+resvg-js would have to be published under MPL-2.0. No LGPL or GPL code is used.
+
+### The rasteriser
+
+| Candidate | Licence | Kind | Install | SVG the engine writes | Speed | Verdict |
+|---|---|---|---|---|---|---|
+| **@resvg/resvg-js** | MPL-2.0 | native (Rust, prebuilt) | about 4 MB: one binary for the platform | everything: gradients, masks, clip paths, patterns, `use`, `feDropShadow`, `feGaussianBlur`, `paint-order` | an example in 15–90 ms at scale 2 (diagrams more, below) | **chosen** |
+| @resvg/resvg-wasm | MPL-2.0 | WebAssembly | 2.4 MB | the same engine, byte-identical PNGs | 3–5 times slower, measured (a flowchart 870 ms against 175 ms) | used beside the native build to set text in the system's fonts as outlines (below); not a fallback yet |
+| sharp (librsvg) | Apache-2.0, but its prebuilt libvips and librsvg are LGPL-3.0 | native | about 20 MB | good | fast | rejected for the LGPL |
+| @napi-rs/canvas, skia-canvas | MIT | native (Skia) | about 30 MB | Skia's SVG module; not measured | – | larger, and its SVG support is narrower than resvg's |
+| canvg with node-canvas | MIT, Cairo LGPL | native build | large | filters partly | – | rejected |
+| a headless browser | various | a browser | over 100 MB, seconds to start | exact | slow to start | only for the tests that compare against one |
+
+resvg-js publishes prebuilt binaries for macOS (x64, arm64), Linux (x64 and arm64, glibc and musl; armv7), Windows
+(x64, ia32, arm64) and Android, so nothing is compiled on install and no browser is needed. It works offline. It reads
+the font files it is given and nothing else: never the system's whole font list (`loadSystemFonts` is off).
+
+### The font
+
+The engine measures text with a table of advance widths: for each character, the widest of the fonts its stack may
+resolve to (`src/widths.ts`). Whatever sets the text must be no wider, or labels run out of their boxes. Measured in
+Chromium the same way the table was made:
+
+| Font | Licence | Against the table |
+|---|---|---|
+| **Liberation Sans** (regular, bold) | OFL 1.1 | no character wider; a sample sentence 2.6% narrower |
+| Inter (regular, medium, semibold) | OFL 1.1 | 49–75 of the 95 ASCII characters wider; up to 4.6% wider over a sentence |
+
+Liberation Sans has Arial's widths by design, and Arial is in the engine's stack, so it is never wider. Its look is
+close to the browser's on Windows and Linux; on a Mac the browser shows SF Pro, which differs in the shapes of the
+letters, not in where the text goes. The fonts are bundled unmodified (an OFL font that is changed, a subset
+included, must drop its reserved name), so the PNG is the same on every machine. 1.2 MB for three faces: regular,
+bold and italic; the engine's weight 500 is set in the regular face and 600 in the bold. When a text has a character
+Liberation Sans lacks (CJK, Thai, Arabic…), the package lists the system's font files once a process (only their
+character tables are read; 3,000 files at most, about 130 ms on a Mac) and hands resvg the few that have the
+characters. The native build reads a font file again for every text it sets, which for a CJK font of 20 MB took
+28 s for a dense diagram; so such a figure's text is first set as outlines by the WebAssembly build, which takes fonts
+as bytes, and then drawn by the native build: within 1.2 times the time of the same figure in Latin text, and the
+same pixels (0.003% differ). A colour emoji font made of pictures (Apple's, most Linux systems' Noto) is one resvg
+draws nothing from, so an emoji there is drawn as a box; a character no font has is drawn as a box too, and the
+notes say which.
+
+### What is drawn, and how long it may take
+
+`toPng` takes a result from anywhere, so the SVG in it is read before resvg sees it: by a small tokenizer, one pass
+over the text, with no document type, entity, processing instruction, CDATA section or prefixed name of any kind.
+Every element and attribute must be on the list the engine writes from (`WRITTEN_SVG`, which the player mounts by
+too), and every reference must be to an id in the figure. Every size is in the figure's own units
+(`userSpaceOnUse`, all the engine writes; a pattern always says so). The figure's `viewBox` must be exactly its size, and a
+figure within it (a panel of its steps) stands only on the figure itself. Every quantity that sets the cost of drawing
+must be within two to four times what the engine writes at the most over 650 figures, the worst the limits allow
+among them (in brackets):
+
+| Quantity | Bound | The engine |
+|---|---|---|
+| elements | 60,000 | 20,267 |
+| elements drawn, each `use`, mask and pattern counted again where it is drawn | 100,000 | 35,862 |
+| depth | 16 | 8 |
+| layers open at once | 10 | 5 |
+| filters, masks and clips, opacities drawn | 16, 2,500, 5,000 | 8, 848, 1,920 |
+| enlargement, multiplied down every chain of transforms, panels and references | 4 | 1.84 |
+| blur, stroke width, text size | 20, 120, 64 | 9.3, 47.6, 22 |
+| dashes drawn (each dashed path's length, its curves by their control polygons, over its pattern) | 300,000 | 75,394 |
+| pattern tile | 4 to 256 | 18 to 96 |
+| `pathLength` | 400 | 100 |
+| any number | 60,000 | 20,158 |
+
+`pnpm png-check shape` measures the engine's figures against these.
+
+The pixels are made in a few processes apart (up to four), started when first needed. The caller's event loop is
+never held. Each process does the work in a worker thread and keeps watch from its main thread: it ends itself when
+its caller goes (it was killed, or ended), when a picture runs past its time, and when it holds more than 1.5 GB
+(looked at every 25 ms); its JavaScript heap is held to 256 MB. A picture's time starts once its process has started
+and loaded resvg. Finding the system's fonts has its own time (20 s; the first time a process needs them it lists
+them), apart from the picture's `timeout` (10 s by default, 30 s at most). A picture not made in its time, or that
+needed too much memory, gives the SVG with a must-fix note and no PNG; one that waited for a busy process, or for the
+fonts, gives the SVG with a note that does not blame the figure.
+
+### The package
+
+A second package rather than an optional peer dependency of the core behind `figurefactory/png`: the core's
+manifest stays free of any dependency, even an optional one, and the plan already makes the rasteriser and the MCP
+server packages of their own (FE11). `figurefactory-png` has the core as a peer dependency, so a host has one copy
+of the engine.

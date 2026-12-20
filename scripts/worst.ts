@@ -21,7 +21,8 @@ const blobs = { type: "illustration", parts: R(80, (i) => ({ id: `p${i}`, blob: 
 const sequence = { type: "sequence", participants: R(12, (i) => ({ id: `p${i}`, label: words(i) })), messages: R(60, (i) => ({ from: `p${i % 12}`, to: `p${(i * 7 + 3) % 12}`, label: words(i), note: words(i) })), steps: R(20, (s) => ({ caption: words(s), show: R(40, (i) => i + 1) })) };
 const PANELS: RenderOptions = { stepsAsPanels: true };
 
-const cases: [string, unknown, RenderOptions][] = [
+/** The costliest specs the limits allow, each with the options it is drawn with; `packages/png` times them as PNGs too. */
+export const cases: [string, unknown, RenderOptions][] = [
   ["40 turned profiles, hidden edges", revolved(), {}],
   ["  with three views", revolved({ views: "three" }), {}],
   ["  with three views, 20 steps as panels", revolved({ views: "three", steps: turning }), PANELS],
@@ -41,32 +42,36 @@ function median(values: number[]): number {
   return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 }
 
-console.log("case".padEnd(44), "spec KB".padStart(8), "ms".padStart(6), "SVG MB".padStart(7), "panels".padStart(7), "held ms".padStart(8));
-for (const [name, spec, options] of cases) {
-  const text = JSON.stringify(spec);
-  renderFigure(text, options);
-  const times: number[] = [];
-  let result = renderFigure(text, options);
-  for (let k = 0; k < 5; k++) {
-    const started = performance.now();
-    result = renderFigure(text, options);
-    times.push(performance.now() - started);
-  }
-  if (!result.ok) {
-    console.log(name.padEnd(44), "refused:", result.errors.join(" "));
-    continue;
-  }
-  const panels = options.stepsAsPanels === true ? String((result.svg.match(/<svg /g)?.length ?? 1) - 1) : "";
-  let held = "";
-  const frame = result.frame;
-  if (frame !== undefined && result.view !== undefined) {
-    const frames: number[] = [];
-    for (let k = 0; k < 15; k++) {
+function main(): void {
+  console.log("case".padEnd(44), "spec KB".padStart(8), "ms".padStart(6), "SVG MB".padStart(7), "panels".padStart(7), "held ms".padStart(8));
+  for (const [name, spec, options] of cases) {
+    const text = JSON.stringify(spec);
+    renderFigure(text, options);
+    const times: number[] = [];
+    let result = renderFigure(text, options);
+    for (let k = 0; k < 5; k++) {
       const started = performance.now();
-      frame(0, 30 + 3 * k, 20 + k, true);
-      frames.push(performance.now() - started);
+      result = renderFigure(text, options);
+      times.push(performance.now() - started);
     }
-    held = median(frames).toFixed(1);
+    if (!result.ok) {
+      console.log(name.padEnd(44), "refused:", result.errors.join(" "));
+      continue;
+    }
+    const panels = options.stepsAsPanels === true ? String((result.svg.match(/<svg /g)?.length ?? 1) - 1) : "";
+    let held = "";
+    const frame = result.frame;
+    if (frame !== undefined && result.view !== undefined) {
+      const frames: number[] = [];
+      for (let k = 0; k < 15; k++) {
+        const started = performance.now();
+        frame(0, 30 + 3 * k, 20 + k, true);
+        frames.push(performance.now() - started);
+      }
+      held = median(frames).toFixed(1);
+    }
+    console.log(name.padEnd(44), (text.length / 1000).toFixed(0).padStart(8), median(times).toFixed(0).padStart(6), (result.svg.length / 1_000_000).toFixed(2).padStart(7), panels.padStart(7), held.padStart(8));
   }
-  console.log(name.padEnd(44), (text.length / 1000).toFixed(0).padStart(8), median(times).toFixed(0).padStart(6), (result.svg.length / 1_000_000).toFixed(2).padStart(7), panels.padStart(7), held.padStart(8));
 }
+
+if (import.meta.main) main();

@@ -31,6 +31,7 @@ export { checkSpec, normalise } from "./normalise.ts";
 export { Entry } from "./reading.ts";
 export type { Normalised } from "./normalise.ts";
 export { FIGURE_SCHEMA } from "./schema.ts";
+export { WRITTEN_SVG } from "./written.ts";
 export { parseSpec } from "./spec.ts";
 export type { FigureSpec } from "./spec.ts";
 export { DARK, LIGHT } from "./theme.ts";
