@@ -2,15 +2,15 @@
 
 Draw a figure as one JSON object with a `type`. Say **what** is in it, never fonts or sizes: a `material` for
 real things, a `color` only for a meaning. Every type takes `title`, `subtitle`, `caption`. Labels: plain text, a
-few words (about 680 px wide). Ids: short, unique, of letters, digits, `_`, `-`. Angles: degrees, anticlockwise.
+few words (about 680 px wide). Ids: short, unique: letters, digits, `_`, `-`. Angles: degrees, anticlockwise.
 
 ## Diagrams: `architecture`, `state`, `flow`
 
 ```json
 {"type":"architecture",
  "nodes":[{"id":"lb","label":"Load balancer","kind":"loadbalancer"},
-          {"id":"api","label":"API","kind":"service","group":"vpc"},
-          {"id":"db","label":"Postgres","kind":"database","group":"vpc"}],
+ {"id":"api","label":"API","kind":"service","group":"vpc"},
+ {"id":"db","label":"Postgres","kind":"database","group":"vpc"}],
  "groups":[{"id":"vpc","label":"VPC"}],
  "edges":[{"from":"lb","to":"api","label":"HTTPS"},{"from":"api","to":"db","kind":"async"}]}
 ```
@@ -19,7 +19,7 @@ few words (about 680 px wide). Ids: short, unique, of letters, digits, `_`, `-`.
 - Architecture `kind`: user, client, mobile, cdn, loadbalancer, gateway, service, api, function, worker, queue, cache,
   database, storage, search, auth, external, monitor, mail, scheduler, model, file.
 - Flow `kind`: start, end, decision, io.
-- State: an edge from `"*"` marks the initial state, one to `"*"` a final one.
+- State: an edge from `"*"` marks the start, one to `"*"` an end.
 - `groups`: `id`, `label`, `parent`. An edge may name a group.
 - `edges`: `from`, `to`, `label`, `kind` (`async`, `data`), `arrows` (`both`, `none`).
 - Leave `direction` (`right`, `down`) out unless needed.
@@ -29,10 +29,11 @@ few words (about 680 px wide). Ids: short, unique, of letters, digits, `_`, `-`.
 ```json
 {"type":"sequence","participants":[{"id":"u","label":"User","kind":"user"},{"id":"api","label":"API"}],
  "messages":[{"from":"u","to":"api","label":"POST /login"},{"note":"Checks","over":["api"]},
-             {"from":"api","to":"u","label":"200 OK","kind":"reply"}]}
+ {"from":"api","to":"u","label":"200 OK","kind":"reply"}]}
 ```
 
 Message `kind`: `sync`, `reply`, `async`; `note`: small text under the label.
+Keep names and messages short.
 
 ## Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`
 
@@ -43,7 +44,7 @@ All take `source`, `xLabel`, `yLabel`, `unit` (`"%"`, `"$"`). At most 6 series.
  "series":[{"label":"2024","values":[120,150]},{"label":"2025","values":[140,180]}]}
 ```
 
-- `bar`, `line`, `area`: `x` (names, or numbers for line/area) and `series[].values`. `null` leaves a gap.
+- `bar`, `line`, `area`: `x` (names or numbers) and `series[].values`. `null` leaves a gap.
 - `scatter`: `series[].points` as `[x, y]`; `"trend": true` fits a line.
 - `pie`, `donut`: `"slices":[{"label":"A","value":3}]`.
 - `histogram`: `"values":[…]`, `bins`.
@@ -60,7 +61,7 @@ ground line. Later parts cover earlier ones.
 {"rect":[0,0,100,30],"material":"air"},
 {"band":[[[0,28],[50,30],[100,27]],[[0,70],[100,70]]],"material":"rock","cut":true,"label":"Rock"},
 {"ellipse":[50,60,24,7],"material":"magma","label":"Magma"},
-{"tube":[[50,56],[48,40],[50,29]],"width":[5,3],"material":"water"}],
+{"ellipse":[0,0,2.4,1.6],"turn":20,"material":"vapour","repeat":{"along":[[50,24],[47,14],[52,4]],"count":4}}],
 "flows":[{"path":[[30,34],[34,50],[44,56]],"color":["blue","red"],"label":"Water sinks"}]}
 ```
 
@@ -71,7 +72,7 @@ ground line. Later parts cover earlier ones.
 - `"path": "M… C… Z"` (M L H V C Q Z)
 - `"ellipse": [cx,cy,rx,ry]` with `"turn": degrees`; `"rect": [x,y,w,h]` with `"r": radius`
 - `"capsule": [x1,y1,x2,y2]` with `width`; `"ring": [cx,cy,outer,inner]`
-- `"sector": [cx,cy,r,fromDeg,toDeg]` with `inner` (0° is right)
+- `"sector": [cx,cy,r,fromDeg,toDeg]` with `inner`
 - `"band": [topPoints, bottomPoints]`
 - `"tube": [[x,y],…]` with `width` (or `[start,end]` to taper)
 - `"link": [a,b]` with `width`: a rod that follows both ends. An end: `"id"`, `"id.left"` (right, top,
@@ -93,15 +94,14 @@ indigo, purple, pink, grey, dark, white.
 **Panels:** `"panels": [{"title", "note", "parts", "flows"}, …]` draws stages as (a), (b), …; the figure's
 own `parts` appear in each.
 
-Label what matters (6–12).
+Label what matters (6–12). Maps are not a strength: use blobs, a flow.
 
 ## 3D: `solid`
 
-x comes toward the viewer, y runs right, z is up.
+x comes toward the viewer, y runs right, z is up; the front view looks along x.
 
 ```json
-{"type":"solid","solids":[{"id":"c","cylinder":[2,4],"ghost":true},{"cone":[2,4],"in":"c","label":"Cone"}],
- "dims":[{"of":"c","measure":"h","label":"h"}]}
+{"type":"solid","solids":[{"id":"c","cylinder":[2,4],"ghost":true},{"cone":[2,4],"in":"c","label":"Cone"}]}
 ```
 
 - `box` [w,d,h] (w along x), `sphere`, `hemisphere` r, `cylinder`, `cone` [r,h], `frustum` [r1,r2,h], `prism`,
@@ -113,20 +113,19 @@ x comes toward the viewer, y runs right, z is up.
 - A point: [x,y,z], `"id"`, or `"id.+-+"` (corner by sign of x, y, z; 0 = middle).
 - `vectors` {from, to | dir, length, color} (dir: [x,y,z], up, down, normal, uphill), `lines` {from, to, dashed},
   `points` {at}, `angles` {at, from, to}, `dims` {of, measure: r|d|h|w} or {from, to}: each with `label`, `id`.
-- `axes`, `hidden` (dash far edges), `net`: true; `"views": "three"`. Leave `view` out: the
-  engine turns the camera.
+- `axes`, `hidden` (dash far edges), `net`: true; `"views": "three"`. Leave `view` out.
 
 ## `molecule`
 
-`{"type":"molecule","smiles":"CC(=O)[O-]"}` is a skeletal formula. `.` parts molecules; `A>>B` is a
-reaction (`conditions` over the arrow). Atoms count from 0 (H only as `[H]`): `atoms` {at, label, color},
-`interactions` {from, to, label} (dashed).
+`"smiles":"CC(=O)[O-]"` is drawn as a skeletal formula. `.` parts molecules; `A>>B` is a reaction,
+`conditions` over its arrow. Atoms count from 0 (H only as `[H]`): `atoms` {at, label, color},
+`interactions` {from, to, label}.
 
 ## Steps (any type)
 
 `"steps":[{"caption":"Cache hit","run":["api>cache","cache>api"]}]` plays a figure in steps. A step names
 ids: `show` (hidden till then), `hide`, `focus` (the rest dims), `run` (travels an edge,
-message, flow or vector). An edge is `"from>to"`, a message its `id` or its number, a series its label. Parts and solids also
+message, flow or vector). An edge is `"from>to"`, a message its `id` or its number (notes not counted), a series its label. Parts and solids also
 `"move":{"id":[dx,dy]}` (from where drawn; a solid [dx,dy,dz]), `"turn":{"id":degrees}`, `"grow":{"id":factor}`;
 parts `"set":{"id":"material"}`; in 3D `"view":"top"` turns the camera. `"animate":true` alone reveals it in
 order. A `link` follows ends given by id, a part `in` another moves with it; move or turn the rest too. Down is

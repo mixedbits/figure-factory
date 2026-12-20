@@ -1223,12 +1223,12 @@ describe("the conformance suite", () => {
     const suite = readSuite();
     const count = (prefix: string): number => suite.cases.filter((one) => one.id.startsWith(prefix)).length;
     expect(suite.format).toBe(1);
-    expect(count("example/")).toBe(36);
+    expect(count("example/")).toBe(42);
     expect(count("motion/")).toBe(10);
     expect(count("live/")).toBe(34);
     expect(count("live3d/")).toBe(11);
     expect(count("case/")).toBe(WRITTEN.length);
-    expect(suite.cases).toHaveLength(36 + 10 + 34 + 11 + WRITTEN.length);
+    expect(suite.cases).toHaveLength(42 + 10 + 34 + 11 + WRITTEN.length);
   });
 
   it("is what this engine does", () => {
