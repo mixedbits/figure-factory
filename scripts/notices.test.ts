@@ -305,6 +305,24 @@ describe("a bundle, against evasions", () => {
     expect(check(root, "bundle", path).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
   });
 
+  it("requires the notices of the crates in resvg-wasm's WebAssembly binary", () => {
+    const root = bundle();
+    const path = manifest(root);
+    const wasmPkg = JSON.stringify({ name: "@resvg/resvg-wasm", version: "2.6.2", license: "MPL-2.0", repository: "github:yisibl/resvg-js" });
+    const wasm = "\u0000asm the module";
+    const recorded = JSON.parse(readFileSync(path, "utf8"));
+    recorded.packages["@resvg/resvg-wasm@2.6.2"] = { source: "test", integrity: "", files: { "package.json": hash(wasmPkg), "index_bg.wasm": hash(wasm) } };
+    recorded.crates["@resvg/resvg-wasm@2.6.2"] = { file: "wasm-crates.md", sha256: hash("# wasm crates\n") };
+    writeFileSync(path, JSON.stringify(recorded));
+    put(join(root, ".."), { "wasm-crates.md": "# wasm crates\n" });
+    put(root, { "node_modules/@resvg/resvg-wasm/package.json": wasmPkg, "node_modules/@resvg/resvg-wasm/index_bg.wasm": wasm });
+    writeNotices(root, path);
+    expect(readFileSync(join(root, "licenses/wasm-crates.md"), "utf8")).toBe("# wasm crates\n");
+    expect(check(root, "bundle", path).problems).toEqual([]);
+    rmSync(join(root, "licenses/wasm-crates.md"));
+    expect(check(root, "bundle", path).problems).toEqual(["licenses/wasm-crates.md, the notices of the Rust crates in @resvg/resvg-wasm@2.6.2's binary, is missing or differs"]);
+  });
+
   it("finds an absolute path in any of its forms", () => {
     const paths = ["D:\\builds", "c:/users/x", "\\\\server\\share", "~/dev/x", "/var/folders/ab/T", "/Volumes/Work", "/root/x", "/mnt/c", "%2FUsers%2Fx", "file:%2F%2F%2Fx"];
     for (const where of paths) {

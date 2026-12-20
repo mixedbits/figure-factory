@@ -130,6 +130,10 @@
     "@resvg/resvg-js@2.6.2": {
       "file": "licenses/resvg-js-2.6.2-crates.md",
       "sha256": "760cca0284665f936ccdc33201741b640c24a8f13c7768d045b09a23d87fa57c"
+    },
+    "@resvg/resvg-wasm@2.6.2": {
+      "file": "licenses/resvg-wasm-2.6.2-crates.md",
+      "sha256": "875b826e5849426b47b2943419a7dc09fcc18b770dc9cc8529b9698a74aa36b5"
     }
   }
 }
