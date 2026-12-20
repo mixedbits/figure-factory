@@ -330,7 +330,8 @@ describe("the instructions a model is given", () => {
   const readme = readFileSync(new URL("../HELP.md", import.meta.url), "utf8").trim();
 
   it("are HELP.md, as a string, and short", () => {
-    expect(FIGURES_HELP).toBe(readme);
+    // What follows `<!-- more -->` in a section is given only with that kind's help.
+    expect(FIGURES_HELP).toBe(readme.replace(/\n*<!-- more -->[\s\S]*?(?=\n## |$)/g, ""));
     expect([...FIGURES_HELP].length).toBeLessThan(7000);
     expect([...FIGURES_BRIEF].length).toBeLessThan(1050);
     for (const type of ["architecture", "state", "flow", "sequence", "bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot", "illustration", "solid", "molecule"]) {

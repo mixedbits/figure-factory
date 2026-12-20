@@ -7,8 +7,8 @@ const TYPES = ["architecture", "state", "flow", "sequence", "bar", "line", "area
 const length = (text: string): number => [...text].length;
 
 describe("helpFor", () => {
-  it("knows every type, and steps", () => {
-    expect([...HELP_KINDS].sort()).toEqual([...TYPES, "steps"].sort());
+  it("knows every type, steps and motion", () => {
+    expect([...HELP_KINDS].sort()).toEqual([...TYPES, "steps", "motion"].sort());
   });
 
   it("gives each kind the opening, its own section and the list of kinds, within the bounds", () => {
@@ -25,6 +25,10 @@ describe("helpFor", () => {
     expect(helpFor("bar")).not.toContain("## Diagrams");
     expect(helpFor("illustration")).toContain("Materials:");
     expect(helpFor("steps")).toContain("## Steps (any type)");
+    // A kind's help says more than the whole help does: the details after `<!-- more -->`.
+    expect(helpFor("motion")).toContain("clamp(v,lo,hi)");
+    expect(FIGURES_HELP).not.toContain("clamp(v,lo,hi)");
+    expect(helpFor("motion")).not.toContain("<!--");
   });
 
   it("takes every section of the help, nothing more", () => {

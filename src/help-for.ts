@@ -1,10 +1,11 @@
-import { FIGURES_HELP } from "./help.ts";
+import { FIGURES_HELP_FULL } from "./help.ts";
 
 /**
  * One kind's part of the help, for a host that gives a model the instructions a kind at a time (the MCP server's
  * `figure_help`, the command-line tool's `help <kind>`). `HELP.md` is split at its `##` headings: a heading names its
  * kinds in backticks, or, with none, by its first word (`## Steps (any type)` is `steps`). Each kind's help is the
- * opening lines every figure needs, its section, and the list of kinds.
+ * opening lines every figure needs, its section, and the list of kinds. A section may say more here than in the whole
+ * help: what follows `<!-- more -->` in it is given only with that kind's help.
  */
 
 interface Section {
@@ -23,7 +24,7 @@ function sectionsOf(help: string): { opening: string; sections: Section[] } {
   return { opening: opening!.trim(), sections };
 }
 
-const { opening, sections } = sectionsOf(FIGURES_HELP);
+const { opening, sections } = sectionsOf(FIGURES_HELP_FULL);
 
 /** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
 export const HELP_KINDS: readonly string[] = sections.flatMap((section) => section.kinds);
