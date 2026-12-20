@@ -376,7 +376,8 @@ poses formulas give, so the player and the format of the timeline do not change:
 60,000 steps; every pose held within reach. The worst case at the limits (15 balls and a floor, 8 springs and 16
 rods, 60 s) draws in about 200 ms. A body that leaves the picture is said, with the time.
 The figure is not framed to follow it: a body that ends the period more than 30 units outside the drawing (the canvas,
-0–100 wide and 60 high, or the parts' own box) is framed only up to the moment it goes past that, and its label fades
+0–100 wide and 60 high, or the parts' own box) is framed only up to the moment it goes past that, unless rods and springs tie it (through other bodies or not)
+to something fixed, which always brings it back, and its label fades
 out as it does; otherwise one ball with no floor under it framed the drawing to everywhere it fell, and shrank the
 rest. 30 units leaves room for what forces hold just past the drawing, a weight hanging low on its spring.
 

@@ -285,16 +285,16 @@ describe("physics, hostile and at the limits", () => {
   });
 
   it("frames a body only until it leaves the picture for good, and fades its label out as it goes", () => {
-    const ledge = (period: number) => ({
+    const ledge = (period: number, extra: object = {}) => ({
       type: "illustration",
       parts: [
         { id: "ledge", rect: [0, 30, 40, 6], material: "wood" },
         { id: "ball", ellipse: [10, 25, 5], material: "red", label: "Ball" },
       ],
-      motion: { period, parts: { ledge: { fixed: true }, ball: { mass: 1, velocity: [4, 0], friction: 0 } } },
+      motion: { period, parts: { ledge: { fixed: true }, ball: { mass: 1, velocity: [4, 0], friction: 0, ...extra } } },
     });
     // The drawing's frame, height over width: the first clip drawn is the panel's.
-    const shape = (result: RenderResult): number => {
+    const shape = (result: Drawn): number => {
       const frame = result.svg.match(/<clipPath id="[^"]*"><rect[^>]*width="([\d.]+)" height="([\d.]+)"/)!;
       return Number(frame[2]) / Number(frame[1]);
     };
@@ -304,10 +304,31 @@ describe("physics, hostile and at the limits", () => {
     // falling for longer frames it the same.
     expect(shape(drawn(ledge(2.2)))).toBeCloseTo(shape(lost), 1);
     expect(shape(lost)).toBeLessThan(1);
+    // Its copy in another material leaves with it.
+    expect(shape(drawn(ledge(3, { set: [[0.1, "blue"]] })))).toBeCloseTo(shape(lost), 1);
     const fades = lost.timeline!.loop!.a.filter((action) => action[0] === 6);
     expect(fades.map((action) => action[1]).sort()).toEqual(["c1", "l1"]);
     for (const action of fades) expect(action.slice(-4)).toEqual([expect.any(Number), 0, 1, 0]);
     finite(lost);
+  });
+
+  it("never takes a body a rod holds for gone, wherever the period leaves it in its swing", () => {
+    const pendulum = (period: number) =>
+      drawn({
+        type: "illustration",
+        parts: [
+          { rect: [46, -4, 8, 4], material: "wood" },
+          { id: "pivot", ellipse: [50, 0, 1.2], material: "dark" },
+          { id: "rod", link: ["pivot", "bob"], width: 0.6, material: "dark" },
+          { id: "bob", ellipse: [50, 100, 3], material: "steel", label: "Bob" },
+        ],
+        motion: { period, loop: true, parts: { bob: { mass: 1, velocity: [12, 0] } } },
+      });
+    for (const period of [5, 5.6]) {
+      const result = pendulum(period);
+      expect(result.notes.join("\n")).not.toMatch(/leaves the picture/);
+      expect(result.timeline!.loop!.a.some((action) => action[0] === 6)).toBe(false);
+    }
   });
 
   it("says when a body starts inside a fixed part, and when a spring is stiffer than a step can follow", () => {

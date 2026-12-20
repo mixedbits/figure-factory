@@ -552,15 +552,16 @@ export function planPhysics(drive, scene, lookup, frames, poses, joints, carry, 
         out.note("motion.parts", "a body moves too fast for its size, or for the thinnest part it may hit, to be followed every step: it may pass through; make the thin parts thicker, the speeds lower or the scale smaller");
     const reach = LIMITS.coordMax - LIMITS.coordMin;
     const picture = pictureOf(scene);
-    const held = (value) => Math.max(-reach, Math.min(reach, value));
+    const held = heldOf(bodies, ties);
+    const within = (value) => Math.max(-reach, Math.min(reach, value));
     bodies.forEach((body, index) => {
         if (body.w === 0)
             return;
         const path = track[index];
         const start = path[0];
-        const list = path.map((at) => ({ dx: held((at.x - start.x) * scale), dy: held((at.y - start.y) * scale), rot: 0, scale: 1 }));
+        const list = path.map((at) => ({ dx: within((at.x - start.x) * scale), dy: within((at.y - start.y) * scale), rot: 0, scale: 1 }));
         let last = list.length - 1;
-        while (last > 0 && !inside(picture, { x: middles[index].x + list[last].dx, y: middles[index].y + list[last].dy }))
+        while (last > 0 && !held[index] && !inside(picture, { x: middles[index].x + list[last].dx, y: middles[index].y + list[last].dy }))
             last--;
         if (last < list.length - 1) {
             left.set(keys[index], last + 1);
@@ -580,6 +581,26 @@ function pictureOf(scene) {
         if (part.filled.length > 0)
             box = unionBox(box, part.box);
     return { x: box.x - ROOM, y: box.y - ROOM, w: box.w + 2 * ROOM, h: box.h + 2 * ROOM };
+}
+/** By body: whether rods and springs tie it, through other bodies or not, to something fixed: it never falls away. */
+function heldOf(bodies, ties) {
+    const held = bodies.map((body) => body.w === 0);
+    for (const tie of ties) {
+        for (const [one, other] of [[tie.a, tie.b], [tie.b, tie.a]])
+            if ("body" in one && !("body" in other))
+                held[one.body] = true;
+    }
+    let grew = true;
+    while (grew) {
+        grew = false;
+        for (const tie of ties) {
+            if (!("body" in tie.a) || !("body" in tie.b) || held[tie.a.body] === held[tie.b.body])
+                continue;
+            held[tie.a.body] = held[tie.b.body] = true;
+            grew = true;
+        }
+    }
+    return held;
 }
 function inside(box, at) {
     return at.x >= box.x && at.x <= box.x + box.w && at.y >= box.y && at.y <= box.y + box.h;

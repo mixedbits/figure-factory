@@ -221,12 +221,16 @@ export function planCycle(figure, out) {
     }
     planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, cycle.left, out);
     solveLinkages(joints, scene, middles, cycle.poses, frames, out);
-    // A part's copies in other materials are wherever it is.
+    // A part's copies in other materials are wherever it is, and leave the picture when it does.
     for (const [key, poses] of [...cycle.poses]) {
         const part = scene.parts[Number(key.slice(1))];
+        const left = cycle.left.get(key);
         scene.parts.forEach((entry, index) => {
-            if (part !== undefined && entry.variantOf === part)
-                cycle.poses.set(`p${index}`, poses);
+            if (part === undefined || entry.variantOf !== part)
+                return;
+            cycle.poses.set(`p${index}`, poses);
+            if (left !== undefined)
+                cycle.left.set(`p${index}`, left);
         });
     }
     scene.parts.forEach((part, index) => {
