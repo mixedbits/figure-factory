@@ -53,6 +53,8 @@ const PICTURES = [
   ["loops/1-pendulum", "dark"],
   ["loops/3-four-stroke-cycle", "light"],
   ["loops/5-four-bar-linkage", "dark"],
+  ["loops/6-bouncing-ball", "light"],
+  ["loops/8-damped-spring", "dark"],
 ] as const;
 
 function example(name: string): string {

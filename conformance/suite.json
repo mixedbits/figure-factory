@@ -3096,6 +3096,55 @@
    }
   },
   {
+   "id": "loops/10-projectile-with-drag",
+   "file": "examples/loops/10-projectile-with-drag.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 2,
+       "parts.ellipse": 2
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Without air": [
+        0.15,
+        0.39
+       ],
+       "With air": [
+        0.85,
+        0.79
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      466
+     ],
+     "texts": 6,
+     "elements": 62,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
    "id": "loops/2-transverse-wave",
    "file": "examples/loops/2-transverse-wave.json",
    "expect": {
@@ -3330,6 +3379,223 @@
      ],
      "texts": 7,
      "elements": 169,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/6-bouncing-ball",
+   "file": "examples/loops/6-bouncing-ball.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 2,
+       "parts.ellipse": 1
+      },
+      "labels": [
+       3,
+       3
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Floor": [
+        0.09,
+        0.84
+       ],
+       "Wall": [
+        0.91,
+        0.33
+       ],
+       "Ball": [
+        0.09,
+        0.16
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      563
+     ],
+     "texts": 6,
+     "elements": 73,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/7-colliding-blocks",
+   "file": "examples/loops/7-colliding-blocks.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 3
+      },
+      "labels": [
+       3,
+       3
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Smooth track": [
+        0.83,
+        0.6
+       ],
+       "1 kg": [
+        0.17,
+        0.46
+       ],
+       "3 kg": [
+        0.17,
+        0.35
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      253
+     ],
+     "texts": 7,
+     "elements": 64,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/8-damped-spring",
+   "file": "examples/loops/8-damped-spring.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 2,
+       "parts.link": 1,
+       "parts.capsule": 1
+      },
+      "labels": [
+       4,
+       4
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Support": [
+        0.19,
+        0.13
+       ],
+       "Spring": [
+        0.81,
+        0.21
+       ],
+       "0.5 kg": [
+        0.19,
+        0.48
+       ],
+       "Where it settles": [
+        0.81,
+        0.7
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      686
+     ],
+     "texts": 7,
+     "elements": 89,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/9-wide-pendulum",
+   "file": "examples/loops/9-wide-pendulum.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 2,
+       "parts.ellipse": 4,
+       "parts.link": 2
+      },
+      "labels": [
+       3,
+       3
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Mounts": [
+        0.16,
+        0.36
+       ],
+       "Swung 15°": [
+        0.16,
+        0.74
+       ],
+       "Swung 120°": [
+        0.84,
+        0.24
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      364
+     ],
+     "texts": 6,
+     "elements": 105,
      "normalise": "unchanged"
     }
    }
@@ -11301,6 +11567,263 @@
      ],
      "texts": 0,
      "elements": 62,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/physics-bounce",
+   "about": "A part with a \"mass\" moves under forces: a ball falls under gravity onto a part that is \"fixed\" and bounces lower each time; a figure moved by physics plays once.",
+   "case": "physics-bounce",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 1,
+       "parts.ellipse": 1
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Floor": [
+        0.91,
+        0.91
+       ],
+       "Ball": [
+        0.09,
+        0.12
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "rect": [
+         0,
+         88,
+         100,
+         6
+        ],
+        "material": "wood",
+        "label": "Floor",
+        "id": "floor"
+       },
+       {
+        "ellipse": [
+         30,
+         20,
+         4
+        ],
+        "material": "red",
+        "label": "Ball",
+        "id": "ball"
+       }
+      ],
+      "motion": {
+       "period": 4,
+       "parts": {
+        "floor": {
+         "fixed": true
+        },
+        "ball": {
+         "mass": 0.5,
+         "bounce": 0.75,
+         "velocity": [
+          1,
+          0
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      443
+     ],
+     "texts": 2,
+     "elements": 47,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/physics-no-mass",
+   "about": "Physics on a part that has neither a \"mass\" nor \"fixed\": nothing moves it, which has to be fixed.",
+   "case": "physics-no-mass",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "figure",
+      "motion.parts.ball"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ball": [
+        0.48,
+        0.8
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         30,
+         20,
+         4
+        ],
+        "material": "red",
+        "label": "Ball",
+        "id": "ball"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "ball": {
+         "bounce": 0.5,
+         "velocity": [
+          1,
+          0
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.parts.ball"
+     ],
+     "advice": [
+      "labels"
+     ],
+     "size": [
+      680,
+      161
+     ],
+     "texts": 3,
+     "elements": 21,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/physics-spring-alone",
+   "about": "A spring (a link with a \"stiffness\") that joins no body with a mass moves nothing, which has to be fixed.",
+   "case": "physics-spring-alone",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 1,
+       "parts.link": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Spring": [
+        0.17,
+        0.54
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         20,
+         20,
+         3
+        ],
+        "material": "steel",
+        "id": "a"
+       },
+       {
+        "width": 3,
+        "coils": 8,
+        "material": "steel",
+        "label": "Spring",
+        "id": "spring",
+        "link": [
+         "a",
+         [
+          60,
+          20
+         ]
+        ]
+       }
+      ],
+      "motion": {
+       "parts": {
+        "spring": {
+         "stiffness": 40,
+         "damping": 1
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "motion.parts"
+     ],
+     "size": [
+      680,
+      110
+     ],
+     "texts": 1,
+     "elements": 33,
      "normalise": "unchanged"
     }
    }
