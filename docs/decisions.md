@@ -3,6 +3,21 @@
 Choices that shape the repository, with the reasons and what was weighed against them. The roadmap is in
 [`PLAN.md`](../PLAN.md).
 
+## The MCP server's library (2026-12-19)
+
+**Decision.** The MCP server (`packages/mcp`) uses the official MCP TypeScript SDK's v1 package,
+`@modelcontextprotocol/sdk` 1.32.3 (**MIT**), pinned exactly, with `zod` 4.6.7 (MIT), which it needs beside it. Its
+low-level `Server` is used with the tools' JSON Schemas written by hand, so every argument reaches the server's own
+checks as it was sent.
+
+**Weighed.** The SDK's v2 (`@modelcontextprotocol/server` 2.6.0, Apache-2.0) is the current line and has fewer
+dependencies (zod, `@opentelemetry/api` and its own core, against v1's express, hono, cors and some 90 small
+packages, all MIT, ISC or BSD, none of them run by a stdio server). But v2's published files have other libraries
+compiled into them (ajv, ajv-formats, fast-uri, `@cfworker/json-schema` and a few more) without their licence
+texts, which a bundle would redistribute; v1 installs each as a package with its own licence, which the notices
+check reads. v1 is maintained with fixes until at least 2027-01-27; moving to v2 is a change to `server.ts` and
+`main.ts` only, once its notices can be shipped whole.
+
 ## PNG output: the rasteriser, the font and the package (2026-12-19)
 
 **Decision.** PNG output is a package of its own, `figurefactory-png` in `packages/png` (a pnpm workspace in this

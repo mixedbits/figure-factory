@@ -127,6 +127,16 @@ core first: the PNG package needs the core beside it and does not fetch it.
 `pnpm add "github:mixedbits/figurefactory#<tag>"`, then
 `pnpm add "github:mixedbits/figurefactory#<tag>&path:/packages/png"`.
 
+## MCP server
+
+For a model in a harness that speaks MCP, `figurefactory-mcp` (in [`packages/mcp`](packages/mcp)) is a local
+server over stdio with two tools: `draw` takes a spec and gives back the picture as a PNG, the engine's notes and the
+paths of the saved SVG and PNG; `figure_help` gives one kind's instructions. It listens on nothing, makes no network
+request and writes only into the directory it is given. Setup for each harness is in its
+[README](packages/mcp/README.md).
+
+`helpFor(kind)` in the core gives the same one-kind instructions (`HELP_KINDS` lists the kinds), for any host.
+
 ## The format, and what may change
 
 The format is **version 1** and is fixed: [`SPEC.md`](SPEC.md) lists every key and every name, and

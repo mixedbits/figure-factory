@@ -21,6 +21,7 @@ import { READABLE, SPACE, themeOf, TYPE } from "./theme.js";
  * text as a string for a prompt.
  */
 export { FIGURES_BRIEF, FIGURES_HELP } from "./help.js";
+export { HELP_KINDS, helpFor } from "./help-for.js";
 export { FORMAT_VERSION, VERSIONS_READ } from "./format.js";
 export { LIMITS } from "./limits.js";
 export { checkSpec, normalise } from "./normalise.js";

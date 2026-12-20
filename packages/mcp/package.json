@@ -1,0 +1,31 @@
+{
+  "name": "figurefactory-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FigureFactory's MCP server: lets any model that speaks MCP draw diagrams, charts, illustrations and 3D figures, locally, over stdio.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mixedbits/figurefactory.git",
+    "directory": "packages/mcp"
+  },
+  "type": "module",
+  "bin": {
+    "figurefactory-mcp": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=24.11"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "figurefactory": "workspace:*",
+    "figurefactory-png": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

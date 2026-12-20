@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { check, writeNotices } from "./notices.ts";
+import { check, registryPublished, workspacePackageNames, writeNotices } from "./notices.ts";
 
 interface Platform {
   os: string;
@@ -119,7 +119,8 @@ export function bundle(packageDir: string, platformName: string, outDir: string)
   pinLocalDependencies(out);
   keepOneBinary(out, platform);
   writeNotices(out);
-  return check(out, "bundle").problems;
+  const root = workspaceRoot(source);
+  return check(out, "bundle", undefined, { own: workspacePackageNames(root), published: registryPublished(join(root, "pnpm-lock.yaml")) }).problems;
 }
 
 function main(): void {
