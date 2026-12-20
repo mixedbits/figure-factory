@@ -89,6 +89,35 @@ limits allow.
 **Messages are text.** Errors, warnings and notes quote the spec (a key, an id, a label, cut to 40 characters).
 Show them as text, never as HTML, and do not hand them to anything that interprets them.
 
+## PNG
+
+For a host that can only show a picture, the optional package `figurefactory-png` (in
+[`packages/png`](packages/png)) makes a figure a PNG, locally and offline. The core does not need it and does not
+import it.
+
+```ts
+import { renderPng } from "figurefactory-png";
+
+const result = renderPng(spec, { theme: "dark", scale: 2 });
+if (result.ok) {
+  result.png; // the bytes of a PNG file, `scale` times the figure's size
+  result.notes; // the same notes as renderFigure gives, and result.svg the SVG it was made from
+} else {
+  result.errors;
+}
+```
+
+- `renderPng(spec, options)` takes the options of `renderFigure` (`theme`, `maxWidth`, `step`, `stepsAsPanels`,
+  `print`) and `scale`, image pixels per CSS pixel: 2 by default, from 0.25 to 4. It never throws.
+- `toPng(result, { scale })` makes a PNG of a result `renderFigure` already gave. It takes only what the engine drew.
+- An image has 8 million pixels at most: a figure that would be larger is made at a lower scale, and the notes say so.
+- It draws with [resvg](https://github.com/yisibl/resvg-js) and sets text in Liberation Sans, which it brings, so a
+  PNG looks the same on every machine and no label is wider than the engine measured it. Why these, and their
+  licences: [`docs/decisions.md`](docs/decisions.md).
+
+Until the first release, install it from GitHub beside the core, with pnpm:
+`pnpm add "github:mixedbits/figurefactory#<tag>&path:/packages/png"`.
+
 ## The format, and what may change
 
 The format is **version 1** and is fixed: [`SPEC.md`](SPEC.md) lists every key and every name, and
@@ -133,6 +162,7 @@ pnpm run help      writes src/help.ts from HELP.md (plain `pnpm help` is pnpm's 
 pnpm run schema    writes schema/figure.v1.schema.json from the format's tables
 pnpm run spec      writes the tables of SPEC.md
 pnpm conformance   runs the suite; `-- --write` records a change that is meant
+pnpm png-check     PNG output against Chromium's pictures, its times, and the worst cases' time and memory
 ```
 
 Pictures the scripts write (`scripts/shots.ts`, `scripts/motion.ts`) go to `out/`, which is not committed. How to

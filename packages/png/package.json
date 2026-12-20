@@ -1,0 +1,41 @@
+{
+  "name": "figurefactory-png",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FigureFactory's figures as PNG images, for hosts that can only show a picture. Optional: the engine itself has no dependencies.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mixedbits/figurefactory.git",
+    "directory": "packages/png"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "fonts",
+    "LICENSE",
+    "NOTICE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=24.11"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  },
+  "peerDependencies": {
+    "figurefactory": "0.1.0"
+  },
+  "devDependencies": {
+    "figurefactory": "workspace:*"
+  }
+}

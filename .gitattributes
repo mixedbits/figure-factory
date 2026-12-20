@@ -4,3 +4,6 @@
 dist/** linguist-generated=true
 schema/figure.v1.schema.json linguist-generated=true
 src/help.ts linguist-generated=true
+
+# Fonts bundled with the PNG package
+*.ttf binary

@@ -1,0 +1,58 @@
+# Decisions
+
+Choices that shape the repository, with the reasons and what was weighed against them. The roadmap is in
+[`PLAN.md`](../PLAN.md).
+
+## PNG output: the rasteriser, the font and the package (2026-12-19)
+
+**Decision.** PNG output is a package of its own, `figurefactory-png` in `packages/png` (a pnpm workspace in this
+repository). It turns the engine's SVG into a PNG with **resvg-js** (`@resvg/resvg-js` 2.6.2, native, **MPL-2.0**)
+and sets every text in **Liberation Sans** (2.1.5, **SIL OFL 1.1**), which it bundles. The core keeps no runtime
+dependencies.
+
+**For the owner to confirm: the rasteriser is MPL-2.0.** It is a weak, file-level copyleft. As it is used here
+(a dependency installed from the registry, unmodified, called through its published interface) it asks nothing of
+this repository's code, which stays Apache-2.0: MPL-2.0 §3.3 allows a larger work under other terms, and MPL-2.0
+and Apache-2.0 are compatible. What it does ask, only if someone distributes resvg-js's own files (for example a
+bundled single-file build of the MCP server): keep its licence notice and say where its source is. A modified
+resvg-js would have to be published under MPL-2.0. No LGPL or GPL code is used.
+
+### The rasteriser
+
+| Candidate | Licence | Kind | Install | SVG the engine writes | Speed | Verdict |
+|---|---|---|---|---|---|---|
+| **@resvg/resvg-js** | MPL-2.0 | native (Rust, prebuilt) | about 4 MB: one binary for the platform | everything: gradients, masks, clip paths, patterns, `use`, `feDropShadow`, `feGaussianBlur`, `paint-order` | an example in 15–90 ms at scale 2 (diagrams more, below) | **chosen** |
+| @resvg/resvg-wasm | MPL-2.0 | WebAssembly | 2.4 MB | the same engine, byte-identical PNGs | 3–5 times slower, measured (a flowchart 870 ms against 175 ms) | the fallback if a platform has no binary |
+| sharp (librsvg) | Apache-2.0, but its prebuilt libvips and librsvg are LGPL-3.0 | native | about 20 MB | good | fast | rejected for the LGPL |
+| @napi-rs/canvas, skia-canvas | MIT | native (Skia) | about 30 MB | Skia's SVG module; not measured | – | larger, and its SVG support is narrower than resvg's |
+| canvg with node-canvas | MIT, Cairo LGPL | native build | large | filters partly | – | rejected |
+| a headless browser | various | a browser | over 100 MB, seconds to start | exact | slow to start | only for the tests that compare against one |
+
+resvg-js publishes prebuilt binaries for macOS (x64, arm64), Linux (x64 and arm64, glibc and musl; armv7), Windows
+(x64, ia32, arm64) and Android, so nothing is compiled on install and no browser is needed. It works offline; it
+reads only the font files it is given.
+
+### The font
+
+The engine measures text with a table of advance widths: for each character, the widest of the fonts its stack may
+resolve to (`src/widths.ts`). Whatever sets the text must be no wider, or labels run out of their boxes. Measured in
+Chromium the same way the table was made:
+
+| Font | Licence | Against the table |
+|---|---|---|
+| **Liberation Sans** (regular, bold) | OFL 1.1 | no character wider; a sample sentence 2.6% narrower |
+| Inter (regular, medium, semibold) | OFL 1.1 | 49–75 of the 95 ASCII characters wider; up to 4.6% wider over a sentence |
+
+Liberation Sans has Arial's widths by design, and Arial is in the engine's stack, so it is never wider. Its look is
+close to the browser's on Windows and Linux; on a Mac the browser shows SF Pro, which differs in the shapes of the
+letters, not in where the text goes. The fonts are bundled unmodified (an OFL font that is changed, a subset
+included, must drop its reserved name), so the PNG is the same on every machine. 1.2 MB for three faces: regular,
+bold and italic; the engine's weight 500 is set in the regular face and 600 in the bold. When a text has a character
+Liberation Sans lacks (CJK, for one), the system's fonts are looked through as well, which takes 0.25–1.2 s more.
+
+### The package
+
+A second package rather than an optional peer dependency of the core behind `figurefactory/png`: the core's
+manifest stays free of any dependency, even an optional one, and the plan already makes the rasteriser and the MCP
+server packages of their own (FE11). `figurefactory-png` has the core as a peer dependency, so a host has one copy
+of the engine.
