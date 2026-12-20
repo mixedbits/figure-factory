@@ -1,5 +1,13 @@
 # Changelog
 
+## figurefactory 0.1.6 (2026-12-20)
+
+- Physics: a body that falls away with nothing to stop it no longer grows the layout. One that ends the period more
+  than 30 units outside the drawing, and that no rod or spring ties to something fixed, is framed only up to the
+  moment it goes: it falls out of view and its label fades out. The note says it leaves and doesn't come back.
+- Physics: a figure with a body moved by physics is framed no narrower than it is tall, so a lone falling ball is no
+  longer drawn in a narrow strip. The damped spring example is framed wider.
+
 ## figurefactory 0.1.5 (2026-12-20)
 
 - Physics: a part given a `mass` moves under forces from where it is drawn, starting at its `velocity` (m/s): it
