@@ -247,7 +247,7 @@ one into anything that interprets it.
 | A series (`series[]`) | `label`, `values`, `points`, `color` | `colour` → `color`; another form under `data` | `name` → `label` |
 | A slice (`slices[]`) | `label`, `value` | `name` → `label` |  |
 | A function (`functions[]`) | `label`, `expr` | `name` → `label` |  |
-| An illustration (`figure`) | `version`, `type`, `title`, `subtitle`, `caption`, `labels`, `columns`, `parts`, `flows`, `panels`, `steps`, `animate` |  |  |
+| An illustration (`figure`) | `version`, `type`, `title`, `subtitle`, `caption`, `labels`, `columns`, `parts`, `flows`, `panels`, `steps`, `animate`, `motion` |  |  |
 | A panel (`panels[]`) | `title`, `note`, `parts`, `flows` |  |  |
 | A part (`parts[]`), besides its one shape and the keys that go with it | `id`, `material`, `label`, `note`, `in`, `fuse`, `cut`, `repeat`, `anchor` | style, not part of the format: `shade`, `texture` |  |
 | A flow (`flows[]`) | `id`, `path`, `color`, `label`, `note` | `colour` → `color`, `points` → `path`; style, not part of the format: `width` |  |
@@ -265,6 +265,9 @@ one into anything that interprets it.
 | A marked atom (`atoms[]`), by its number in the SMILES | `at`, `label`, `color` | `colour` → `color` |  |
 | An interaction (`interactions[]`) between two atoms, by their numbers | `from`, `to`, `label` |  |  |
 | A step (`steps[]`) | `caption`, `show`, `hide`, `focus`, `run`, `move`, `turn`, `grow`, `set`, `view` | `text` → `caption`, `title` → `caption`, `highlight` → `focus` |  |
+| Motion over time of an illustration (`motion`) | `period`, `loop`, `still`, `parts`, `phases` | `duration` → `period`, `repeat` → `loop`, `stages` → `phases` |  |
+| A part that moves over time (`motion.parts.<id>`): each value a number or a formula of `t` | `move`, `turn`, `grow`, `about`, `show`, `set` | `rotate` → `turn`, `scale` → `grow`, `pivot` → `about`, `visible` → `show` |  |
+| A phase of the cycle (`motion.phases[]`) | `from`, `to`, `caption` | `start` → `from`, `end` → `to`, `text` → `caption`, `title` → `caption`, `label` → `caption` |  |
 
 ### Shapes
 
@@ -363,6 +366,9 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `steps` | 20 |
 | `stepRefs` | 40 |
 | `movePoints` | 8 |
+| `driven` | 24 |
+| `phases` | 8 |
+| `cycleEntries` | 8 |
 | `solids` | 40 |
 | `shells` | 8 |
 | `marks` | 24 |
@@ -400,5 +406,9 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `stepGrow` | 0.05 | 8 |
 | `viewRound` | -3600 | 3600 |
 | `viewUp` | -90 | 90 |
+| `period` | 0.5 | 60 |
+| `cycleTime` | 0 | 1 |
+| `driveTurn` | -36000 | 36000 |
+| `driveGrow` | 0.05 | 8 |
 
 <!-- end of tables -->

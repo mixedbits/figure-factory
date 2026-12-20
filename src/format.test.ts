@@ -40,7 +40,7 @@ function folder(path: string): Entry[] {
     .map((name) => ({ name: path + name, text: readFileSync(new URL(path + name, PACKAGE), "utf8") }));
 }
 
-const EXAMPLES = [...folder("examples/"), ...folder("examples/motion/")];
+const EXAMPLES = [...folder("examples/"), ...folder("examples/motion/"), ...folder("examples/loops/")];
 const LIVE = [...folder("examples/live/"), ...folder("examples/live3d/")];
 const WRITTEN = JSON.parse(readFileSync(new URL("conformance/cases.json", PACKAGE), "utf8")) as { id: string; spec?: unknown; text?: string }[];
 
@@ -422,9 +422,10 @@ function leaves(wanted: (schema: Schema, value: unknown) => boolean, each = 2): 
 
 /**
  * Places where the reader holds a number tighter than a schema can say, because the limit hangs on another value
- * of the same shape: a sector's hole on its radius, a rectangle's corners on its sides, an ellipse's axes.
+ * of the same shape: a sector's hole on its radius, a rectangle's corners on its sides, an ellipse's axes, a
+ * phase or a range of a cycle that ends after it begins.
  */
-const TIGHTER_THAN_THE_SCHEMA = ["atom.at", "interaction.from", "interaction.to", "sectorPart.inner", "rectPart.r", "ringPart.ring[2]", "ringPart.ring[3]", "sectorPart.sector[3]", "sectorPart.sector[4]", "layer.r", "step.move.*[]", "step.move.*[][]"];
+const TIGHTER_THAN_THE_SCHEMA = ["atom.at", "interaction.from", "interaction.to", "sectorPart.inner", "rectPart.r", "ringPart.ring[2]", "ringPart.ring[3]", "sectorPart.sector[3]", "sectorPart.sector[4]", "layer.r", "step.move.*[]", "step.move.*[][]", "phase.from", "phase.to", "driven.show[][0]", "driven.show[][1]"];
 
 describe("the schema and the reader", () => {
   it("are tried on specs that are valid as written, and that hold an object of every definition", () => {

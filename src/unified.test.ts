@@ -160,7 +160,7 @@ describe("lenient reading, the same for every kind", () => {
       [{ ...ONE_OF_EACH.sequence, lifelines: true }, 'spec: unknown key "lifelines" ignored (known: version, type, title, subtitle, caption, participants, messages, steps, animate)'],
       [{ ...ONE_OF_EACH.chart, colors: ["red"] }, 'spec: unknown key "colors" ignored'],
       [{ type: "bar", x: ["p"], series: [{ label: "s", values: [1], fill: "red" }] }, 'series[0]: unknown key "fill" ignored (known: label, values, points, color)'],
-      [{ ...ONE_OF_EACH.figure, background: "black" }, 'spec: unknown key "background" ignored (known: version, type, title, subtitle, caption, labels, columns, parts, flows, panels, steps, animate)'],
+      [{ ...ONE_OF_EACH.figure, background: "black" }, 'spec: unknown key "background" ignored (known: version, type, title, subtitle, caption, labels, columns, parts, flows, panels, steps, animate, motion)'],
       [{ type: "figure", parts: [disc({ fill: "red" })] }, 'parts[0]: unknown key "fill" ignored (known: id, material'],
       [{ type: "figure", parts: [disc()], flows: [{ path: [[0, 0], [30, 30]], dashed: true }] }, 'flows[0]: unknown key "dashed" ignored (known: id, path, color, label, note)'],
     ];

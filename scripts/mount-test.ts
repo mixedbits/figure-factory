@@ -323,7 +323,7 @@ const TESTS: Test[] = [
     run: async (browser, scripts) => {
       const page = await open(browser, scripts.player);
       let mounted = 0;
-      for (const folder of ["", "motion/", "live/", "live3d/"]) {
+      for (const folder of ["", "motion/", "loops/", "live/", "live3d/"]) {
         for (const name of readdirSync(EXAMPLES + folder).sort()) {
           if (!name.endsWith(".json") && !name.endsWith(".txt")) continue;
           for (const options of [{}, { theme: "dark" as const, maxWidth: 380 }, { stepsAsPanels: true }, { step: 1 }]) {

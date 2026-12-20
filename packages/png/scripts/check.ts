@@ -219,7 +219,7 @@ function shape(): void {
   const least: Record<string, number> = {};
   let drawnFigures = 0;
   const all: [string, unknown, RenderOptions][] = [...cases];
-  for (const directory of ["examples", "examples/motion", "examples/live", "examples/live3d"]) {
+  for (const directory of ["examples", "examples/motion", "examples/loops", "examples/live", "examples/live3d"]) {
     for (const name of readdirSync(`${ROOT}${directory}`).filter((file) => /\.(json|txt)$/.test(file))) {
       const text = readFileSync(`${ROOT}${directory}/${name}`, "utf8");
       for (const options of [{}, { theme: "dark" }, { print: true }, { stepsAsPanels: true }, { step: 1 }, { maxWidth: 400 }, { maxWidth: 4000 }] as RenderOptions[]) all.push([`${directory}/${name}`, text, options]);

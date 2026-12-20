@@ -111,7 +111,7 @@ function readAbout(entry: Entry, out: Report): AboutDraft | undefined {
   return { at: { x, y } };
 }
 
-/** The ranges a thing is seen in, in order, each from one time to a later one. */
+/** The ranges a thing is seen in, in order, each from one time to a later one; one out of order is ignored. */
 function readShow(entry: Entry, out: Report): [number, number][] | undefined {
   const value = entry.raw("show");
   if (value === undefined) return undefined;
@@ -122,20 +122,20 @@ function readShow(entry: Entry, out: Report): [number, number][] | undefined {
   for (const pair of raw.slice(0, LIMITS.cycleEntries)) {
     const from = Array.isArray(pair) ? timeOf(pair[0]) : undefined;
     const to = Array.isArray(pair) ? timeOf(pair[1]) : undefined;
-    if (from === undefined || to === undefined || to <= from) {
-      out.warn(where, "must be ranges of t, [[from, to], …], each within 0 to 1 and from before to; one is ignored");
+    const before = ranges[ranges.length - 1];
+    if (from === undefined || to === undefined || to <= from || (before !== undefined && from < before[0])) {
+      out.warn(where, "must be ranges of t in order, [[from, to], …], each within 0 to 1 and from before to; one is ignored");
       continue;
     }
     ranges.push([from, to]);
   }
   if (raw.length > LIMITS.cycleEntries) out.warn(where, `has ${raw.length} ranges; only the first ${LIMITS.cycleEntries} are read`);
   if (ranges.length === 0) return undefined;
-  ranges.sort((a, b) => a[0] - b[0]);
   entry.put("show", ranges);
   return ranges;
 }
 
-/** The changes of material of one part, in order of time. */
+/** The changes of material of one part, in order of time; one out of order is ignored. */
 function readSet(entry: Entry, out: Report): DrivenDraft["set"] {
   const value = entry.raw("set");
   if (value === undefined) return undefined;
@@ -145,15 +145,15 @@ function readSet(entry: Entry, out: Report): DrivenDraft["set"] {
   for (const pair of raw.slice(0, LIMITS.cycleEntries)) {
     const t = Array.isArray(pair) ? timeOf(pair[0]) : undefined;
     const material = Array.isArray(pair) ? nameIn(pair[1], MATERIALS, MATERIAL_ALIASES) : undefined;
-    if (t === undefined || material === undefined) {
-      out.warn(where, 'must be [[t, "material"], …], each t within 0 to 1 and a material; one is ignored');
+    const before = set[set.length - 1];
+    if (t === undefined || material === undefined || (before !== undefined && t < before.t)) {
+      out.warn(where, 'must be [[t, "material"], …] in order, each t within 0 to 1 and a material; one is ignored');
       continue;
     }
     set.push({ t, material });
   }
   if (raw.length > LIMITS.cycleEntries) out.warn(where, `has ${raw.length} changes; only the first ${LIMITS.cycleEntries} are read`);
   if (set.length === 0) return undefined;
-  set.sort((a, b) => a.t - b.t);
   entry.put("set", set.map(({ t, material }) => [t, material]));
   return set;
 }
@@ -269,7 +269,7 @@ export function readDrive(bag: Bag, out: Report): Drive {
     // Written with `=`, this one name would not be a key at all.
     if (driven.written !== undefined && id !== "__proto__") written[id] = driven.written;
   }
-  if (entries.length > 0) motion.put("parts", written);
+  if (Object.keys(written).length > 0) motion.put("parts", written);
   const phases = readPhases(motion, out);
   draft.phases = phases.phases;
   if (phases.written.length > 0) motion.put("phases", phases.written);
