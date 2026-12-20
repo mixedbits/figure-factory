@@ -1,0 +1,9 @@
+node_modules/
+*.tsbuildinfo
+.DS_Store
+
+# Pictures, pages and films the scripts write (scripts/shots.ts, scripts/motion.ts)
+out/
+
+# Local secrets, never committed
+.env*.local

@@ -1,0 +1,40 @@
+{
+  "type": "architecture",
+  "title": "Checkout platform",
+  "subtitle": "Production topology, eu-west-1",
+  "nodes": [
+    { "id": "user", "label": "Shopper", "kind": "user" },
+    { "id": "cdn", "label": "CDN", "note": "static + edge cache", "kind": "cdn" },
+    { "id": "lb", "label": "Load balancer", "note": "TLS termination", "kind": "loadbalancer" },
+    { "id": "catalog", "label": "Catalog", "note": "3 pods", "kind": "service", "group": "services" },
+    { "id": "orders", "label": "Orders", "note": "5 pods", "kind": "service", "group": "services" },
+    { "id": "payments", "label": "Payments", "note": "2 pods", "kind": "service", "group": "services" },
+    { "id": "redis", "label": "Redis", "note": "sessions, carts", "kind": "cache", "group": "data" },
+    { "id": "pg", "label": "Postgres", "note": "primary", "kind": "database", "group": "data" },
+    { "id": "replica", "label": "Postgres", "note": "read replica", "kind": "database", "group": "data" },
+    { "id": "queue", "label": "Order events", "note": "queue", "kind": "queue", "group": "vpc" },
+    { "id": "worker", "label": "Fulfilment worker", "kind": "worker", "group": "vpc" },
+    { "id": "s3", "label": "Object storage", "note": "invoices", "kind": "storage" },
+    { "id": "stripe", "label": "Payment provider", "note": "external API", "kind": "external" }
+  ],
+  "groups": [
+    { "id": "vpc", "label": "VPC" },
+    { "id": "services", "label": "Services", "parent": "vpc" },
+    { "id": "data", "label": "Data", "parent": "vpc" }
+  ],
+  "edges": [
+    { "from": "user", "to": "cdn", "label": "HTTPS" },
+    { "from": "cdn", "to": "lb" },
+    { "from": "lb", "to": "catalog" },
+    { "from": "lb", "to": "orders" },
+    { "from": "lb", "to": "payments" },
+    { "from": "catalog", "to": "replica", "label": "read" },
+    { "from": "catalog", "to": "redis" },
+    { "from": "orders", "to": "pg", "label": "write" },
+    { "from": "pg", "to": "replica", "label": "replicate", "kind": "async" },
+    { "from": "orders", "to": "queue", "label": "publish", "kind": "async" },
+    { "from": "queue", "to": "worker", "kind": "async" },
+    { "from": "worker", "to": "s3", "label": "PDF" },
+    { "from": "payments", "to": "stripe", "label": "charge" }
+  ]
+}

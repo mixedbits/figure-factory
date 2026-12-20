@@ -1,0 +1,56 @@
+{
+  "name": "figurefactory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A drawing engine for models: a small JSON spec in, an SVG and notes out. Diagrams, charts, illustrations and 3D, in steps.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mixedbits/figurefactory.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./mount": {
+      "types": "./dist/runtime/mount.d.ts",
+      "default": "./dist/runtime/mount.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "HELP.md",
+    "SPEC.md",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=24.11"
+  },
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "typecheck": "tsc -p . && tsc -p tsconfig.node.json",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "bench": "node scripts/bench.ts",
+    "shots": "node scripts/shots.ts",
+    "png": "node scripts/png.ts",
+    "help": "node scripts/help.ts",
+    "mount-test": "node scripts/mount-test.ts",
+    "schema": "node scripts/schema.ts",
+    "spec": "node scripts/spec.ts",
+    "conformance": "node conformance/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "playwright-core": "1.65.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

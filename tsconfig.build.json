@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "types": [],
+    "rootDir": ".",
+    "outDir": "dist",
+    "declaration": true,
+    "newLine": "lf"
+  },
+  "include": [
+    "src",
+    "runtime"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ]
+}

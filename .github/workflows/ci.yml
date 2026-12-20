@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      # dist/ is committed so the package installs from a git tag without a build: it must be what the sources build.
+      - run: pnpm build
+      - run: git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
+      - run: pnpm test
+      - run: pnpm conformance
+      - run: pnpm exec playwright-core install --with-deps chromium
+      - run: pnpm mount-test

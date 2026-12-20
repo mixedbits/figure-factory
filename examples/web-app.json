@@ -1,0 +1,25 @@
+{
+  "type": "architecture",
+  "title": "Web app",
+  "direction": "right",
+  "subtitle": "A request from the learner to the data stores",
+  "nodes": [
+    { "id": "learner", "label": "Learner", "kind": "user" },
+    { "id": "browser", "label": "Browser", "kind": "client" },
+    { "id": "lb", "label": "Load balancer", "kind": "loadbalancer" },
+    { "id": "app1", "label": "App 1", "kind": "service" },
+    { "id": "app2", "label": "App 2", "kind": "service" },
+    { "id": "redis", "label": "Redis", "note": "sessions", "kind": "cache" },
+    { "id": "pg", "label": "Postgres", "note": "primary", "kind": "database" }
+  ],
+  "edges": [
+    { "from": "learner", "to": "browser" },
+    { "from": "browser", "to": "lb", "label": "HTTPS" },
+    { "from": "lb", "to": "app1" },
+    { "from": "lb", "to": "app2" },
+    { "from": "app1", "to": "redis" },
+    { "from": "app2", "to": "redis" },
+    { "from": "app1", "to": "pg" },
+    { "from": "app2", "to": "pg" }
+  ]
+}

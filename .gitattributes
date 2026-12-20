@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+# Written by `pnpm build`, `pnpm run schema` and `pnpm run help`: committed, not edited by hand.
+dist/** linguist-generated=true
+schema/figure.v1.schema.json linguist-generated=true
+src/help.ts linguist-generated=true
