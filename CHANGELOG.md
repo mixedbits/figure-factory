@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## figurefactory 0.1.4 (2026-12-20)
 
 - Motion over time: an illustration's `motion` moves its parts on their own, again and again or once, each `move`,
   `turn` and `grow` a number or a formula of `t` (0 to 1 over the `period`), with `show` and `set` for when a part is
@@ -9,7 +9,7 @@
   Stills: `still`, a phase's middle with `step`, phases as panels. Format v1 only gains keys.
 - Linkages: a part that `slide`s along a line or `swing`s about a point follows the `link` fastened to it, kept at
   its drawn length, solved by the engine each frame from the part that drives it: a piston after its crank, a
-  four-bar linkage. A rod that can't reach is a must-fix with the time.
+  four-bar linkage. A rod that can't reach is a must-fix with the time; a part with more than one rod says it follows one.
 - Help: a section for `motion`, with details given by `helpFor("motion")`; a section's text after `<!-- more -->`
   is given only by that kind's help. The physics recipe moves waves and machines with `motion`.
 
