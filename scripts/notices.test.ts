@@ -397,12 +397,76 @@ describe("a bundle, against evasions", () => {
     ]);
   });
 
+  /** A published package as a tarball, and a lockfile that records its integrity. */
+  function registry(index = "module.exports = 1;\n"): { work: string; lockfile: string; cache: string; tarball: (text: string) => Buffer; honest: Buffer } {
+    const work = mkdtempSync(join(tmpdir(), "notices-registry-"));
+    made.push(work);
+    const tarball = (text: string): Buffer => {
+      const dir = mkdtempSync(join(work, "pack-"));
+      put(join(dir, "package"), { "package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "MIT" }), "index.js": text });
+      execFileSync("tar", ["-czf", join(dir, "small.tgz"), "-C", dir, "package"]);
+      return readFileSync(join(dir, "small.tgz"));
+    };
+    const honest = tarball(index);
+    const integrity = `sha512-${createHash("sha512").update(honest).digest("base64")}`;
+    writeFileSync(join(work, "pnpm-lock.yaml"), `lockfileVersion: '9.0'\n\npackages:\n\n  small@1.0.0:\n    resolution: {integrity: ${integrity}}\n`);
+    return { work, lockfile: join(work, "pnpm-lock.yaml"), cache: join(work, "cache"), tarball, honest };
+  }
+
+  /** A fetch that gives `bytes` as the tarball, or fails when there are none. */
+  const serving = (bytes: Buffer | undefined) => (ids: string[], into: string) => {
+    if (bytes === undefined) throw new Error("offline");
+    writeFileSync(join(into, "small-1.0.0.tgz"), bytes);
+    return new Map(ids.map((id) => [id, "small-1.0.0.tgz"]));
+  };
+  const SMALL = [{ name: "small", version: "1.0.0", dir: "" }];
+
   it("takes from the registry only a package whose integrity the lockfile records", () => {
     const work = mkdtempSync(join(tmpdir(), "notices-lock-"));
     made.push(work);
     writeFileSync(join(work, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n\npackages:\n");
-    const found = registryPublished(join(work, "pnpm-lock.yaml"), join(work, "cache"))([{ name: "small", version: "1.0.0", dir: work }]);
-    expect(found.get("small@1.0.0")).toBe("not in the lockfile, so what was published cannot be checked");
+    const found = registryPublished(join(work, "pnpm-lock.yaml"), join(work, "cache"), serving(undefined))(SMALL);
+    expect(found.get("small@1.0.0")).toBe("not in the lockfile with a sha512 integrity, so what was published cannot be checked");
+  });
+
+  it("keeps a tarball by its integrity and reads it on every run; nothing else in the cache counts", () => {
+    const { lockfile, cache, tarball, honest } = registry();
+    const files = registryPublished(lockfile, cache, serving(honest))(SMALL).get("small@1.0.0");
+    expect(Object.keys(files as Record<string, string>).sort()).toEqual(["index.js", "package.json"]);
+    // Offline, the kept tarball serves.
+    expect(registryPublished(lockfile, cache, serving(undefined))(SMALL).get("small@1.0.0")).toEqual(files);
+    // A files map or anything else written into the cache is not read.
+    const [kept] = readdirSync(cache);
+    writeFileSync(join(cache, "small@1.0.0.json"), JSON.stringify({ integrity: "x", files: { "index.js": "0".repeat(64), ".npmrc": "0".repeat(64) } }));
+    writeFileSync(join(cache, "stray.tgz"), tarball("evil();\n"));
+    expect(registryPublished(lockfile, cache, serving(undefined))(SMALL).get("small@1.0.0")).toEqual(files);
+    // A kept tarball edited or swapped for another is not taken: fetched again, or refused offline.
+    for (const replaced of [Buffer.concat([readFileSync(join(cache, kept!)), Buffer.from([0])]), tarball("evil();\n")]) {
+      writeFileSync(join(cache, kept!), replaced);
+      expect(registryPublished(lockfile, cache, serving(undefined))(SMALL).get("small@1.0.0")).toBe("its tarball could not be fetched");
+      expect(registryPublished(lockfile, cache, serving(honest))(SMALL).get("small@1.0.0")).toEqual(files);
+      expect(readFileSync(join(cache, kept!)).equals(honest)).toBe(true);
+    }
+    // A fetched tarball that is not the one the lockfile records is refused.
+    rmSync(join(cache, kept!));
+    expect(registryPublished(lockfile, cache, serving(tarball("evil();\n")))(SMALL).get("small@1.0.0")).toMatch(/^its tarball's integrity is not the lockfile's/);
+  });
+
+  it("fails a bundle's changed third-party file whatever was written into the cache", () => {
+    const { lockfile, cache, honest } = registry("module.exports = 1;\n");
+    const root = bundle();
+    const path = manifest(root);
+    put(root, { "node_modules/small/index.js": "module.exports = 1;\n" });
+    writeNotices(root, path);
+    const published = registryPublished(lockfile, cache, serving(honest));
+    const before = check(root, "bundle", path, { published }).problems;
+    put(root, { "node_modules/small/index.js": "evil();\n", "node_modules/small/.npmrc": "x\n" });
+    writeFileSync(join(cache, "small@1.0.0.json"), JSON.stringify({ files: { "index.js": createHash("sha256").update("evil();\n").digest("hex") } }));
+    const after = check(root, "bundle", path, { published }).problems;
+    expect(after.filter((problem) => !before.includes(problem)).sort()).toEqual([
+      "node_modules/small/.npmrc is not in small@1.0.0 as published",
+      "node_modules/small/index.js differs from small@1.0.0 as published",
+    ]);
   });
 
   it("checks the bundle's own files for SPDX headers and GPL text", () => {

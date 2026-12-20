@@ -38,8 +38,9 @@ figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--
 - `--keep <n>` and `--max-mb <n>`: the most figures (200 by default) and megabytes (500 by default) kept in the
   directory; 0 is no limit. After each save, the server removes its own oldest figures past either limit: only
   regular files named as it names them, never anything else in the directory. It removes rather than refuses, so it
-  keeps drawing through a long session; every figure was already shown in the conversation. Give a directory of
-  its own if you want to keep every figure, and set both to 0.
+  keeps drawing through a long session; every figure was already shown in the conversation. A figure still being
+  saved is never removed. Two servers that share a directory count and remove each other's figures too: give each
+  its own `--out` if that matters, or a directory of its own and both limits 0 to keep every figure.
 - `--timeout <ms>`: how long a PNG may take, from 100 to 30,000; 10,000 by default. A tool's input cannot change it.
 - `--show-paths`: `draw` gives the saved files' full paths; by default only their names, so the model is not told
   where the directory is.

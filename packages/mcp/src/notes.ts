@@ -23,9 +23,16 @@ function names(quotation: string, text: string): boolean {
 
 /** Spec text as data: JSON-encoded, with every invisible or direction-changing character and « » escaped. */
 export function encoded(text: string): string {
-  const json = JSON.stringify(text).replace(/[\p{Cf}\p{Zl}\p{Zp}«»]/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  const json = JSON.stringify(text).replace(INVISIBLE, (char) => [...char.split("")].map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`).join(""));
   return `«${json}»`;
 }
+
+/**
+ * What is escaped in quoted text, whole code points at a time (an astral one as both its halves): format and tag
+ * characters, line and paragraph separators, the blank-looking fillers (Hangul U+115F, U+1160, U+3164, U+FFA0 and the
+ * braille blank U+2800), and « ».
+ */
+const INVISIBLE = /[\p{Cf}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800«»]/gu;
 
 type Places = (word: string, text: string) => string | undefined;
 

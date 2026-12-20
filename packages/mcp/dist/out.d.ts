@@ -16,8 +16,9 @@ export declare function defaultOutDir(): string;
 /**
  * Makes the directory if it is missing and returns it as checked. Refuses (throws, with a message for the person
  * starting the server) a directory that is a symbolic link itself, is not a directory, or, where the system has
- * owners, belongs to someone else or may be written by others; and one whose parent another user could change
- * (another's, or writable by others without the sticky bit), since whoever can rename the directory can swap it.
+ * owners, belongs to someone else or may be written by others; and one with an ancestor another user could change
+ * (another's but root's, or writable by others without the sticky bit), since whoever can rename a directory on the
+ * way can swap it.
  */
 export declare function prepareOutDir(given: string): OutDir;
 /** The files the server names: `figure-<UTC time>-<8 random hex digits>.svg` or `.png`. */
@@ -31,6 +32,7 @@ export declare const OWN_NAME: RegExp;
 export declare function saveFigure(out: OutDir, svg: string, png: Uint8Array | undefined): Promise<string[]>;
 /**
  * Keeps the output directory within `keep` figures and `maxBytes`, by removing the server's own oldest figures
- * (only regular files named as the server names them; never `except`). A limit of 0 is no limit.
+ * (only regular files named as the server names them; never `except`, nor a figure still being saved). A limit of 0
+ * is no limit. Each removal checks the directory first, as a save does.
  */
 export declare function prune(out: OutDir, keep: number, maxBytes: number, except: string): void;

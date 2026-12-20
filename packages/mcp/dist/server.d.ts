@@ -19,6 +19,8 @@ export interface FigureServerOptions {
     maxMb?: number;
     /** Whether `draw` gives the saved files' full paths, not only their names. */
     showPaths?: boolean;
+    /** Estimates a PNG's cost in ms (`pngCost` by default); a test may give one that misjudges. */
+    costOf?: (svg: string, width: number, height: number) => number;
     /** Loads the PNG package; a test may give one that fails, as when it is not installed. */
     loadPng?: () => Promise<{
         toPng: typeof toPng;
@@ -27,7 +29,9 @@ export interface FigureServerOptions {
 export declare const TOOLS: Tool[];
 /**
  * About how many milliseconds the PNG of a figure takes: its pixels times its elements, several times more where a
- * soft shadow (a filter) is drawn, which is what costs resvg most. Measured on the examples and the worst cases.
+ * soft shadow (a filter) is drawn, which is what costs resvg most; each `use` counted as the elements it draws again,
+ * each pattern fill and clip as more. Measured on the examples and the worst cases. Only an estimate: the cheap lane's
+ * time limit catches what it misjudges.
  */
 export declare function pngCost(svg: string, width: number, height: number): number;
 type Places = ReturnType<typeof placesOf>;

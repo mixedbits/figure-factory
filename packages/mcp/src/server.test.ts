@@ -8,6 +8,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it } from "vitest";
 import { FIGURES_BRIEF, HELP_KINDS, helpFor, LIMITS, renderFigure } from "figurefactory";
 import { defaultOutDir, type OutDir, prepareOutDir, prune, saveFigure } from "./out.ts";
+import { encoded } from "./notes.ts";
 import { createFigureServer, type FigureServerOptions, TOOLS } from "./server.ts";
 
 /**
@@ -161,6 +162,14 @@ describe("draw", () => {
     expect(text.split('solids[1].on: names no solid («"zz"»); ignored')).toHaveLength(2);
   });
 
+  it("escapes invisible characters whole, astral ones by both halves", () => {
+    for (const text of ["a\u{E0041}\u{E007F}b", "x\u3164y\u2800z\u115f\u1160\uffa0", "\u202e\u2066\u200b\ufeff", "«quote»", "\u{1D173}\u{1BCA0}"]) {
+      const shown = encoded(text);
+      expect(shown, text).toMatch(/^«"[\x20-\x7e]*"»$/);
+      expect(JSON.parse(shown.slice(1, -1))).toBe(text);
+    }
+  });
+
   it("names items by their place and gives quoted spec text only JSON-encoded in «…»", async () => {
     const { client } = await connect({ loadPng: () => Promise.reject(new Error("not needed here")) });
     const long = "W".repeat(300);
@@ -227,6 +236,23 @@ describe("draw", () => {
     expect(performance.now() - started).toBeLessThan(1000);
     expect(imagesOf(small)).toHaveLength(1);
     for (const result of await Promise.all(costly)) expect(imagesOf(result)).toHaveLength(1);
+  }, 180_000);
+
+  it("keeps answering a small figure within a second when slow figures are misjudged as cheap", async () => {
+    // Every figure is judged cheap; the slow ones only a little dearer than the small one.
+    const { client } = await connect({ costOf: (svg) => (svg.length < 5000 ? 1 : 200) });
+    const blob = (r: number) => R(64, (k) => [50 + r * Math.cos((k * 2 * Math.PI) / 64) * (1 + 0.3 * Math.sin(7 * k)), 50 + r * Math.sin((k * 2 * Math.PI) / 64)]);
+    const slow = (j: number) => ({ type: "illustration", title: `t${j}`, parts: [{ rect: [0, 0, 100, 100], material: "rock" }, ...R(5, (i) => ({ id: `p${i}`, blob: blob(45), material: "water", cut: true, repeat: { along: [[0, 0], [100, 100]], count: 60 } }))] });
+    await call(client, "draw", { spec: FLOW });
+    const misjudged = R(6, (j) => call(client, "draw", { spec: slow(j), width: 1600 }));
+    for (let round = 0; round < 3; round++) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const started = performance.now();
+      const small = await call(client, "draw", { spec: FLOW });
+      expect(performance.now() - started, `round ${round}`).toBeLessThan(1000);
+      expect(imagesOf(small)).toHaveLength(1);
+    }
+    for (const result of await Promise.all(misjudged)) expect(imagesOf(result)).toHaveLength(1);
   }, 180_000);
 
   it("keeps answering a small figure within a second while large ones are drawn", async () => {
@@ -380,6 +406,10 @@ describe("the output directory", () => {
     mkdirSync(join(base, "shared"));
     chmodSync(join(base, "shared"), 0o777);
     expect(() => prepareOutDir(join(base, "shared", "out"))).toThrow(/may be changed by others/);
+    mkdirSync(join(base, "open-above", "inner"), { recursive: true });
+    chmodSync(join(base, "open-above"), 0o777);
+    expect(() => prepareOutDir(join(base, "open-above", "inner", "out"))).toThrow(/open-above, a directory the output directory is in, may be changed by others/);
+    chmodSync(join(base, "open-above"), 0o700);
     mkdirSync(join(base, "sticky"));
     chmodSync(join(base, "sticky"), 0o1777);
     expect(prepareOutDir(join(base, "sticky", "out")).path).toBe(join(realpathSync(base), "sticky", "out"));
@@ -464,6 +494,26 @@ for(;;){try{fs.renameSync(out,real);fs.symlinkSync(evil,out);fs.unlinkSync(out);
     prune(dir, 0, 2100, saved[4]![0]!.slice(0, -4));
     expect(readdirSync(dir.path).filter((name) => NAME.test(name) && lstatSync(join(dir.path, name)).isFile())).toEqual(expect.arrayContaining(saved[4]!));
     expect(readdirSync(dir.path).filter((name) => NAME.test(name) && lstatSync(join(dir.path, name)).isFile())).toHaveLength(4);
+  });
+
+  it("is checked again before each removal, and never takes a figure still being saved", async () => {
+    const dir = prepareOutDir(join(freshDir(), "out"));
+    const old = await saveFigure(dir, "<svg/>", new Uint8Array(10));
+    const big = new Uint8Array(64 * 1024 * 1024);
+    const saving = saveFigure(dir, "<svg/>", big);
+    for (let waited = 0; readdirSync(dir.path).length < 3 && waited < 5000; waited += 1) await new Promise((resolve) => setTimeout(resolve, 1));
+    prune(dir, 0, 1, "none");
+    const saved = await saving;
+    expect(readdirSync(dir.path).sort()).toEqual([...saved].sort());
+    expect(lstatSync(join(dir.path, saved[1]!)).size).toBe(big.length);
+    expect(old.some((name) => readdirSync(dir.path).includes(name))).toBe(false);
+    // A directory replaced by another of the same name is not pruned.
+    const moved = `${dir.path}.moved`;
+    renameSync(dir.path, moved);
+    mkdirSync(dir.path, { mode: 0o700 });
+    for (const name of saved) writeFileSync(join(dir.path, name), "someone else's");
+    expect(() => prune(dir, 0, 1, "none")).toThrow(/changed while pruning/);
+    expect(readdirSync(dir.path).sort()).toEqual([...saved].sort());
   });
 
   it("draw keeps within --keep", async () => {

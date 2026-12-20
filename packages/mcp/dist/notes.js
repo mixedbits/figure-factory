@@ -20,9 +20,15 @@ function names(quotation, text) {
 }
 /** Spec text as data: JSON-encoded, with every invisible or direction-changing character and « » escaped. */
 export function encoded(text) {
-    const json = JSON.stringify(text).replace(/[\p{Cf}\p{Zl}\p{Zp}«»]/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    const json = JSON.stringify(text).replace(INVISIBLE, (char) => [...char.split("")].map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`).join(""));
     return `«${json}»`;
 }
+/**
+ * What is escaped in quoted text, whole code points at a time (an astral one as both its halves): format and tag
+ * characters, line and paragraph separators, the blank-looking fillers (Hangul U+115F, U+1160, U+3164, U+FFA0 and the
+ * braille blank U+2800), and « ».
+ */
+const INVISIBLE = /[\p{Cf}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800«»]/gu;
 /**
  * Where each item of the spec's top-level lists is, by the text the engine names it with: its id, its label, or
  * `from>to` for an edge.

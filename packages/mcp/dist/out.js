@@ -15,15 +15,20 @@ export function defaultOutDir() {
 /**
  * Makes the directory if it is missing and returns it as checked. Refuses (throws, with a message for the person
  * starting the server) a directory that is a symbolic link itself, is not a directory, or, where the system has
- * owners, belongs to someone else or may be written by others; and one whose parent another user could change
- * (another's, or writable by others without the sticky bit), since whoever can rename the directory can swap it.
+ * owners, belongs to someone else or may be written by others; and one with an ancestor another user could change
+ * (another's but root's, or writable by others without the sticky bit), since whoever can rename a directory on the
+ * way can swap it.
  */
 export function prepareOutDir(given) {
     const path = resolve(given);
     mkdirSync(path, { recursive: true, mode: 0o700 });
     refuseUnsafe(path, lstatSync(path));
     const real = realpathSync(path);
-    refuseUnsafeParent(dirname(real));
+    for (let dir = dirname(real);; dir = dirname(dir)) {
+        refuseUnsafeAncestor(dir);
+        if (dirname(dir) === dir)
+            break;
+    }
     const stats = statSync(real);
     return { path: real, dev: stats.dev, ino: stats.ino };
 }
@@ -40,18 +45,21 @@ function refuseUnsafe(path, stats) {
     if ((stats.mode & 0o022) !== 0)
         throw new Error(`${path} may be written by others; give a directory only you can write`);
 }
-function refuseUnsafeParent(parent) {
+/** An ancestor of the output directory: ours or root's, and not writable by others unless sticky. */
+function refuseUnsafeAncestor(parent) {
     if (typeof process.getuid !== "function")
         return;
     const stats = statSync(parent);
     const byRoot = stats.uid === 0;
     const sticky = (stats.mode & 0o1000) !== 0;
     if ((!owned(stats) && !byRoot) || ((stats.mode & 0o022) !== 0 && !sticky)) {
-        throw new Error(`${parent}, the directory around the output directory, may be changed by others; give a directory inside one of your own`);
+        throw new Error(`${parent}, a directory the output directory is in, may be changed by others; give a directory inside one of your own`);
     }
 }
 /** The files the server names: `figure-<UTC time>-<8 random hex digits>.svg` or `.png`. */
 export const OWN_NAME = /^figure-\d{8}-\d{6}-[0-9a-f]{8}\.(svg|png)$/;
+/** The figures whose files are being saved now, which pruning leaves alone. */
+const saving = new Set();
 function nameOf(now) {
     const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
     return `figure-${stamp}-${randomBytes(4).toString("hex")}`;
@@ -59,13 +67,20 @@ function nameOf(now) {
 function sameFile(a, b) {
     return a.dev === b.dev && a.ino === b.ino;
 }
+/** Whether the output directory is still the one checked at start, and `path` resolves inside it. */
+function dirInPlace(out, path) {
+    try {
+        const dir = lstatSync(out.path);
+        return !dir.isSymbolicLink() && sameFile(dir, out) && realpathSync(dirname(path)) === out.path;
+    }
+    catch {
+        return false;
+    }
+}
 /** Whether `path` is still the file the handle holds, in the directory as checked at start. */
 function inPlace(out, path, file) {
     try {
-        const dir = lstatSync(out.path);
-        if (dir.isSymbolicLink() || !sameFile(dir, out))
-            return false;
-        if (realpathSync(dirname(path)) !== out.path)
+        if (!dirInPlace(out, path))
             return false;
         const here = lstatSync(path);
         return here.isFile() && sameFile(here, file);
@@ -119,49 +134,64 @@ export async function saveFigure(out, svg, png) {
     const contents = png === undefined ? [svg] : [svg, png];
     for (let tries = 0; tries < 20; tries++) {
         const base = nameOf(new Date());
-        const names = png === undefined ? [`${base}.svg`] : [`${base}.svg`, `${base}.png`];
-        const handles = [];
-        let taken = false;
-        for (const name of names) {
-            const path = join(out.path, name);
-            try {
-                const handle = await open(path, "wx", 0o600);
-                handles.push({ handle, path, seen: [resolvedDir(path)] });
-            }
-            catch (error) {
-                if (error.code !== "EEXIST") {
-                    for (const each of handles)
-                        await discard(each.handle, each.path, each.seen);
-                    throw error;
-                }
-                taken = true;
-                break;
-            }
-        }
-        if (taken) {
-            for (const each of handles)
-                await discard(each.handle, each.path, each.seen);
+        if (saving.has(base))
             continue;
+        saving.add(base);
+        try {
+            const saved = await saveAs(out, base, png === undefined, contents);
+            if (saved !== undefined)
+                return saved;
         }
-        for (const each of handles) {
-            if (inPlace(out, each.path, await each.handle.stat()))
-                continue;
-            each.seen.push(resolvedDir(each.path));
-            for (const one of handles)
-                await discard(one.handle, one.path, one.seen);
-            throw new Error("the output directory changed while saving");
+        finally {
+            saving.delete(base);
         }
-        for (const [at, each] of handles.entries()) {
-            await each.handle.writeFile(contents[at]);
-            await each.handle.close();
-        }
-        return names;
     }
     throw new Error("no free name for the figure");
 }
+/** Saves the figure's files under `base`, or returns undefined when one of the names is taken. */
+async function saveAs(out, base, svgOnly, contents) {
+    const names = svgOnly ? [`${base}.svg`] : [`${base}.svg`, `${base}.png`];
+    const handles = [];
+    let taken = false;
+    for (const name of names) {
+        const path = join(out.path, name);
+        try {
+            const handle = await open(path, "wx", 0o600);
+            handles.push({ handle, path, seen: [resolvedDir(path)] });
+        }
+        catch (error) {
+            if (error.code !== "EEXIST") {
+                for (const each of handles)
+                    await discard(each.handle, each.path, each.seen);
+                throw error;
+            }
+            taken = true;
+            break;
+        }
+    }
+    if (taken) {
+        for (const each of handles)
+            await discard(each.handle, each.path, each.seen);
+        return undefined;
+    }
+    for (const each of handles) {
+        if (inPlace(out, each.path, await each.handle.stat()))
+            continue;
+        each.seen.push(resolvedDir(each.path));
+        for (const one of handles)
+            await discard(one.handle, one.path, one.seen);
+        throw new Error("the output directory changed while saving");
+    }
+    for (const [at, each] of handles.entries()) {
+        await each.handle.writeFile(contents[at]);
+        await each.handle.close();
+    }
+    return names;
+}
 /**
  * Keeps the output directory within `keep` figures and `maxBytes`, by removing the server's own oldest figures
- * (only regular files named as the server names them; never `except`). A limit of 0 is no limit.
+ * (only regular files named as the server names them; never `except`, nor a figure still being saved). A limit of 0
+ * is no limit. Each removal checks the directory first, as a save does.
  */
 export function prune(out, keep, maxBytes, except) {
     if (keep === 0 && maxBytes === 0)
@@ -187,10 +217,16 @@ export function prune(out, keep, maxBytes, except) {
         const over = (keep > 0 && count > keep) || (maxBytes > 0 && bytes > maxBytes);
         if (!over)
             break;
-        if (base === except)
+        if (base === except || saving.has(base))
             continue;
-        for (const name of figure.files)
-            unlinkSync(join(out.path, name));
+        for (const name of figure.files) {
+            // The same checks as a save: the directory as it was at start, and a regular file in it.
+            const path = join(out.path, name);
+            if (!dirInPlace(out, path))
+                throw new Error("the output directory changed while pruning");
+            if (lstatSync(path).isFile())
+                unlinkSync(path);
+        }
         count--;
         bytes -= figure.bytes;
     }

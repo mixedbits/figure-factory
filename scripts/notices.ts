@@ -24,8 +24,8 @@
  *   recorded is exactly a recorded version as published, and an MPL-2.0 package must be recorded; every native
  *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; files
  *   outside the packages declare no licence off the allowlist; no link points outside the bundle; every package
- *   that is not the workspace's own holds exactly its files as published (its tarball fetched and checked against
- *   the lockfile's integrity), no more and no other; and no file name or folder name, and no file but one verified as
+ *   that is not the workspace's own holds exactly its files as published (its tarball, kept by integrity, hashed against
+ *   the lockfile's integrity and read on every run), no more and no other; and no file name or folder name, and no file but one verified as
  *   published, holds an absolute path (in a binary, as UTF-16 too).
  */
 import { execFileSync } from "node:child_process";
@@ -146,54 +146,82 @@ export interface ThirdParty {
  */
 export type Published = (packages: ThirdParty[]) => Map<string, Record<string, string> | string>;
 
+/** Fetches the published tarballs of packages (`name@version`) into `into`, and gives each one's file name. */
+export type FetchTarballs = (ids: string[], into: string) => Map<string, string>;
+
+/** `npm pack` of every package at once, from the registry npm is set to use. */
+const npmPack: FetchTarballs = (ids, into) => {
+  const packed = JSON.parse(execFileSync("npm", ["pack", ...ids, "--json", "--pack-destination", into], { cwd: into, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024 })) as { id: string; filename: string }[];
+  return new Map(packed.map((one) => [one.id, one.filename]));
+};
+
+function integrityOf(bytes: Buffer): string {
+  return `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+}
+
 /**
- * The files of packages as published on npm: each tarball fetched with `npm pack`, checked against the integrity
- * the lockfile records (a package the lockfile lacks is not taken), and listed by SHA-256. What was listed is kept
- * in `cache`, under the integrity it was checked against.
+ * The files of packages as published on npm, by SHA-256, read from each package's tarball on every run. A tarball
+ * is kept in `cache` under its integrity, and taken only when its bytes have the integrity the lockfile records
+ * (a package the lockfile lacks is not taken); one missing, or whose bytes differ, is fetched again. Nothing but the
+ * tarballs is read from the cache, so nothing written there can stand for what was published.
  */
-export function registryPublished(lockfile = join(ROOT, "pnpm-lock.yaml"), cache = join(ROOT, "out", "published")): Published {
+export function registryPublished(lockfile = join(ROOT, "pnpm-lock.yaml"), cache = join(ROOT, "out", "published"), fetch: FetchTarballs = npmPack): Published {
   return (packages) => {
     const found = new Map<string, Record<string, string> | string>();
-    const wanted: { id: string; integrity: string; file: string }[] = [];
+    const wanted = new Map<string, { integrity: string; file: string }>();
     for (const { name, version } of packages) {
       const id = `${name}@${version}`;
-      if (found.has(id) || wanted.some((one) => one.id === id)) continue;
+      if (found.has(id) || wanted.has(id)) continue;
       const integrity = lockfileIntegrity(lockfile, name, version);
-      if (integrity === undefined) {
-        found.set(id, "not in the lockfile, so what was published cannot be checked");
+      if (integrity === undefined || !/^sha512-[A-Za-z0-9+/]+=*$/.test(integrity)) {
+        found.set(id, "not in the lockfile with a sha512 integrity, so what was published cannot be checked");
         continue;
       }
-      const file = join(cache, `${id.replace("/", "__")}.json`);
-      const kept = existsSync(file) ? (readJson(file) as { integrity?: string; files?: Record<string, string> }) : undefined;
-      if (kept?.integrity === integrity && kept.files) found.set(id, kept.files);
-      else wanted.push({ id, integrity, file });
+      wanted.set(id, { integrity, file: join(cache, `${Buffer.from(integrity.slice(7), "base64").toString("hex")}.tgz`) });
     }
-    if (wanted.length === 0) return found;
+    if (wanted.size === 0) return found;
     mkdirSync(cache, { recursive: true });
     const work = mkdtempSync(join(tmpdir(), "notices-published-"));
     try {
-      const packed = JSON.parse(execFileSync("npm", ["pack", ...wanted.map((one) => one.id), "--json", "--pack-destination", work], { cwd: work, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024 })) as { id: string; filename: string }[];
-      for (const one of wanted) {
-        const tarball = packed.find((each) => each.id === one.id);
-        if (!tarball) {
-          found.set(one.id, "its tarball could not be fetched");
+      const kept = (file: string, integrity: string) => existsSync(file) && lstatSync(file).isFile() && integrityOf(readFileSync(file)) === integrity;
+      const missing = [...wanted].filter(([, one]) => !kept(one.file, one.integrity)).map(([id]) => id);
+      if (missing.length > 0) {
+        let fetched = new Map<string, string>();
+        try {
+          fetched = fetch(missing, work);
+        } catch {
+          // Each package not fetched is said below.
+        }
+        for (const id of missing) {
+          const one = wanted.get(id)!;
+          const name = fetched.get(id);
+          const bytes = name === undefined ? undefined : readFileSync(join(work, name));
+          if (bytes === undefined) found.set(id, "its tarball could not be fetched");
+          else if (integrityOf(bytes) !== one.integrity) found.set(id, `its tarball's integrity is not the lockfile's (${one.integrity})`);
+          else writeFileSync(one.file, bytes);
+        }
+      }
+      for (const [id, one] of wanted) {
+        if (found.has(id)) continue;
+        // Read again, and hashed again, from what is unpacked now.
+        const bytes = readFileSync(one.file);
+        if (integrityOf(bytes) !== one.integrity) {
+          found.set(id, `its tarball's integrity is not the lockfile's (${one.integrity})`);
           continue;
         }
-        const bytes = readFileSync(join(work, tarball.filename));
-        const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
-        if (integrity !== one.integrity) {
-          found.set(one.id, `its tarball's integrity is not the lockfile's (${one.integrity})`);
-          continue;
-        }
-        const into = join(work, one.id.replace("/", "__"));
+        const into = join(work, id.replace("/", "__"));
         mkdirSync(into);
-        execFileSync("tar", ["-xzf", join(work, tarball.filename), "-C", into]);
-        const [top] = readdirSync(into);
-        const root = join(into, top!);
+        writeFileSync(join(work, "tarball.tgz"), bytes);
+        execFileSync("tar", ["-xzf", join(work, "tarball.tgz"), "-C", into]);
+        const [top, ...more] = readdirSync(into);
+        if (top === undefined || more.length > 0) {
+          found.set(id, "its tarball does not hold one folder");
+          continue;
+        }
+        const root = join(into, top);
         const files: Record<string, string> = {};
         for (const file of listBundle(root).files) files[file] = sha256(join(root, file));
-        writeFileSync(one.file, JSON.stringify({ integrity, files }, null, 2) + "\n");
-        found.set(one.id, files);
+        found.set(id, files);
       }
     } finally {
       rmSync(work, { recursive: true, force: true });

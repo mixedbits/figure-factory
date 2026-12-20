@@ -26,6 +26,8 @@ export interface FigureServerOptions {
   maxMb?: number;
   /** Whether `draw` gives the saved files' full paths, not only their names. */
   showPaths?: boolean;
+  /** Estimates a PNG's cost in ms (`pngCost` by default); a test may give one that misjudges. */
+  costOf?: (svg: string, width: number, height: number) => number;
   /** Loads the PNG package; a test may give one that fails, as when it is not installed. */
   loadPng?: () => Promise<{ toPng: typeof toPng }>;
 }
@@ -43,12 +45,16 @@ const MOST_PENDING = 16;
 /** The most pixels the PNG package makes an image of. */
 const MOST_PIXELS = 8_000_000;
 /**
- * A PNG estimated to take longer than this many milliseconds is costly: costly ones are drawn a few at a time, the
- * cheapest first, leaving a drawing process for cheap ones, so a small figure never waits behind them.
+ * PNGs go in two lanes that together never hold more than the PNG package's drawing processes (its own rule): one
+ * process for cheap figures, the rest for costly ones, each lane the cheapest first. A PNG estimated to take longer
+ * than `COSTLY_MS` is costly. A cheap one may take `COSTLY_MS` at most: one that runs past it is stopped, and drawn
+ * again in the costly lane, so a figure the estimate misjudges holds the cheap lane no longer than that.
  */
+const DRAWERS = Math.max(1, Math.min(4, availableParallelism() - 1));
 const COSTLY_MS = 300;
-/** The drawing processes the PNG package keeps (its own rule), less one kept for cheap figures. */
-const COSTLY_AT_ONCE = Math.max(1, Math.min(4, availableParallelism() - 1) - 1);
+const COSTLY_AT_ONCE = Math.max(1, DRAWERS - 1);
+/** The start of the PNG package's note for a picture that took longer than its time. */
+const LATE = "png: took more than";
 
 const KINDS = HELP_KINDS.join(", ");
 
@@ -118,14 +124,21 @@ function sizeOf(spec: unknown): number {
   }
 }
 
+function count(svg: string, needle: string): number {
+  let found = 0;
+  for (let at = svg.indexOf(needle); at >= 0; at = svg.indexOf(needle, at + needle.length)) found++;
+  return found;
+}
+
 /**
  * About how many milliseconds the PNG of a figure takes: its pixels times its elements, several times more where a
- * soft shadow (a filter) is drawn, which is what costs resvg most. Measured on the examples and the worst cases.
+ * soft shadow (a filter) is drawn, which is what costs resvg most; each `use` counted as the elements it draws again,
+ * each pattern fill and clip as more. Measured on the examples and the worst cases. Only an estimate: the cheap lane's
+ * time limit catches what it misjudges.
  */
 export function pngCost(svg: string, width: number, height: number): number {
   const pixels = Math.min(width * height * SCALE * SCALE, MOST_PIXELS);
-  let elements = 0;
-  for (let at = svg.indexOf("<"); at >= 0; at = svg.indexOf("<", at + 1)) elements++;
+  const elements = count(svg, "<") + 10 * count(svg, "<use") + 5 * (count(svg, "fill='url(#") + count(svg, 'fill="url(#')) + 3 * count(svg, "clip-path=");
   return (pixels * elements) / (svg.includes("filter=") ? 1_200_000 : 6_000_000);
 }
 
@@ -164,7 +177,29 @@ export function createFigureServer(given: FigureServerOptions): Server {
   let png: Promise<PngModule | undefined> | undefined;
   const pngModule = (): Promise<PngModule | undefined> => (png ??= loadPng().catch(() => undefined));
   const renders = new Turns();
+  const cheapPngs = new Turns(1);
   const costlyPngs = new Turns(COSTLY_AT_ONCE);
+
+  async function inLane<T>(lane: Turns, size: number, run: () => Promise<T>): Promise<T> {
+    const end = await lane.take(size);
+    try {
+      return await run();
+    } finally {
+      end();
+    }
+  }
+
+  /** The PNG of a figure, in its lane; undefined when the call was cancelled before it began. */
+  async function drawPng(module: PngModule, result: Extract<ReturnType<typeof renderFigure>, { ok: true }>, signal: AbortSignal | undefined) {
+    const cost = (given.costOf ?? pngCost)(result.svg, result.width, result.height);
+    const draw = (time: number) => (signal?.aborted ? Promise.resolve(undefined) : module.toPng(result, { scale: SCALE, timeout: time }));
+    if (cost <= COSTLY_MS) {
+      const tried = await inLane(cheapPngs, cost, () => draw(Math.min(timeout, COSTLY_MS)));
+      const late = tried?.ok === true && tried.png === undefined && tried.mustFix.some((note) => note.startsWith(LATE));
+      if (!late || timeout <= COSTLY_MS) return tried;
+    }
+    return inLane(costlyPngs, cost + COSTLY_MS, () => draw(timeout));
+  }
   let pending = 0;
 
   async function draw(args: Bag, signal: AbortSignal | undefined): Promise<CallToolResult> {
@@ -204,20 +239,14 @@ export function createFigureServer(given: FigureServerOptions): Server {
     if (module === undefined) {
       noPng = "No PNG: figurefactory-png could not be loaded beside the server (install it to see the picture).";
     } else {
-      const cost = pngCost(result.svg, result.width, result.height);
-      const endCostly = cost > COSTLY_MS ? await costlyPngs.take(cost) : undefined;
-      try {
-        if (signal?.aborted) return cancelled();
-        const drawn = await module.toPng(result, { scale: SCALE, timeout });
-        if (drawn.ok) {
-          made = { ...made, mustFix: drawn.mustFix, advice: drawn.advice, notes: drawn.notes };
-          image = drawn.png;
-          if (image === undefined) noPng = "No PNG this time (the notes say why).";
-        } else {
-          noPng = "No PNG: it could not be made.";
-        }
-      } finally {
-        endCostly?.();
+      const drawn = await drawPng(module, result, signal);
+      if (drawn === undefined) return cancelled();
+      if (drawn.ok) {
+        made = { ...made, mustFix: drawn.mustFix, advice: drawn.advice, notes: drawn.notes };
+        image = drawn.png;
+        if (image === undefined) noPng = "No PNG this time (the notes say why).";
+      } else {
+        noPng = "No PNG: it could not be made.";
       }
     }
     if (signal?.aborted) return cancelled();

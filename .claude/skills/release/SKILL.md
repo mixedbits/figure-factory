@@ -102,8 +102,9 @@ For each platform:
    absolute path into both), keeps only that platform's resvg-js binary, as published, writes `LICENSE`, `NOTICE`,
    `THIRD-PARTY-NOTICES.md` and `licenses/` (each package's licence text, the MPL-2.0 text and resvg-js's source,
    the notices of the Rust crates, the fonts' OFL text), and runs the notices check on the bundle, which fetches
-   each third-party package's tarball from the registry (`npm pack`, checked against the lockfile's integrity, kept
-   in `out/published/`) and fails any file that is not byte for byte as published, any extra file and any missing one. It must print no
+   each third-party package's tarball from the registry (`npm pack`; kept in `out/published/` under its
+   integrity, hashed against the lockfile's sha512 and unpacked again on every run, so nothing written there can
+   stand for what was published) and fails any file that is not byte for byte as published, any extra file and any missing one. It must print no
    `FAIL`. **A bundle without its notices is not released.** Never rebuild, patch or replace a binary.
 2. Run the public-readiness scan of step 3 over every file in `out/bundle/<platform>`, not only what `npm pack`
    lists, `node_modules/.bin/` and every other dot-folder included. Once the notices check has passed, every file
