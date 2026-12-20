@@ -32,6 +32,8 @@ roadmap and status are in [`PLAN.md`](PLAN.md).
 - **The repository is public.** No personal names, no e-mail addresses, no home paths, no machine names, no keys or
   tokens, in files, commit messages or PR text. No model or provider names in fixtures, examples or notes; setup notes
   may name the harnesses and providers they are for.
+  Third-party copyright and licence notices copied verbatim are exempt, since their licences require them as they
+  are: `THIRD-PARTY-NOTICES.md`, `licenses/`, `scripts/licenses/` and the fonts' `LICENSE`.
 - Any release (a version, a tag, a publish, a bundle) follows the release skill,
   [`.claude/skills/release/SKILL.md`](.claude/skills/release/SKILL.md); nothing ships without `pnpm run notices`
   passing.

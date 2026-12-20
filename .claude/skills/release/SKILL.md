@@ -63,8 +63,11 @@ Then the **public-readiness scan** over exactly what will ship. For each package
 grep -nIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|/Users/|/home/|[A-Z]:\\Users|PRIVATE KEY|(ghp|gho|npm|sk)_[A-Za-z0-9]{16,}' <files>
 ```
 
-Read every hit, and look through the shipped notes and examples for personal names, machine names, and model or
-provider names (allowed only in setup notes for the harness they are for). Fix anything found through a PR before
+Skip exactly these, which hold third-party copyright and licence notices copied verbatim (their licences require
+them as they are): `THIRD-PARTY-NOTICES.md`, anything under `licenses/` or `scripts/licenses/`, the fonts' `LICENSE`
+(`fonts/LICENSE`), and files byte-identical to a recorded upstream file in `scripts/notices.json`. Every other hit
+fails. Read each one, and look through the shipped notes and examples for personal names, machine names, and model
+or provider names (allowed only in setup notes for the harness they are for). Fix anything found through a PR before
 going on.
 
 ## 4. Build the MCP server bundles (when `packages/mcp` exists)
@@ -98,8 +101,8 @@ For each platform:
    the notices of the Rust crates, the fonts' OFL text), and runs the notices check on the bundle. It must print no
    `FAIL`. **A bundle without its notices is not released.** Never rebuild, patch or replace a binary.
 2. Run the public-readiness scan of step 3 over every file in `out/bundle/<platform>`, not only what `npm pack`
-   lists. Files byte-identical to a published upstream file (a resvg-js binary holds its builder's paths) are not
-   ours to fix; anything else found is.
+   lists, with the same exemptions (a resvg-js binary, recorded as published, holds its builder's paths); every
+   other hit fails.
 3. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`, list the
    archive (`tar -tzf` or `unzip -l`) and check the names hold no path of this machine.
 
