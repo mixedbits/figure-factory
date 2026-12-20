@@ -380,8 +380,9 @@ The figure is not framed to follow it: a body that ends the period more than 30 
 to something fixed, which always brings it back, and its label fades
 out as it does; otherwise one ball with no floor under it framed the drawing to everywhere it fell, and shrank the
 rest. 30 units leaves room for what forces hold just past the drawing, a weight hanging low on its spring.
-A figure with a body moved by physics is framed at least the canvas's 0–100 width, as its bodies travel through the
-canvas, not only through the box of what is drawn: a lone falling ball was framed in a strip as narrow as itself.
+A figure with a body moved by physics is framed no narrower than it is tall, widened about its own middle: a lone
+falling ball was framed in a strip as narrow as itself. Not to the canvas's 0–100: a figure drawn away from it would
+be framed with empty canvas beside it.
 
 **What it looks like.** A body only travels, so its label goes with it, text and leader as drawn, rather than its
 leader stretching across the picture. A figure moved by physics plays once unless `loop` says otherwise: what forces
