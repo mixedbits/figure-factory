@@ -107,7 +107,7 @@
   "crates": {
     "@resvg/resvg-js@2.6.2": {
       "file": "licenses/resvg-js-2.6.2-crates.md",
-      "sha256": "d033471c56044a1c849c0d3902679be0fe75d48958b0df3880399735cfb6a953"
+      "sha256": "760cca0284665f936ccdc33201741b640c24a8f13c7768d045b09a23d87fa57c"
     }
   }
 }

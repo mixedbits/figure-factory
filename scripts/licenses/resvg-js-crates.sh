@@ -76,6 +76,6 @@ MIMALLOC="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -path '*libmimalloc-
   echo
   echo "## The crates"
   cat "$WORK/crates.md"
-} > "$OUT"
+} | tr -d '\r' > "$OUT"
 echo "wrote $OUT"
 shasum -a 256 "$OUT"
