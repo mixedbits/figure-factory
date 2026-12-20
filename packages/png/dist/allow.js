@@ -1,18 +1,29 @@
 import { WRITTEN_SVG } from "figurefactory";
-/** The most of each that an SVG may have. Each is well above what the engine writes (`pnpm png-check shape`). */
+/**
+ * The most of each that an SVG may have: about two to four times what the engine writes at the most
+ * (`pnpm png-check shape` measures the engine's figures, the worst the limits allow among them).
+ */
 export const BOUNDS = {
     /** Characters: the engine writes at most 3 MB. */
     chars: 3_200_000,
-    elements: 120_000,
-    drawn: 200_000,
-    depth: 24,
-    layers: 8,
+    elements: 60_000,
+    drawn: 100_000,
+    depth: 16,
+    layers: 10,
+    filtered: 16,
+    masked: 2_500,
+    faded: 5_000,
+    enlarged: 4,
     blur: 20,
-    enlarged: 20,
-    /** No dash pattern shorter than this, nor any tile smaller. */
-    dash: 1,
+    stroke: 120,
+    font: 64,
+    dashes: 1_000_000,
+    /** No pattern tile smaller than the first, nor larger than the second. */
     tile: 4,
-    largest: 100_000,
+    largestTile: 256,
+    largest: 60_000,
+    /** The most `pathLength` may say; the engine writes 100. */
+    pathLength: 400,
 };
 const SVG_SPACE = "http://www.w3.org/2000/svg";
 /** The one style the engine writes, on the figure itself. */
@@ -25,18 +36,23 @@ const NAME = /[A-Za-z][A-Za-z0-9-]*/y;
 /** What may stand between attributes, and round `=`. */
 const SPACE = /[ \t\n\r]*/y;
 const NUMBER = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+/** Characters no figure has: control characters other than tab and line ends. */
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/;
+/** Half a character: a surrogate without its other half. */
+const HALF = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 /** Attributes that hold one number. */
 const SINGLE = new Set("cx cy dx dy fx fy height letter-spacing offset opacity r rx ry stdDeviation stroke-width width x x1 x2 y y1 y2 pathLength fill-opacity stroke-opacity flood-opacity font-size".split(" "));
 /** Attributes that hold a list of numbers (with letters, in a path or a transform). */
 const LISTS = new Set(["d", "transform", "viewBox", "stroke-dasharray"]);
 /** Attributes that refer to something in the figure by `url(#…)`. */
 const REFERRING = new Set(["fill", "stroke", "filter", "mask", "clip-path"]);
-/** Elements whose content is drawn wherever they are referred to, not where they stand. */
-const REFERRED = new Set(["mask", "clipPath", "pattern", "filter", "linearGradient", "radialGradient"]);
-/** Elements that are only data where they stand. */
-const DEFINING = new Set([...REFERRED, "defs"]);
+/** Elements that are only data where they stand: drawn where they are referred to. */
+const DEFINING = new Set(["mask", "clipPath", "pattern", "filter", "linearGradient", "radialGradient", "defs"]);
 /** Text with its references read; nothing when it holds one the engine never writes. */
 function readText(text) {
+    if (CONTROL.test(text))
+        return undefined;
     if (!text.includes("&"))
         return text;
     let out = "";
@@ -46,10 +62,11 @@ function readText(text) {
         if (amp < 0)
             return out + text.slice(at);
         out += text.slice(at, amp);
-        const end = text.indexOf(";", amp);
-        if (end < 0 || end - amp > 10)
+        // A reference is short: its `;` is looked for only within a few characters, so text can't make this slow.
+        const end = text.slice(amp, amp + 12).indexOf(";");
+        if (end < 0)
             return undefined;
-        const body = text.slice(amp + 1, end);
+        const body = text.slice(amp + 1, amp + end);
         const code = /^#x[0-9a-f]{1,6}$/i.test(body) ? Number.parseInt(body.slice(2), 16) : /^#\d{1,7}$/.test(body) ? Number(body.slice(1)) : undefined;
         if (code !== undefined) {
             if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) || code < 0x20)
@@ -60,7 +77,7 @@ function readText(text) {
             out += NAMED[body];
         else
             return undefined;
-        at = end + 1;
+        at = amp + end + 1;
     }
     return out;
 }
@@ -80,16 +97,34 @@ function enlargement(value) {
     return at === value.length ? most : undefined;
 }
 /**
- * The shape of `svg` if every part of it is one the engine writes; nothing otherwise. Linear in the text, with
- * nothing kept but one entry for each element.
+ * The shape of `svg` if every part of it is one the engine writes, within the bounds; nothing otherwise. Linear in the
+ * text, with nothing kept but one entry for each element.
  */
 export function shapeOf(svg) {
-    if (svg.length > BOUNDS.chars || !svg.startsWith("<svg "))
+    if (svg.length > BOUNDS.chars || !svg.startsWith("<svg ") || HALF.test(svg))
         return undefined;
     const nodes = [];
     const ids = new Map();
     const open = [];
-    const shape = { width: 0, height: 0, drawn: 0, depth: 0, layers: 0, blur: 0, enlarged: 1, dash: Infinity, tile: Infinity, largest: 0, text: "" };
+    const shape = {
+        width: 0,
+        height: 0,
+        drawn: 0,
+        depth: 0,
+        layers: 0,
+        filtered: 0,
+        masked: 0,
+        faded: 0,
+        enlarged: 1,
+        blur: 0,
+        stroke: 0,
+        font: 0,
+        dashes: 0,
+        tile: Infinity,
+        largestTile: 0,
+        largest: 0,
+        text: "",
+    };
     const texts = [];
     let at = 0;
     while (at < svg.length) {
@@ -132,9 +167,12 @@ export function shapeOf(svg) {
         if (allowed === undefined || (nodes.length === 0 && name !== "svg") || (nodes.length > 0 && open.length === 0))
             return undefined;
         const isRoot = nodes.length === 0;
-        const node = { name, parent: open.at(-1) ?? -1, children: [], refers: [], layer: false };
+        const parent = open.at(-1) ?? -1;
+        // A figure within the figure is a panel of its steps, and stands only on the figure itself.
+        if (name === "svg" && !isRoot && parent !== 0)
+            return undefined;
+        const node = { name, parent, children: [], refers: [], filter: false, mask: false, faded: false, enlarges: 1, length: 0, pathLength: undefined, period: 0, attributes: new Map() };
         let cursor = NAME.lastIndex;
-        const seen = new Set();
         let closedHere = false;
         for (;;) {
             SPACE.lastIndex = cursor;
@@ -152,10 +190,9 @@ export function shapeOf(svg) {
             }
             NAME.lastIndex = cursor;
             const attribute = spaced ? NAME.exec(svg) : null;
-            if (attribute === null || seen.has(attribute[0]))
+            if (attribute === null || node.attributes.has(attribute[0]))
                 return undefined;
             const key = attribute[0];
-            seen.add(key);
             SPACE.lastIndex = NAME.lastIndex;
             SPACE.exec(svg);
             if (svg[SPACE.lastIndex] !== "=")
@@ -177,22 +214,26 @@ export function shapeOf(svg) {
                 return undefined;
             if (!measure(key, value, name, node, shape))
                 return undefined;
+            // The timeline is the one long value the engine writes, and nothing here reads it again.
+            node.attributes.set(key, key === "data-timeline" ? "" : value);
             if (key === "id") {
                 if (ids.has(value))
                     return undefined;
                 ids.set(value, nodes.length);
             }
-            if (isRoot && (key === "width" || key === "height"))
-                shape[key] = Number(value);
         }
-        if (isRoot && !seen.has("xmlns"))
+        if (name === "svg" && !framed(node, isRoot, shape))
             return undefined;
+        // A dash pattern repeats along the path: over `pathLength` when it is given, else over the path's length, which
+        // is never more than the sum of its numbers.
+        node.length = node.period > 0 ? (node.pathLength ?? node.length) / node.period : 0;
+        node.attributes.clear();
         if (nodes.length >= BOUNDS.elements)
             return undefined;
         const index = nodes.length;
         nodes.push(node);
-        if (node.parent >= 0)
-            nodes[node.parent].children.push(index);
+        if (parent >= 0)
+            nodes[parent].children.push(index);
         if (!closedHere) {
             open.push(index);
             if (open.length > BOUNDS.depth)
@@ -205,13 +246,45 @@ export function shapeOf(svg) {
     }
     if (open.length > 0 || nodes.length === 0)
         return undefined;
-    if (!(shape.width > 0) || !(shape.height > 0))
-        return undefined;
-    if (!drawnWithin(nodes, ids, shape))
+    if (!costWithin(nodes, ids, shape))
         return undefined;
     shape.text = texts.join("\n");
-    const within = shape.blur <= BOUNDS.blur && shape.enlarged <= BOUNDS.enlarged && shape.dash >= BOUNDS.dash && shape.tile >= BOUNDS.tile && shape.largest <= BOUNDS.largest;
+    const within = shape.blur <= BOUNDS.blur &&
+        shape.stroke <= BOUNDS.stroke &&
+        shape.font <= BOUNDS.font &&
+        shape.tile >= BOUNDS.tile &&
+        shape.largestTile <= BOUNDS.largestTile &&
+        shape.largest <= BOUNDS.largest;
     return within ? shape : undefined;
+}
+/**
+ * Whether a figure's frame is one the engine writes. The figure itself: a size, and a `viewBox` of exactly that size,
+ * so nothing in it is enlarged. A panel: a size and a `viewBox` from 0, whose ratio is how much it enlarges.
+ */
+function framed(node, isRoot, shape) {
+    const width = node.attributes.get("width");
+    const height = node.attributes.get("height");
+    const box = node.attributes.get("viewBox");
+    if (width === undefined || height === undefined || box === undefined)
+        return false;
+    const [w, h] = [Number(width), Number(height)];
+    if (!(w > 0) || !(h > 0))
+        return false;
+    if (isRoot) {
+        if (box !== `0 0 ${width} ${height}` || !node.attributes.has("xmlns"))
+            return false;
+        shape.width = w;
+        shape.height = h;
+        return true;
+    }
+    const parts = box.split(" ");
+    if (parts.length !== 4 || parts[0] !== "0" || parts[1] !== "0")
+        return false;
+    const [boxWidth, boxHeight] = [Number(parts[2]), Number(parts[3])];
+    if (!(boxWidth > 0) || !(boxHeight > 0))
+        return false;
+    node.enlarges = Math.max(w / boxWidth, h / boxHeight);
+    return true;
 }
 /** Whether an attribute is one the engine writes on this element, with a value that points nowhere but the figure. */
 function attributeIsWritten(key, value, name, allowed, isRoot) {
@@ -241,28 +314,42 @@ function measure(key, value, name, node, shape) {
         shape.largest = Math.max(shape.largest, Math.abs(number));
         if (key === "stdDeviation")
             shape.blur = Math.max(shape.blur, number);
-        if (name === "pattern" && (key === "width" || key === "height"))
+        if (key === "stroke-width")
+            shape.stroke = Math.max(shape.stroke, number);
+        if (key === "font-size")
+            shape.font = Math.max(shape.font, number);
+        if (key === "pathLength") {
+            if (!(number > 0) || number > BOUNDS.pathLength)
+                return false;
+            node.pathLength = number;
+        }
+        if (name === "pattern" && (key === "width" || key === "height")) {
             shape.tile = Math.min(shape.tile, number);
-        if (key === "opacity" && name === "g" && number < 1)
-            node.layer = true;
+            shape.largestTile = Math.max(shape.largestTile, number);
+        }
+        if (key === "opacity" && number < 1)
+            node.faded = true;
         return true;
     }
     if (LISTS.has(key)) {
         const numbers = (value.match(NUMBER) ?? []).map(Number);
+        let sum = 0;
         for (const number of numbers) {
             if (!Number.isFinite(number))
                 return false;
             shape.largest = Math.max(shape.largest, Math.abs(number));
+            sum += Math.abs(number);
         }
         if (key === "transform") {
             const most = enlargement(value);
             if (most === undefined)
                 return false;
-            shape.enlarged = Math.max(shape.enlarged, most);
+            node.enlarges *= most;
         }
-        // A dash costs by how many times its pattern repeats: by the pattern's length, not by its shortest part.
+        if (key === "d")
+            node.length = sum;
         if (key === "stroke-dasharray")
-            shape.dash = Math.min(shape.dash, numbers.reduce((sum, number) => sum + Math.abs(number), 0));
+            node.period = sum;
         return true;
     }
     if (key === "href")
@@ -270,27 +357,31 @@ function measure(key, value, name, node, shape) {
     const own = OWN_URL.exec(value);
     if (own !== null) {
         node.refers.push(own[1]);
-        if (key === "filter" || key === "mask" || key === "clip-path")
-            node.layer = true;
+        if (key === "filter")
+            node.filter = true;
+        if (key === "mask" || key === "clip-path")
+            node.mask = true;
     }
     return true;
 }
 /**
- * Counts what is drawn, an element again each time something refers to it, and the layers open at once, through
- * every reference; false when a reference goes nowhere, goes round, or a count runs past its bound. A definition
- * (a mask, a pattern, a filter…) is drawn where it is referred to, not where it stands.
+ * Counts what drawing the figure costs, through every reference: an element again each time something refers to it,
+ * the layers open at once, the enlargement down every chain of transforms, panels and references. False when a
+ * reference goes nowhere, goes round, or a count runs past its bound. A definition (a mask, a pattern, a filter…) is
+ * drawn where it is referred to, not where it stands.
  */
-function drawnWithin(nodes, ids, shape) {
+function costWithin(nodes, ids, shape) {
     for (const node of nodes)
         for (const reference of node.refers)
             if (!ids.has(reference))
                 return false;
     const known = new Map();
     const visiting = new Set();
+    const nothing = { drawn: 0, layers: 0, filtered: 0, masked: 0, faded: 0, dashes: 0, enlarged: 1 };
     const visit = (index, referred, chain) => {
         const node = nodes[index];
         if (!referred && DEFINING.has(node.name))
-            return [0, 0];
+            return nothing;
         const key = index * 2 + (referred ? 1 : 0);
         const seen = known.get(key);
         if (seen !== undefined)
@@ -298,14 +389,18 @@ function drawnWithin(nodes, ids, shape) {
         if (visiting.has(key) || chain > BOUNDS.depth * 2)
             return undefined;
         visiting.add(key);
-        let count = 1;
-        let deepest = 0;
+        const cost = { drawn: 1, layers: 0, filtered: node.filter ? 1 : 0, masked: node.mask ? 1 : 0, faded: node.faded ? 1 : 0, dashes: node.length, enlarged: 1 };
         const add = (got) => {
             if (got === undefined)
                 return false;
-            count += got[0];
-            deepest = Math.max(deepest, got[1]);
-            return count <= BOUNDS.drawn && deepest <= BOUNDS.layers;
+            cost.drawn += got.drawn;
+            cost.filtered += got.filtered;
+            cost.masked += got.masked;
+            cost.faded += got.faded;
+            cost.dashes += got.dashes;
+            cost.layers = Math.max(cost.layers, got.layers);
+            cost.enlarged = Math.max(cost.enlarged, got.enlarged);
+            return within(cost);
         };
         for (const child of node.children)
             if (!add(visit(child, false, chain + 1)))
@@ -314,15 +409,34 @@ function drawnWithin(nodes, ids, shape) {
             if (!add(visit(ids.get(reference), true, chain + 1)))
                 return undefined;
         visiting.delete(key);
-        const own = node.layer || node.name === "mask" || node.name === "clipPath" ? 1 : 0;
-        const result = [count, deepest + own];
-        known.set(key, result);
-        return result;
+        const opens = node.filter || node.mask || node.faded || node.name === "mask" || node.name === "clipPath";
+        cost.layers += opens ? 1 : 0;
+        cost.enlarged *= node.enlarges;
+        if (!within(cost))
+            return undefined;
+        known.set(key, cost);
+        return cost;
     };
     const whole = visit(0, false, 0);
-    if (whole === undefined || whole[0] > BOUNDS.drawn || whole[1] > BOUNDS.layers)
+    if (whole === undefined)
         return false;
-    shape.drawn = whole[0];
-    shape.layers = whole[1];
+    Object.assign(shape, {
+        drawn: whole.drawn,
+        layers: whole.layers,
+        filtered: whole.filtered,
+        masked: whole.masked,
+        faded: whole.faded,
+        dashes: whole.dashes,
+        enlarged: whole.enlarged,
+    });
     return true;
+}
+function within(cost) {
+    return (cost.drawn <= BOUNDS.drawn &&
+        cost.layers <= BOUNDS.layers &&
+        cost.filtered <= BOUNDS.filtered &&
+        cost.masked <= BOUNDS.masked &&
+        cost.faded <= BOUNDS.faded &&
+        cost.dashes <= BOUNDS.dashes &&
+        cost.enlarged <= BOUNDS.enlarged);
 }

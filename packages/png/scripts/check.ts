@@ -202,7 +202,7 @@ async function worstOne(index: number): Promise<void> {
     const scale = Math.min(SCALE, Math.floor(Math.sqrt(8_000_000 / (result.width * result.height)) * 100) / 100);
     const fonts = ["Regular", "Bold", "Italic"].map((face) => `${FONTS}LiberationSans-${face}.ttf`);
     const svg = result.svg.split(`font-family='${LIGHT.font}'`).join('font-family="Liberation Sans"');
-    const png = shape === undefined ? undefined : await draw({ id: 0, svg, scale, width: result.width, height: result.height, fonts, more: [], family: "Liberation Sans" });
+    const png = shape === undefined ? undefined : await draw({ id: 0, svg, scale, width: result.width, height: result.height, fonts, missing: [], family: "Liberation Sans", fontTime: 0, drawTime: 0 }, []);
     size = shape === undefined ? "refused by the check" : `${Math.round(result.width * scale)}x${Math.round(result.height * scale)} at ${scale}${png === undefined ? ", not drawn" : ""}`;
   }
   const ms = performance.now() - started;
@@ -227,8 +227,9 @@ function shape(): void {
     const measured = shapeOf(result.svg);
     if (measured === undefined) throw new Error(`refused: ${name} ${JSON.stringify(options)}`);
     drawnFigures++;
-    for (const key of ["drawn", "depth", "layers", "blur", "enlarged", "largest"] as const) most[key] = Math.max(most[key] ?? 0, measured[key]);
-    for (const key of ["dash", "tile"] as const) least[key] = Math.min(least[key] ?? Infinity, measured[key]);
+    for (const key of ["drawn", "depth", "layers", "filtered", "masked", "faded", "enlarged", "blur", "stroke", "font", "dashes", "largestTile", "largest"] as const) most[key] = Math.max(most[key] ?? 0, measured[key]);
+    least.tile = Math.min(least.tile ?? Infinity, measured.tile);
+    most.elements = Math.max(most.elements ?? 0, (result.svg.match(/<[a-zA-Z]/g) ?? []).length);
     most.chars = Math.max(most.chars ?? 0, result.svg.length);
   }
   console.log(`${drawnFigures} figures, every one within the bounds. The most of each:`, most, "the least:", least, "the bounds:", BOUNDS);

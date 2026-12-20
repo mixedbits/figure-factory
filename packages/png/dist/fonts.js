@@ -5,6 +5,14 @@ const MOST_FILES = 3000;
 const MOST_DEPTH = 4;
 /** No table of characters is read past this many bytes. */
 const MOST_TABLE = 4_000_000;
+/**
+ * The most work one font file is given: characters looked up one by one, segments and groups read, ranges kept. A
+ * font's table can say it has many more; past these it is read no further, and what was read is what it has.
+ */
+const MOST_LOOKED_UP = 1_200_000;
+const MOST_SEGMENTS = 8192;
+const MOST_GROUPS = 65_536;
+const MOST_RANGES = 100_000;
 /** The most of the system's font files one figure is drawn with. */
 const MOST_CHOSEN = 8;
 const FONT_FILE = /\.(ttf|otf|ttc)$/i;
@@ -28,6 +36,7 @@ export function rangesOf(read, size) {
     else
         faces.push(0);
     const ranges = [];
+    const budget = { lookedUp: 0 };
     for (const face of faces) {
         const tables = read(face + 4, 2).getUint16(0);
         const directory = read(face + 12, 16 * tables);
@@ -41,13 +50,15 @@ export function rangesOf(read, size) {
             const offset = directory.getUint32(16 * k + 8);
             const length = Math.min(directory.getUint32(16 * k + 12), MOST_TABLE, size - offset);
             if (length > 4)
-                ranges.push(...cmapRanges(read(offset, length)));
+                for (const value of cmapRanges(read(offset, length), budget))
+                    if (ranges.length < 2 * MOST_RANGES)
+                        ranges.push(value);
         }
     }
     return merged(ranges);
 }
 /** The ranges of a `cmap` table: from its format 12 subtable if it has one, else from format 4. */
-function cmapRanges(data) {
+function cmapRanges(data, budget) {
     let format4 = -1;
     let format12 = -1;
     const subtables = data.getUint16(2);
@@ -66,12 +77,12 @@ function cmapRanges(data) {
     if (format12 >= 0)
         return format12Ranges(data, format12);
     if (format4 >= 0)
-        return format4Ranges(data, format4);
+        return format4Ranges(data, format4, budget);
     return [];
 }
 function format12Ranges(data, at) {
     const ranges = [];
-    const groups = Math.min(data.getUint32(at + 12), Math.floor((data.byteLength - at - 16) / 12));
+    const groups = Math.min(data.getUint32(at + 12), Math.floor((data.byteLength - at - 16) / 12), MOST_GROUPS);
     for (let k = 0; k < groups; k++) {
         const group = at + 16 + 12 * k;
         const first = data.getUint32(group);
@@ -83,7 +94,7 @@ function format12Ranges(data, at) {
     }
     return ranges;
 }
-function format4Ranges(data, at) {
+function format4Ranges(data, at, budget) {
     const ranges = [];
     const segments = data.getUint16(at + 6) / 2;
     const ends = at + 14;
@@ -92,7 +103,7 @@ function format4Ranges(data, at) {
     const offsets = deltas + 2 * segments;
     if (offsets + 2 * segments > data.byteLength)
         return ranges;
-    for (let k = 0; k < segments; k++) {
+    for (let k = 0; k < Math.min(segments, MOST_SEGMENTS); k++) {
         const last = data.getUint16(ends + 2 * k);
         const first = data.getUint16(starts + 2 * k);
         const delta = data.getUint16(deltas + 2 * k);
@@ -105,6 +116,8 @@ function format4Ranges(data, at) {
         }
         // Each character's glyph is looked up: a 0 there (or after the delta) is a character the font lacks.
         for (let code = first; code <= last; code++) {
+            if (++budget.lookedUp > MOST_LOOKED_UP)
+                return ranges;
             const where = offsets + 2 * k + offset + 2 * (code - first);
             if (where + 2 > data.byteLength)
                 break;

@@ -17,7 +17,10 @@ export interface PngOptions {
     stepsAsPanels?: boolean;
     /** For paper: no filter and no `paint-order`, as for `renderFigure`. */
     print?: boolean;
-    /** How long the pixels may take, in milliseconds: 10,000 by default, from 100 to 120,000. */
+    /**
+     * How long the pixels may take, in milliseconds: 10,000 by default, from 100 to 30,000. A host that draws for a
+     * model (the MCP server) sets this itself and does not let the model choose it.
+     */
     timeout?: number;
 }
 export type PngResult = {

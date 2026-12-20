@@ -18,4 +18,8 @@ fonts are shipped as they were released; a modified copy would have to drop the 
 (<https://mozilla.org/MPL/2.0/>). This package uses them unmodified, through their published interfaces; their source
 is available from the address above. Their binaries are built from resvg and the libraries it uses (usvg, tiny-skia,
 fontdb, rustybuzz, ttf-parser, roxmltree, svgtypes and others), each under its own licence (MPL-2.0, MIT,
-Apache-2.0 or BSD); a copy of this package that bundled the binary would carry their notices too.
+Apache-2.0 or BSD); a copy of this package that bundled the binaries would carry their notices too. Those of the crates
+in resvg-wasm's WebAssembly module are in
+[`scripts/licenses/resvg-wasm-2.6.2-crates.md`](../../scripts/licenses/resvg-wasm-2.6.2-crates.md), written by
+`scripts/licenses/resvg-wasm-crates.sh`; those of resvg-js's native binaries are written the same way by the release
+check.

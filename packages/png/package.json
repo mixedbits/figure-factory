@@ -36,11 +36,6 @@
   "peerDependencies": {
     "figurefactory": "^0.1.0"
   },
-  "peerDependenciesMeta": {
-    "figurefactory": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "figurefactory": "workspace:*"
   }

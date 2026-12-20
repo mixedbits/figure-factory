@@ -1,10 +1,14 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, it } from "vitest";
 import { LIMITS, renderFigure, type RenderResult } from "figurefactory";
 import { cases as WORST } from "../../../scripts/worst.ts";
 import { measure, type Weight } from "../../../src/text.ts";
-import { shapeOf } from "./allow.ts";
+import { BOUNDS, shapeOf } from "./allow.ts";
+import { rangesOf } from "./fonts.ts";
 import { renderPng, toPng, type PngResult } from "./index.ts";
 
 /**
@@ -249,6 +253,105 @@ describe("text", () => {
   });
 });
 
+describe("the processes that draw", () => {
+  const W = 1414;
+  /** A thousand canvas-sized groups each with an opacity: within every bound, and slow to draw. */
+  const slow = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}">${R(1000, () => `<g opacity="0.5"><rect width="${W}" height="${W}" fill="#f00"/></g>`).join("")}</svg>`;
+
+  /** The processes `pid` started, and whether each is still there. */
+  const childrenOf = (pid: number): number[] => {
+    try {
+      return execFileSync("pgrep", ["-P", String(pid)]).toString().trim().split("\n").filter(Boolean).map(Number);
+    } catch {
+      return [];
+    }
+  };
+  const alive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it.skipIf(process.platform === "win32")("end within a second when their caller is killed or ends in the middle of a picture", { timeout: 30_000 }, async () => {
+    expect(shapeOf(slow)).toBeDefined();
+    const directory = mkdtempSync(join(tmpdir(), "ff-png-"));
+    for (const ending of ["process.kill(process.pid, 'SIGKILL')", "process.exit(0)"]) {
+      const script = join(directory, "caller.mjs");
+      writeFileSync(script, [
+        `import { toPng } from ${JSON.stringify(new URL("./index.ts", import.meta.url).pathname)};`,
+        `const svg = ${JSON.stringify(slow)};`,
+        `void toPng({ ok: true, svg, width: ${W}, height: ${W}, warnings: [], mustFix: [], advice: [], notes: [] }, { timeout: 30000 });`,
+        `setTimeout(() => { ${ending}; }, 1500);`,
+      ].join("\n"));
+      const caller = spawn(process.execPath, [script], { stdio: "ignore" });
+      await new Promise((settle) => setTimeout(settle, 1200));
+      const drawers = childrenOf(caller.pid!);
+      expect(drawers.length, ending).toBeGreaterThan(0);
+      await new Promise((settle) => caller.on("exit", settle));
+      await new Promise((settle) => setTimeout(settle, 1000));
+      for (const drawer of drawers) expect(alive(drawer), ending).toBe(false);
+    }
+  });
+
+  it("never sets a timer with a negative delay, however many pictures wait", { timeout: 30_000 }, async () => {
+    const warnings: string[] = [];
+    const listen = (warning: Error): void => {
+      warnings.push(warning.name);
+    };
+    process.on("warning", listen);
+    const result = { ok: true as const, svg: slow, width: W, height: W, warnings: [], mustFix: [], advice: [], notes: [] };
+    const answers = await Promise.all(R(12, () => toPng(result, { timeout: 150 })));
+    await new Promise((settle) => setTimeout(settle, 50));
+    process.off("warning", listen);
+    expect(warnings).not.toContain("TimeoutNegativeWarning");
+    for (const answer of answers) expect(made(answer).png).toBeUndefined();
+    // A picture that waited for a busy process is not blamed for it.
+    const notes = answers.map((answer) => made(answer).notes.at(-1) ?? "");
+    for (const note of notes) expect(note.startsWith("png: took more than 150 ms") || note.startsWith("png: every drawing process was busy for 150 ms")).toBe(true);
+    for (const answer of answers) if (made(answer).notes.at(-1)!.includes("busy")) expect(made(answer).mustFix).toEqual([]);
+  });
+});
+
+describe("the system's fonts", () => {
+  /** A font's `cmap` with `segments` segments of format 4, each of many characters looked up one by one. */
+  function crafted(segments: number): DataView {
+    const subtable = 14 + 8 * segments + 2 + 2 * 0xffff;
+    const cmap = 12 + 2 * 16;
+    const size = cmap + 4 + 8 + subtable;
+    const data = new DataView(new ArrayBuffer(size));
+    data.setUint16(4, 2);
+    data.setUint32(12, 0x636d6170);
+    data.setUint32(12 + 8, cmap);
+    data.setUint32(12 + 12, size - cmap);
+    // An outline table, so the face is one resvg could draw from.
+    data.setUint32(28, 0x676c7966);
+    data.setUint16(cmap + 2, 1);
+    data.setUint16(cmap + 4, 3);
+    data.setUint16(cmap + 6, 1);
+    data.setUint32(cmap + 8, 12);
+    const at = cmap + 12;
+    data.setUint16(at, 4);
+    data.setUint16(at + 6, segments * 2);
+    for (let k = 0; k < segments; k++) {
+      data.setUint16(at + 14 + 2 * k, 0xfffe);
+      data.setUint16(at + 14 + 2 * segments + 2 + 2 * k, 1);
+      data.setUint16(at + 14 + 6 * segments + 2 + 2 * k, 2);
+    }
+    return data;
+  }
+
+  it("are read with a bound on the work one font's table may ask for", () => {
+    const data = crafted(32_000);
+    const started = performance.now();
+    const ranges = rangesOf((offset, length) => new DataView(data.buffer, offset, Math.min(length, data.byteLength - offset)), data.byteLength);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(ranges.length).toBeLessThanOrEqual(200_000);
+  });
+});
+
 describe("a hostile spec or host", () => {
   it("never throws or rejects, and a refused spec comes back with the engine's errors", { timeout: 30_000 }, async () => {
     const over = JSON.stringify({ ...FLOW, title: "x".repeat(LIMITS.input) });
@@ -274,7 +377,9 @@ describe("a hostile spec or host", () => {
 
   it("makes no PNG of an SVG with anything the engine never writes", async () => {
     const figure = drawn(FLOW);
-    const at = (body: string, root: string = ""): string => `<svg xmlns="http://www.w3.org/2000/svg"${root} width="${figure.width}" height="${figure.height}">${body}</svg>`;
+    const at = (body: string, root: string = ""): string => `<svg xmlns="http://www.w3.org/2000/svg"${root} width="${figure.width}" height="${figure.height}" viewBox="0 0 ${figure.width} ${figure.height}">${body}</svg>`;
+    // The frame alone is one the engine could write: each payload is refused for what it adds.
+    expect(shapeOf(at(`<rect width="10" height="10"/>`))).toBeDefined();
     const payloads = [
       at(`<image href="/etc/hosts" width="10" height="10"/>`),
       at(`<image\nhref="picture.png" width="10" height="10"/>`),
@@ -307,7 +412,9 @@ describe("a hostile spec or host", () => {
 
   it("makes no PNG of an SVG with more of anything than the engine writes: refused at once, before it is drawn", { timeout: 30_000 }, async () => {
     const W = 1414;
-    const at = (body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}">${body}</svg>`;
+    const at = (body: string, box: string = `0 0 ${W} ${W}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="${box}">${body}</svg>`;
+    expect(shapeOf(at(`<rect width="10" height="10"/>`))).toBeDefined();
+    const tile = `<pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="2"/></pattern>`;
     const full = `width="${W}" height="${W}"`;
     const laughs = (n: number): string => {
       let defs = `<g id="l0"><rect width="10" height="10" fill="#f00"/></g>`;
@@ -330,6 +437,20 @@ describe("a hostile spec or host", () => {
       "a use of itself": at(`<g id="a"><use href="#a"/></g>`),
       "a reference to nothing": at(`<rect ${full} mask="url(#nothing)"/>`),
       "an id twice": at(`<g id="a"/><g id="a"/>`),
+      "no viewBox": `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}"><rect width="10" height="10"/></svg>`,
+      "a root viewBox that enlarges 1,414 times": at(`<defs>${tile}</defs><rect width="10" height="10" fill="url(#p)"/>`, "0 0 1 1"),
+      "a panel that enlarges 1,414 times": at(`<svg x="0" y="0" width="${W}" height="${W}" viewBox="0 0 1 1"><defs>${tile}</defs><rect width="1" height="1" fill="url(#p)"/></svg>`),
+      "a panel within a panel": at(`<svg x="0" y="0" width="10" height="10" viewBox="0 0 10 10"><svg x="0" y="0" width="10" height="10" viewBox="0 0 10 10"/></svg>`),
+      "scale(3) within scale(3)": at(`<defs>${tile}</defs><g transform="scale(3)"><g transform="scale(3)"><rect width="1" height="1" fill="url(#p)"/></g></g>`),
+      "scale(3) used at scale(3)": at(`<defs>${tile}</defs><g id="a" transform="scale(3)"><rect width="1" height="1" fill="url(#p)"/></g><use href="#a" transform="scale(3)"/>`),
+      "a tile of 1,000": at(`<defs><pattern id="p" width="1000" height="1000" patternUnits="userSpaceOnUse"><rect width="10" height="10"/></pattern></defs><rect ${full} fill="url(#p)"/>`),
+      "a pathLength of a million": at(`<path d="M0 0L${W} ${W}" pathLength="1000000" stroke="#f00" stroke-dasharray="2 2"/>`),
+      "a million dashes along a long path": at(`<path d="M0 0${" L50000 0 L0 0".repeat(60)}" stroke="#f00" stroke-dasharray="1 1"/>`),
+      "3,000 masks": at(`<defs><mask id="m"><rect ${full} fill="#fff"/></mask></defs>` + R(3000, () => `<rect width="1" height="1" mask="url(#m)"/>`)),
+      "100 filters": at(`<defs><filter id="f"><feGaussianBlur stdDeviation="5"/></filter></defs>` + R(100, () => `<rect width="1" height="1" filter="url(#f)"/>`)),
+      "text 2,000 high": at(`<text x="0" y="0" font-size="2000">W</text>`),
+      "a raw control character": at(`<text>\u0001</text>`),
+      "half a character": at(`<text>\ud800</text>`),
     };
     for (const [name, svg] of Object.entries(payloads)) {
       const started = performance.now();
