@@ -4,7 +4,7 @@ import { placesOf } from "./notes.ts";
 import { type OutDir } from "./out.ts";
 /**
  * The MCP server's tools: `draw` (a spec in; the picture, the engine's notes and the saved files out) and
- * `figure_help` (one kind's instructions). Everything a tool is given is data: the spec goes to the engine, which
+ * `figure_help` (one kind's instructions, and a subject's recipe). Everything a tool is given is data: the spec goes to the engine, which
  * never throws on it; nothing in a tool's input chooses a path, a time limit or a process.
  */
 export interface FigureServerOptions {

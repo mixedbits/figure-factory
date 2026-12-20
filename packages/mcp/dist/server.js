@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { Server } from "@modelcontextprotocol/server";
-import { FIGURES_BRIEF, HELP_KINDS, helpFor, renderFigure } from "figurefactory";
+import { FIGURES_BRIEF, HELP_KINDS, helpFor, RECIPE_SUBJECTS, recipeFor, renderFigure } from "figurefactory";
 import { QUOTED_IS_DATA, placesOf, safeMessage } from "./notes.js";
 import { prune, saveFigure } from "./out.js";
 import { Turns } from "./turns.js";
@@ -48,10 +48,10 @@ export const TOOLS = [
     },
     {
         name: "figure_help",
-        description: "How to write one kind of figure, with an example.",
+        description: "How to write one kind of figure, with an example; with a subject, how textbooks draw its figures.",
         inputSchema: {
             type: "object",
-            properties: { kind: { type: "string", enum: [...HELP_KINDS] } },
+            properties: { kind: { type: "string", enum: [...HELP_KINDS] }, subject: { type: "string", enum: [...RECIPE_SUBJECTS] } },
             required: ["kind"],
         },
         annotations: { readOnlyHint: true, openWorldHint: false },
@@ -253,7 +253,11 @@ export function createFigureServer(given) {
         return { isError: true, content: [text("Cancelled: nothing was saved.")] };
     }
     function help(args) {
-        return { content: [text(helpFor(args["kind"]))] };
+        const kindHelp = helpFor(args["kind"]);
+        if (args["subject"] === undefined)
+            return { content: [text(kindHelp)] };
+        const recipe = recipeFor(args["subject"]) ?? `No recipe for that subject. Subjects: ${RECIPE_SUBJECTS.join(", ")}.`;
+        return { content: [text(`${recipe}\n\n${kindHelp}`)] };
     }
     const server = new Server({ name: "figurefactory", version: VERSION }, { capabilities: { tools: {} } });
     server.setRequestHandler("tools/list", async () => ({ tools: TOOLS }));

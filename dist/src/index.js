@@ -22,6 +22,7 @@ import { READABLE, SPACE, themeOf, TYPE } from "./theme.js";
  */
 export { FIGURES_BRIEF, FIGURES_HELP } from "./help.js";
 export { HELP_KINDS, helpFor } from "./help-for.js";
+export { RECIPE_SUBJECTS, recipeFor } from "./recipe-for.js";
 export { FORMAT_VERSION, VERSIONS_READ } from "./format.js";
 export { LIMITS } from "./limits.js";
 export { checkSpec, normalise } from "./normalise.js";

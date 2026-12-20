@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type CallToolResult, Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
-import { FIGURES_BRIEF, HELP_KINDS, helpFor, LIMITS, renderFigure } from "figurefactory";
+import { FIGURES_BRIEF, HELP_KINDS, helpFor, LIMITS, RECIPE_SUBJECTS, recipeFor, renderFigure } from "figurefactory";
 import { defaultOutDir, type OutDir, prepareOutDir, prune, saveFigure } from "./out.ts";
 import { encoded } from "./notes.ts";
 import { createFigureServer, type FigureServerOptions, TOOLS } from "./server.ts";
@@ -79,6 +79,7 @@ describe("the tools", () => {
     const described = TOOLS.flatMap((tool) => [tool.description!, ...Object.values(tool.inputSchema.properties!).map((property) => String((property as { description?: string }).description ?? ""))]);
     expect(described.join("").length).toBeLessThan(1500);
     expect(tools[1]!.inputSchema.properties!["kind"]).toEqual({ type: "string", enum: [...HELP_KINDS] });
+    expect(tools[1]!.inputSchema.properties!["subject"]).toEqual({ type: "string", enum: [...RECIPE_SUBJECTS] });
     for (const tool of tools) expect(tool.annotations?.openWorldHint).toBe(false);
   });
 
@@ -95,6 +96,20 @@ describe("the tools", () => {
       expect(textOf(await call(client, "figure_help", { kind })), String(kind).slice(0, 20)).toBe(list);
     }
     expect(textOf(await call(client, "figure_help"))).toBe(list);
+  });
+
+  it("figure_help with a subject gives its recipe before the kind's instructions", async () => {
+    const { client } = await connect();
+    for (const subject of RECIPE_SUBJECTS) {
+      const result = await call(client, "figure_help", { kind: "illustration", subject });
+      expect(result.isError).toBeFalsy();
+      expect(textOf(result)).toBe(`${recipeFor(subject)}\n\n${helpFor("illustration")}`);
+    }
+    const none = `No recipe for that subject. Subjects: ${RECIPE_SUBJECTS.join(", ")}.`;
+    for (const subject of ["nope", "", "__proto__", "<b>physics</b>", 7, null, ["physics"], "x".repeat(100_000)]) {
+      expect(textOf(await call(client, "figure_help", { kind: "flow", subject })), String(subject).slice(0, 20)).toBe(`${none}\n\n${helpFor("flow")}`);
+    }
+    expect(textOf(await call(client, "figure_help", { subject: "physics" }))).toBe(`${recipeFor("physics")}\n\n${helpFor(undefined)}`);
   });
 
   it("an unknown tool is an error that does not repeat its name", async () => {
