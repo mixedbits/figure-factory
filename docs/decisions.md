@@ -16,16 +16,30 @@ before the handler sees them, but documents and keeps it for servers that do the
 **The notices of what v2 compiles in.** v2's published files have other libraries compiled into them, without
 their licence texts: in 2.6.0, ajv 8.18.0, ajv-formats 3.0.1, json-schema-traverse 1.0.0, fast-deep-equal 3.1.3 and
 `@cfworker/json-schema` 4.1.1 (MIT), fast-uri 3.1.9 (BSD-3-Clause), json-schema-typed 8.0.2 (BSD-2-Clause, in the
-type declarations), content-type 1.0.5 (MIT), and the bundler's runtime helpers (rolldown 1.0.0-beta.57, MIT, with
-what they derive from rollup and esbuild, MIT). A bundle redistributes them, so FigureFactory supplies their texts:
+type declarations), content-type 1.0.5 (MIT), the bundler's runtime helpers (rolldown 1.0.0-beta.57, MIT, with
+what they derive from rollup and esbuild, MIT), and Standard Schema's interfaces (`@standard-schema/spec` 1.0.0, MIT),
+which the SDK's sources say they vendor and which end up in the server's type declarations. A bundle redistributes them, so FigureFactory supplies their texts:
 `scripts/licenses/mcp-sdk-bundled.sh <version>` finds each library by the build paths the published files keep (in
 their source maps and region comments), checks its version against the SDK's lockfile at the release's tag, copies
 its licence text from its npm package (or, for `@cfworker/json-schema`, whose package ships none, from its repository
-at the release's tag), stops on a licence off the allowlist, and writes `scripts/licenses/mcp-sdk-<version>-bundled.md`.
+at the release's tag), searches the published files for "vendored from", "adapted from", "ported from" and "copied
+from" and attributes each note through a table in the script (stopping on one it can't attribute), stops on a licence
+off the allowlist, and writes `scripts/licenses/mcp-sdk-<version>-bundled.md`.
 Its SHA-256 is recorded under `bundled` in `scripts/notices.json`, with the SDK packages' published files under
 `packages`; `pnpm run notices` fails any package or bundle that holds one of those files (known by its digest, under
 any name) or an SDK v2 package without that notice, and `--write` copies it into a bundle's `licenses/`. A new SDK
-version means running the script again, reviewing its diff and recording both.
+version means running the script again, reviewing its diff and recording both. The check sees packages by their
+folders and their files' digests; if a bundler that merges packages into one file is ever used, the merged packages'
+notices have to be generated and carried by hand the same way.
+
+**The SDK's documentation is CC-BY-4.0.** The SDK's licence file puts its code under Apache-2.0 (with MIT for older
+contributions not yet relicensed) and its documentation under CC-BY-4.0, so the `README.md` of each SDK package is
+CC-BY-4.0. The READMEs are kept in bundles: the notices check holds every third-party package to its files exactly as
+published, which leaving files out would weaken, and CC-BY-4.0 allows redistribution with attribution, which an
+unmodified README beside the SDK's licence and a notice naming the licence and its address give. CC-BY-4.0 is allowed
+for documentation only: `scripts/notices.ts` accepts it when a package's licence file names it (and requires the
+bundle's notices to say so, with <https://creativecommons.org/licenses/by/4.0/>), never as a package's licence, and
+fails any other Creative Commons licence a licence file names.
 
 **Weighed.** v1 (`@modelcontextprotocol/sdk` 1.32.3, MIT), used until this change: it installs each library as a
 package with its own licence, which the notices check reads, but it is maintained with fixes only until about

@@ -93,6 +93,11 @@ licence off the allowlist), review its diff, record its SHA-256, and record the 
 `node scripts/notices.ts --record @modelcontextprotocol/server@<version>` and the same for `core`, through a PR. The
 notices check fails a package or bundle that holds any recorded file of the SDK, or an SDK v2 package, without it.
 
+**If a bundler that merges packages into one file is ever added** (esbuild, rolldown, ncc or the like, for the
+server or for anything else that ships), the merged packages' licence texts must be generated and carried by hand,
+as `scripts/licenses/mcp-sdk-bundled.sh` does for the SDK: the notices check knows packages by their folders and
+their published files' digests, and cannot see code inlined into another file.
+
 One bundle for each of these 8 platforms, which resvg-js ships prebuilt binaries for:
 
 | Bundle | resvg-js binary package |

@@ -11,7 +11,9 @@
  *                                              checking its tarball against the registry's and the lockfile's integrity
  *
  * What it checks:
- * - Every runtime dependency has a licence on the allowlist, read as an SPDX expression. MPL-2.0 is allowed only
+ * - Every runtime dependency has a licence on the allowlist, read as an SPDX expression. A licence file may put a
+ *   package's documentation under CC-BY-4.0 (the MCP SDK's do), which a bundle's notices then name with its address;
+ *   that licence is allowed for documentation only, never as a package's licence. MPL-2.0 is allowed only
  *   with a shipped notice that names its source repository. GPL, LGPL, AGPL, UNLICENSED, an exception (`WITH`) and
  *   anything unknown fail, and so does any licence-like file (LICENSE, COPYING, *gpl*, in subfolders too) holding
  *   GPL-family text, whatever the manifest says. With no licence field, only a known full text counts.
@@ -41,6 +43,13 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const MANIFEST = fileURLToPath(new URL("notices.json", import.meta.url));
 
 const ALLOWED = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "MPL-2.0"]);
+/**
+ * Licences allowed for a package's documentation only (its README and other prose, which ship unmodified), never for
+ * its code: a package's own licence is still judged against ALLOWED. Each with the address its notice must give.
+ */
+const DOCS_ALLOWED: Record<string, string> = { "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/" };
+/** A Creative Commons licence named in a licence file, by its SPDX id. */
+const CREATIVE_COMMONS = /\bCC-BY(?:-(?:SA|NC|ND))*-\d\.\d\b/g;
 const FONT_EXTENSION = /\.(ttf|otf|ttc|otc|woff2?|eot|pfb|pfa|dfont)$/i;
 const FONT_MAGIC = ["00010000", "4f54544f", "74746366", "774f4646", "774f4632", "74727565", "74797031"]; // 1.0, OTTO, ttcf, wOFF, wOF2, true, typ1
 /** A GPL-family licence, by its title or its SPDX id; read with whitespace collapsed. Known full texts are exempt. */
@@ -522,6 +531,17 @@ function recordedCompiledIn(manifest: Manifest): Map<string, string> {
   return compiled;
 }
 
+/** The Creative Commons licences a package's licence files name (for its documentation, as the MCP SDK's do). */
+function documentationLicences(dependency: Dependency): string[] {
+  const named = dependency.licenseFiles.flatMap((file) => readFileSync(file, "utf8").match(CREATIVE_COMMONS) ?? []);
+  return [...new Set(named)].sort();
+}
+
+/** The line a bundle's notices give for a package whose documentation is under a licence of DOCS_ALLOWED. */
+function documentationLine(id: string): string {
+  return `Its licence file puts its documentation (not its code) under ${id} (${DOCS_ALLOWED[id]}); the documentation ships unmodified.`;
+}
+
 /** The SPDX ids a file declares in `SPDX-License-Identifier:` lines. */
 function spdxHeaders(text: string): string[] {
   return [...text.matchAll(/SPDX-License-Identifier:\s*([^\n*]+?)\s*(\*\/|-->|$)/gm)].map((match) => match[1]!);
@@ -637,6 +657,10 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options:
     if (kind === "bundle") {
       for (const file of dependency.licenseFiles) {
         if (!copied.has(sha256(file))) problems.push(`${id}: its ${basename(file)} is not copied into licenses/`);
+      }
+      for (const named of documentationLicences(dependency)) {
+        if (DOCS_ALLOWED[named] === undefined) problems.push(`${id}: its licence file names ${named}, which is not allowed, not even for documentation`);
+        else if (!noticeText.some((text) => text.includes(documentationLine(named)))) problems.push(`${id}: its documentation is under ${named}, and no shipped notice says so with the licence's address`);
       }
       if (BINARY_PACKAGE.test(dependency.name) && !manifest.crates[`${BINARY_NOTICE_KEY}@${dependency.version}`]) {
         problems.push(`${id}: no notice of the Rust crates in its binary is recorded (scripts/licenses/resvg-js-crates.sh)`);
@@ -780,6 +804,7 @@ export function writeNotices(dir: string, manifestPath = MANIFEST): void {
     lines.push(`## ${dependency.name} ${dependency.version}`, "");
     lines.push(`Licence: ${dependency.license}.${dependency.repository ? ` Source: https://${dependency.repository}.` : ""}`);
     lines.push(copies.length > 0 ? `Licence text: ${copies.join(", ")}.` : "The package ships no licence file.");
+    for (const named of documentationLicences(dependency)) if (DOCS_ALLOWED[named] !== undefined) lines.push(documentationLine(named));
     if (needsMplNotice(dependency.license)) lines.push("Used unmodified; its source code is available from the address above (MPL-2.0, https://mozilla.org/MPL/2.0/).");
     const key = cratesKey(dir, files, dependency, recordedBinaries(manifest));
     const crates = key ? manifest.crates[key] : undefined;

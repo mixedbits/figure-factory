@@ -6,7 +6,8 @@ packages do not carry these libraries' licences. Written by `scripts/licenses/mc
 library is named, with its version, by the paths its sources had when the SDK was built, kept in the published
 files; each version is the one in the SDK's lockfile at the tag `@modelcontextprotocol/server@2.6.0`; each
 licence text is copied from the library's npm package as published, or, where the package ships none, from its
-repository at the release's tag.
+repository at the release's tag. Code the SDK's sources say they took from elsewhere ("vendored from" and the
+like) is listed with the library it came from, its licence text from that library's repository.
 
 ## @cfworker/json-schema 4.1.1
 
@@ -278,6 +279,35 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## @standard-schema/spec 1.0.0 (vendored)
+
+Licence: MIT. In `@modelcontextprotocol/server`, whose sources say "vendored from https://standardschema.dev (spec v1, Jan 2025)".
+The text is from its repository, <https://raw.githubusercontent.com/standard-schema/standard-schema/refs/tags/v1.0.0/LICENSE>.
+
+```text
+MIT License
+
+Copyright (c) 2024 Colin McDonnell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ## rolldown 1.0.0-beta.57 (its runtime helpers)

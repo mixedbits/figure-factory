@@ -12,6 +12,11 @@
 # (`//#region rolldown:runtime`) are listed too, with the rolldown version the lockfile names. The licence texts are
 # copied from each library's npm package, as published, or, for a package that ships none, from its GitHub
 # repository at the release's tag; a licence off the allowlist stops the script.
+#
+# Code the SDK's own sources say they took from elsewhere is found by the words "vendored from", "adapted from",
+# "ported from" and "copied from" anywhere in the published files (source maps included). Each note found must be
+# one of VENDORED below, which names the library, its version, its licence and the repository and tag its licence text
+# is taken from; a note that is not there stops the script, to be read and added.
 set -eu
 VERSION="$1"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -19,6 +24,7 @@ OUT="$HERE/mcp-sdk-$VERSION-bundled.md"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 ALLOWED=" MIT ISC BSD-2-Clause BSD-3-Clause Apache-2.0 0BSD "
+VENDORED="vendored from https://standardschema.dev (spec v1, Jan 2025)|@standard-schema/spec|1.0.0|MIT|standard-schema/standard-schema|v1.0.0"
 SDK="https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/refs/tags/%40modelcontextprotocol/server%40$VERSION"
 
 cd "$WORK"
@@ -49,6 +55,16 @@ if [ -n "$RUNTIME_IN" ]; then
   ROLLDOWN="$(awk -v key="  tsdown@$tsdown:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on && /^      rolldown: / { print $2; exit }' lock.yaml)"
   [ -n "$ROLLDOWN" ] || { echo "rolldown's version is not in the SDK's lockfile" >&2; exit 1; }
 fi
+
+# Every note of code taken from elsewhere, attributed through VENDORED: "note|library|version|licence|repo|tag|in".
+for name in server core; do
+  grep -rhoE '(^|[^A-Za-z])(vendored|adapted|ported|copied) from [^"\\]*' "$name/package/dist" | sed -E 's/^[^a-z]*//; s/[[:space:]]+$//' | sort -u | while read -r note; do
+    entry="$(echo "$VENDORED" | awk -F'|' -v note="$note" '$1 == note')"
+    [ -n "$entry" ] || { echo "\"$note\" in @modelcontextprotocol/$name: code taken from elsewhere that is not attributed in VENDORED" >&2; exit 1; }
+    echo "$entry|$name"
+  done
+done > vendored-in.txt
+awk -F'|' '{ key = $1"|"$2"|"$3"|"$4"|"$5"|"$6; in_[key] = in_[key] ? in_[key]" "$7 : $7 } END { for (key in in_) print key"|"in_[key] }' vendored-in.txt | sort > vendored.txt
 
 licence_of() { sed -nE 's/^  "license": "([^"]+)".*/\1/p' "$1/package.json" | head -1; }
 licence_files() { find "$1" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' \) | sort; }
@@ -97,7 +113,8 @@ done < libraries.txt
   echo "library is named, with its version, by the paths its sources had when the SDK was built, kept in the published"
   echo "files; each version is the one in the SDK's lockfile at the tag \`@modelcontextprotocol/server@$VERSION\`; each"
   echo "licence text is copied from the library's npm package as published, or, where the package ships none, from its"
-  echo "repository at the release's tag."
+  echo "repository at the release's tag. Code the SDK's sources say they took from elsewhere (\"vendored from\" and the"
+  echo "like) is listed with the library it came from, its licence text from that library's repository."
   while read -r lib version; do
     dir="$(dir_of "$lib" "$version")"
     licence="$(licence_of "$dir")"
@@ -116,6 +133,26 @@ done < libraries.txt
       fence "$file"
     done
   done < libraries.txt
+  while IFS='|' read -r note lib version licence repo tag in; do
+    case "$ALLOWED" in *" $licence "*) ;; *) echo "$lib@$version: licence \"$licence\" is not on the allowlist" >&2; exit 1 ;; esac
+    published="$(npm view "$lib@$version" license)"
+    [ "$published" = "$licence" ] || { echo "$lib@$version: VENDORED says $licence, npm says $published" >&2; exit 1; }
+    from=""
+    for file in LICENSE LICENSE.md LICENSE.txt; do
+      if curl -fsSL "https://raw.githubusercontent.com/$repo/refs/tags/$tag/$file" -o vendored-licence.txt 2>/dev/null; then
+        from="https://raw.githubusercontent.com/$repo/refs/tags/$tag/$file"
+        break
+      fi
+    done
+    [ -n "$from" ] || { echo "$lib@$version: no licence file in $repo at $tag" >&2; exit 1; }
+    echo
+    echo "## $lib $version (vendored)"
+    echo
+    echo "Licence: $licence. In \`@modelcontextprotocol/$(echo "$in" | sed 's# #` and `@modelcontextprotocol/#g')\`, whose sources say \"$note\"."
+    echo "The text is from its repository, <$from>."
+    echo
+    fence vendored-licence.txt
+  done < vendored.txt
   if [ -n "$RUNTIME_IN" ]; then
     dir="$(dir_of rolldown "$ROLLDOWN")"
     curl -fsSL "https://raw.githubusercontent.com/rolldown/rolldown/refs/tags/v$ROLLDOWN/THIRD-PARTY-LICENSE" -o third-party.txt

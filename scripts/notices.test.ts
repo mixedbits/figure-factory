@@ -393,6 +393,21 @@ describe("a bundle, against evasions", () => {
     expect(check(root, "bundle", path, NOW).problems).toEqual(["@modelcontextprotocol/server@2.6.0 ships, but no notice of the libraries compiled into its files is recorded (scripts/licenses/mcp-sdk-bundled.sh)"]);
   });
 
+  it("allows CC-BY-4.0 for a package's documentation only, named with its address in the notices", () => {
+    const docs = (cc: string) => `Code under the MIT licence; documentation is licensed under ${cc}.\n${MIT}`;
+    expect(problemsWith({ "node_modules/small/LICENSE": docs("CC-BY-4.0") })).toEqual([]);
+    expect(problemsWith({ "node_modules/small/LICENSE": docs("CC-BY-SA-4.0") })).toEqual(["small@1.0.0: its licence file names CC-BY-SA-4.0, which is not allowed, not even for documentation"]);
+    expect(problemsWith({ "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "CC-BY-4.0" }) })).toEqual(['small@1.0.0: licence "CC-BY-4.0" is not on the allowlist']);
+    const root = bundle();
+    const path = manifest(root);
+    put(root, { "node_modules/small/LICENSE": docs("CC-BY-4.0") });
+    writeNotices(root, path);
+    const notices = readFileSync(join(root, "THIRD-PARTY-NOTICES.md"), "utf8");
+    expect(notices).toContain("documentation (not its code) under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)");
+    writeFileSync(join(root, "THIRD-PARTY-NOTICES.md"), notices.replace(/Its licence file puts its documentation.*\n/, ""));
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["small@1.0.0: its documentation is under CC-BY-4.0, and no shipped notice says so with the licence's address"]);
+  });
+
   it("finds an absolute path in any of its forms", () => {
     const paths = ["D:\\builds", "c:/users/x", "\\\\server\\share", "~/dev/x", "/var/folders/ab/T", "/Volumes/Work", "/root/x", "/mnt/c", "%2FUsers%2Fx", "file:%2F%2F%2Fx"];
     for (const where of paths) {

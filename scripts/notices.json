@@ -366,11 +366,11 @@
   "bundled": {
     "@modelcontextprotocol/core@2.6.0": {
       "file": "licenses/mcp-sdk-2.6.0-bundled.md",
-      "sha256": "38d66becba52957f8df8bde6d6c69b5f5ce71c00a2d7fe0c9d5f7a4337aeb405"
+      "sha256": "d020caca5ca4b8ac7ddd4b01ea961f9b635439ad8ca2f91a19f3dce426ef083e"
     },
     "@modelcontextprotocol/server@2.6.0": {
       "file": "licenses/mcp-sdk-2.6.0-bundled.md",
-      "sha256": "38d66becba52957f8df8bde6d6c69b5f5ce71c00a2d7fe0c9d5f7a4337aeb405"
+      "sha256": "d020caca5ca4b8ac7ddd4b01ea961f9b635439ad8ca2f91a19f3dce426ef083e"
     }
   }
 }
