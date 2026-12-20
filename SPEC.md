@@ -118,6 +118,18 @@ write them, and a later build of version 1 may give one of them a meaning of its
     no formulas: at each `t` it is placed so that a `link` fastened to it keeps the length it is drawn with while
     its other end moves, the placement nearest the one before; where none can, it stays where it last was, which
     has to be fixed, as does a part that slides or swings with no link fastened to it.
+    **Physics** (keys of the same `motion`): a part given a `mass` (kg) moves under forces from where it is drawn,
+    starting at its `velocity` ([vx, vy], m/s, down is +vy): it falls under `gravity` (m/s², down; 9.81 when left
+    out), is slowed by `drag` (a force of drag·|v|·v, kg/m), and bounces off other bodies and off parts that are
+    `fixed`, keeping a `bounce` share of the speed they met at (the larger of the two's; 0.5, or 0 for a fixed part,
+    when left out) and sliding with `friction` (the square root of the two's product; 0.3 when left out). A body is
+    a circle when it is a round ellipse and the box around it otherwise; it does not spin. `scale` is how many of the
+    figure's units make a metre (10 when left out). A `link` with a body at one end keeps its drawn length (a rod),
+    or, given a `stiffness` (N/m), is a spring of that natural `length` (in the figure's units; its drawn length
+    when left out) with `damping` (N·s/m). A body's move, turn, grow, slide and swing are ignored; a part with
+    physics but no mass or `fixed`, and a spring that joins no body, have to be fixed. A figure whose parts move by
+    physics plays once unless `loop` says otherwise. Motion is worked out when the figure is drawn and does not
+    depend on the platform.
 11. **Defaults**: what a key means when it is left out.
 
     | Key left out | Read as |
@@ -283,8 +295,8 @@ one into anything that interprets it.
 | A marked atom (`atoms[]`), by its number in the SMILES | `at`, `label`, `color` | `colour` → `color` |  |
 | An interaction (`interactions[]`) between two atoms, by their numbers | `from`, `to`, `label` |  |  |
 | A step (`steps[]`) | `caption`, `show`, `hide`, `focus`, `run`, `move`, `turn`, `grow`, `set`, `view` | `text` → `caption`, `title` → `caption`, `highlight` → `focus` |  |
-| Motion over time of an illustration (`motion`) | `period`, `loop`, `still`, `parts`, `phases` | `duration` → `period`, `repeat` → `loop`, `stages` → `phases` |  |
-| A part that moves over time (`motion.parts.<id>`): each value a number or a formula of `t` | `move`, `turn`, `grow`, `about`, `slide`, `swing`, `show`, `set` | `rotate` → `turn`, `scale` → `grow`, `pivot` → `about`, `visible` → `show`, `along` → `slide`, `rock` → `swing` |  |
+| Motion over time of an illustration (`motion`) | `period`, `loop`, `still`, `gravity`, `scale`, `parts`, `phases` | `duration` → `period`, `repeat` → `loop`, `stages` → `phases`, `g` → `gravity`, `unitsPerMetre` → `scale`, `unitsPerMeter` → `scale` |  |
+| A part that moves over time (`motion.parts.<id>`): each value a number or a formula of `t` | `move`, `turn`, `grow`, `about`, `slide`, `swing`, `show`, `set`, `mass`, `velocity`, `bounce`, `friction`, `drag`, `fixed`, `stiffness`, `damping`, `length` | `rotate` → `turn`, `scale` → `grow`, `pivot` → `about`, `visible` → `show`, `along` → `slide`, `rock` → `swing`, `speed` → `velocity`, `restitution` → `bounce`, `static` → `fixed`, `k` → `stiffness`, `restLength` → `length` |  |
 | A phase of the cycle (`motion.phases[]`) | `from`, `to`, `caption` | `start` → `from`, `end` → `to`, `text` → `caption`, `title` → `caption`, `label` → `caption` |  |
 
 ### Shapes
@@ -387,6 +399,8 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `driven` | 24 |
 | `phases` | 8 |
 | `cycleEntries` | 8 |
+| `bodies` | 16 |
+| `ties` | 24 |
 | `solids` | 40 |
 | `shells` | 8 |
 | `marks` | 24 |
@@ -428,5 +442,15 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `cycleTime` | 0 | 1 |
 | `driveTurn` | -36000 | 36000 |
 | `driveGrow` | 0.05 | 8 |
+| `gravity` | -100 | 100 |
+| `physicsScale` | 0.5 | 1000 |
+| `mass` | 0.001 | 1000 |
+| `velocity` | -100 | 100 |
+| `bounce` | 0 | 1 |
+| `friction` | 0 | 2 |
+| `drag` | 0 | 100 |
+| `stiffness` | 0 | 1000000 |
+| `damping` | 0 | 10000 |
+| `springLength` | 0 | 400 |
 
 <!-- end of tables -->

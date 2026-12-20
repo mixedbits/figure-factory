@@ -178,4 +178,18 @@ export declare const BOUNDS: {
     readonly cycleTime: readonly [0, 1];
     readonly driveTurn: readonly [-36000, 36000];
     readonly driveGrow: readonly [0.05, 8];
+    /**
+     * Physics: gravity (m/s², down), figure units to a metre, a body's mass (kg), each part of its starting velocity
+     * (m/s), its bounce, friction and drag (kg/m), a spring's stiffness (N/m), damping (N·s/m) and natural length.
+     */
+    readonly gravity: readonly [-100, 100];
+    readonly physicsScale: readonly [0.5, 1000];
+    readonly mass: readonly [0.001, 1000];
+    readonly velocity: readonly [-100, 100];
+    readonly bounce: readonly [0, 1];
+    readonly friction: readonly [0, 2];
+    readonly drag: readonly [0, 100];
+    readonly stiffness: readonly [0, 1000000];
+    readonly damping: readonly [0, 10000];
+    readonly springLength: readonly [0, 400];
 };

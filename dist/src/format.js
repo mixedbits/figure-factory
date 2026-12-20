@@ -134,8 +134,8 @@ export const OBJECTS = {
     atom: object(["at", "label", "color"], { colour: "color" }),
     interaction: object(["from", "to", "label"]),
     step: object(["caption", "show", "hide", "focus", "run", "move", "turn", "grow", "set", "view"], { text: "caption", title: "caption", highlight: "focus" }),
-    motion: object(["period", "loop", "still", "parts", "phases"], { duration: "period", repeat: "loop", stages: "phases" }),
-    driven: object(["move", "turn", "grow", "about", "slide", "swing", "show", "set"], { rotate: "turn", scale: "grow", pivot: "about", visible: "show", along: "slide", rock: "swing" }),
+    motion: object(["period", "loop", "still", "gravity", "scale", "parts", "phases"], { duration: "period", repeat: "loop", stages: "phases", g: "gravity", unitsPerMetre: "scale", unitsPerMeter: "scale" }),
+    driven: object(["move", "turn", "grow", "about", "slide", "swing", "show", "set", "mass", "velocity", "bounce", "friction", "drag", "fixed", "stiffness", "damping", "length"], { rotate: "turn", scale: "grow", pivot: "about", visible: "show", along: "slide", rock: "swing", speed: "velocity", restitution: "bounce", static: "fixed", k: "stiffness", restLength: "length" }),
     phase: object(["from", "to", "caption"], { start: "from", end: "to", text: "caption", title: "caption", label: "caption" }),
 };
 /** The keys every solid may have, whatever its shape. */
@@ -379,4 +379,18 @@ export const BOUNDS = {
     cycleTime: [0, 1],
     driveTurn: [-36_000, 36_000],
     driveGrow: [0.05, 8],
+    /**
+     * Physics: gravity (m/s², down), figure units to a metre, a body's mass (kg), each part of its starting velocity
+     * (m/s), its bounce, friction and drag (kg/m), a spring's stiffness (N/m), damping (N·s/m) and natural length.
+     */
+    gravity: [-100, 100],
+    physicsScale: [0.5, 1000],
+    mass: [0.001, 1000],
+    velocity: [-100, 100],
+    bounce: [0, 1],
+    friction: [0, 2],
+    drag: [0, 100],
+    stiffness: [0, 1_000_000],
+    damping: [0, 10_000],
+    springLength: [0, 400],
 };

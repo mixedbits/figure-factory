@@ -7,6 +7,7 @@ import { quoted, type Report } from "../report.ts";
 import type { Pt } from "../svg.ts";
 import type { AboutDraft, DrivenDraft, Formula, PhaseDraft } from "./drive.ts";
 import { type Joint, solveLinkages } from "./linkage.ts";
+import { isPhysical, planPhysics } from "./physics.ts";
 import { addVariants, bodyKey, draftStep, figureLookup, type Plan, type Target, variantKey } from "./plan.ts";
 
 /**
@@ -31,6 +32,8 @@ export interface CyclePlan {
   /** By key: how seen it is through the cycle, as times and opacities. */
   fades: Map<string, [number, number][]>;
   phases: PhaseDraft[];
+  /** Bodies moved by physics, which travel far: their labels go with them, rather than their leaders stretching. */
+  carry: Set<string>;
 }
 
 /** Frames of a cycle: enough that a turn between two is a few degrees, few enough to keep the timeline small. */
@@ -191,7 +194,7 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
   const lookup = figureLookup(scene);
   const frames = framesFor(drive.period);
   const plan: Plan = { steps: [], hidden: new Set(), draw: new Set(), pulse: new Set(), ring: new Set(), solid: false };
-  const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat: drive.loop, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases };
+  const cycle: CyclePlan = { period: Math.round(drive.period * 1000), repeat: drive.loop, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases, carry: new Set() };
   const middles = middlesOf(scene);
   const joints: Joint[] = [];
   for (const draft of drive.parts) {
@@ -207,6 +210,8 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
     }
     const part = scene.parts[target.part]!;
     if (draft.set !== undefined) planSet(scene, part, target, draft, cycle);
+    // A body moves under forces, planned with the others once every driven part is posed.
+    if (isPhysical(draft, part)) continue;
     const follows = draft.slide !== undefined || draft.swing !== undefined;
     if (!moves(draft) && !follows) continue;
     if (part.link !== undefined) {
@@ -227,6 +232,9 @@ export function planCycle(figure: Figure, out: Report): Plan | undefined {
     const about = aboutPoint(draft.about, `${draft.where}.about`, scene, out) ?? middle;
     cycle.poses.set(target.key, posesOf(draft, middle, about, frames, drive.loop, out));
   }
+  const simulated = planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, out);
+  // A simulation does not come back to where it began: it plays once unless told to loop.
+  if (simulated && !drive.loopSaid) cycle.repeat = false;
   solveLinkages(joints, scene, middles, cycle.poses, frames, out);
   // A part's copies in other materials are wherever it is.
   for (const [key, poses] of [...cycle.poses]) {

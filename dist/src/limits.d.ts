@@ -43,6 +43,9 @@ export declare const LIMITS: {
     readonly driven: 24;
     readonly phases: 8;
     readonly cycleEntries: 8;
+    /** Physics: bodies that move or stand fixed, and the rods and springs joining them. */
+    readonly bodies: 16;
+    readonly ties: 24;
     /** A 3D scene: its solids, the shells of one ball, each kind of mark, the points of an outline or a profile. */
     readonly solids: 40;
     readonly shells: 8;

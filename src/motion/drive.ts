@@ -1,5 +1,5 @@
 import { compile, type Fn } from "../expr.ts";
-import { BOUNDS, MATERIAL_ALIASES, MATERIALS, OBJECTS } from "../format.ts";
+import { BOUNDS, type Bounds, MATERIAL_ALIASES, MATERIALS, OBJECTS } from "../format.ts";
 import { LIMITS } from "../limits.ts";
 import { type Bag, isBag, listOf, numberOf, textOf } from "../read.ts";
 import { clamped, Entry, nameIn } from "../reading.ts";
@@ -40,6 +40,25 @@ export interface DrivenDraft {
   show?: [number, number][];
   /** From each time on, the material the part is drawn in; before the first, its own. */
   set?: { t: number; material: string }[];
+  /** Physics (`physics.ts`): what is said of a body, a fixed part or a spring. */
+  body?: BodyDraft;
+}
+
+/**
+ * What a part says of itself for physics. A `mass` makes it a body that moves under forces; `fixed` makes it
+ * something bodies hit and stop against; on a link, `stiffness` makes it a spring (a link joined to a body and given
+ * none is a rod). Units: kg, m/s, kg/m, N/m and N·s/m; `length` in the figure's units.
+ */
+export interface BodyDraft {
+  mass?: number;
+  velocity?: Pt;
+  bounce?: number;
+  friction?: number;
+  drag?: number;
+  fixed?: boolean;
+  stiffness?: number;
+  damping?: number;
+  length?: number;
 }
 
 export interface PhaseDraft {
@@ -57,6 +76,12 @@ export interface DriveDraft {
   still: number;
   parts: DrivenDraft[];
   phases: PhaseDraft[];
+  /** Physics: gravity, in m/s² downward, when the motion says. */
+  gravity?: number;
+  /** Physics: how many of the figure's units make a metre, when the motion says. */
+  scale?: number;
+  /** Whether `loop` was said; a simulation that was not told to loop plays once. */
+  loopSaid: boolean;
 }
 
 const PERIOD = 4;
@@ -177,6 +202,54 @@ function readSet(entry: Entry, out: Report): DrivenDraft["set"] {
   return set;
 }
 
+/** A number within its bounds (held to them with a word), written down; nothing when it is not a number. */
+function readNumber(entry: Entry, key: string, bounds: Bounds, out: Report): number | undefined {
+  const raw = entry.raw(key);
+  if (raw === undefined) return undefined;
+  const value = numberOf(raw);
+  if (value === undefined) {
+    out.warn(`${entry.where}.${key}`, `must be a number from ${bounds[0]} to ${bounds[1]}; ignored`);
+    return undefined;
+  }
+  const kept = clamped(value, bounds, `${entry.where}.${key}`, out);
+  entry.put(key, kept);
+  return kept;
+}
+
+/** What a part says of itself for physics, or nothing when it says nothing. */
+function readBody(entry: Entry, out: Report): BodyDraft | undefined {
+  const body: BodyDraft = {};
+  const numbers = [
+    ["mass", BOUNDS.mass],
+    ["bounce", BOUNDS.bounce],
+    ["friction", BOUNDS.friction],
+    ["drag", BOUNDS.drag],
+    ["stiffness", BOUNDS.stiffness],
+    ["damping", BOUNDS.damping],
+    ["length", BOUNDS.springLength],
+  ] as const;
+  for (const [key, bounds] of numbers) {
+    const value = readNumber(entry, key, bounds, out);
+    if (value !== undefined) body[key] = value;
+  }
+  const velocity = entry.raw("velocity");
+  if (velocity !== undefined) {
+    const x = Array.isArray(velocity) && velocity.length === 2 ? numberOf(velocity[0]) : undefined;
+    const y = Array.isArray(velocity) && velocity.length === 2 ? numberOf(velocity[1]) : undefined;
+    if (x === undefined || y === undefined) out.warn(`${entry.where}.velocity`, "must be [vx, vy] in metres a second (down is +vy); ignored");
+    else {
+      body.velocity = { x: clamped(x, BOUNDS.velocity, `${entry.where}.velocity[0]`, out), y: clamped(y, BOUNDS.velocity, `${entry.where}.velocity[1]`, out) };
+      entry.put("velocity", [body.velocity.x, body.velocity.y]);
+    }
+  }
+  const fixed = entry.raw("fixed");
+  if (typeof fixed === "boolean") {
+    body.fixed = fixed;
+    entry.put("fixed", fixed);
+  } else if (fixed !== undefined) out.warn(`${entry.where}.fixed`, "must be true or false; ignored");
+  return Object.keys(body).length > 0 ? body : undefined;
+}
+
 function readDriven(ref: string, raw: Bag, out: Report): { draft: DrivenDraft; written: Bag | undefined } {
   const where = `motion.parts.${quoted(ref)}`;
   const entry = new Entry(raw, OBJECTS.driven, where, out);
@@ -208,6 +281,8 @@ function readDriven(ref: string, raw: Bag, out: Report): { draft: DrivenDraft; w
   if (show !== undefined) draft.show = show;
   const set = readSet(entry, out);
   if (set !== undefined) draft.set = set;
+  const body = readBody(entry, out);
+  if (body !== undefined) draft.body = body;
   return { draft, written: entry.canon };
 }
 
@@ -259,7 +334,7 @@ export function readDrive(bag: Bag, out: Report): Drive {
     return { draft: undefined, written: undefined };
   }
   const motion = new Entry(value, OBJECTS.motion, "motion", out);
-  const draft: DriveDraft = { period: PERIOD, loop: true, still: 0, parts: [], phases: [] };
+  const draft: DriveDraft = { period: PERIOD, loop: true, still: 0, parts: [], phases: [], loopSaid: false };
   const period = numberOf(motion.raw("period"));
   if (period !== undefined) {
     draft.period = clamped(period, BOUNDS.period, "motion.period", out);
@@ -268,8 +343,13 @@ export function readDrive(bag: Bag, out: Report): Drive {
   const loop = motion.raw("loop");
   if (typeof loop === "boolean") {
     draft.loop = loop;
+    draft.loopSaid = true;
     motion.put("loop", loop);
   }
+  const gravity = readNumber(motion, "gravity", BOUNDS.gravity, out);
+  if (gravity !== undefined) draft.gravity = gravity;
+  const scale = readNumber(motion, "scale", BOUNDS.physicsScale, out);
+  if (scale !== undefined) draft.scale = scale;
   const still = numberOf(motion.raw("still"));
   if (still !== undefined) {
     draft.still = clamped(still, BOUNDS.cycleTime, "motion.still", out);

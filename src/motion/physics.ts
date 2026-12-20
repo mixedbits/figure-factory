@@ -1,0 +1,624 @@
+import { buildParts, type BodyPose } from "../figure/scene.ts";
+import type { Part, Scene } from "../figure/types.ts";
+import { LIMITS } from "../limits.ts";
+import { quoted, type Report } from "../report.ts";
+import type { Pt } from "../svg.ts";
+import type { BodyDraft, DriveDraft, DrivenDraft } from "./drive.ts";
+import { bodyKey, type Lookup } from "./plan.ts";
+
+/**
+ * Physics: motion that comes from forces rather than from a formula or a mechanism. Parts with a `mass` are bodies
+ * that fall under gravity, are pulled by springs, slowed by drag and friction, and bounce off each other and off
+ * parts that are `fixed` (a floor, a wall); a `link` joined to a body is a rod that keeps its drawn length, or a
+ * spring when it is given a `stiffness`. Bodies slide and fall but do not spin.
+ *
+ * The simulation runs when the figure is drawn, in fixed steps of a millisecond, and is sampled into the same poses
+ * a formula gives: the player still receives only numbers. It uses only + − × ÷ and square roots, which every
+ * platform computes alike, so the same spec gives the same frames everywhere. Each step: forces change the bodies'
+ * speeds, the bodies move, rods and contacts put them back where they may be, their speeds are taken from how far
+ * they went, and then a contact's bounce and friction change those speeds (position-based dynamics in small steps).
+ */
+
+/** Seconds of one step of the simulation. */
+export const STEP = 0.001;
+/** The fastest a body goes, m/s. */
+const TOP_SPEED = 100;
+/** Gravity (m/s²) and figure units to a metre, when the motion does not say. */
+export const GRAVITY = 9.81;
+export const SCALE = 10;
+const BOUNCE = 0.5;
+const FRICTION = 0.3;
+/** Rounds of putting rods back to their length in one step. */
+const ROUNDS = 4;
+/** How fast a spring may ring, as a fraction of a radian a step, for a step to follow it closely. */
+const RING = 0.5;
+
+/** A body in the simulation, in metres and seconds. A fixed one has no inverse mass and never moves. */
+export interface SimBody {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** 1 / mass; 0 for a fixed part. */
+  w: number;
+  /** Its radius when it is a circle; a box otherwise. */
+  radius?: number;
+  /** Half its width and height (a circle's are its radius). */
+  hw: number;
+  hh: number;
+  bounce: number;
+  friction: number;
+  drag: number;
+}
+
+/** One end of a tie: a point on a body (offset from its middle), or a point that stays where it is. */
+export type TieEnd = { body: number; dx: number; dy: number } | { at: Pt };
+
+/** A rod (no stiffness: it keeps its length) or a spring between two ends. */
+export interface SimTie {
+  a: TieEnd;
+  b: TieEnd;
+  /** A rod's length, or a spring's natural length. */
+  length: number;
+  stiffness?: number;
+  damping: number;
+}
+
+export interface World {
+  bodies: SimBody[];
+  ties: SimTie[];
+  /** m/s², down. */
+  gravity: number;
+}
+
+/** A touch between two bodies: the way from the first to the second, and how far they overlap; nothing if apart. */
+function touch(a: SimBody, b: SimBody): { nx: number; ny: number; depth: number } | undefined {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  // Too far apart for their boxes to meet.
+  if (Math.abs(dx) >= a.hw + b.hw || Math.abs(dy) >= a.hh + b.hh) return undefined;
+  if (a.radius !== undefined && b.radius !== undefined) {
+    const apart = Math.sqrt(dx * dx + dy * dy);
+    const depth = a.radius + b.radius - apart;
+    if (depth <= 0) return undefined;
+    return apart > 1e-12 ? { nx: dx / apart, ny: dy / apart, depth } : { nx: 0, ny: 1, depth };
+  }
+  if (a.radius === undefined && b.radius === undefined) {
+    const ox = a.hw + b.hw - Math.abs(dx);
+    const oy = a.hh + b.hh - Math.abs(dy);
+    return ox < oy ? { nx: dx < 0 ? -1 : 1, ny: 0, depth: ox } : { nx: 0, ny: dy < 0 ? -1 : 1, depth: oy };
+  }
+  // A circle and a box: the way is worked out from the box to the circle, and turned round when the box is second.
+  const box = a.radius === undefined ? a : b;
+  const circle = a.radius === undefined ? b : a;
+  const sign = a.radius === undefined ? 1 : -1;
+  const radius = circle.radius!;
+  const cx = circle.x - box.x;
+  const cy = circle.y - box.y;
+  let found: { nx: number; ny: number; depth: number };
+  if (Math.abs(cx) <= box.hw && Math.abs(cy) <= box.hh) {
+    // Its middle is inside the box: out by the nearer side.
+    const ox = box.hw - Math.abs(cx) + radius;
+    const oy = box.hh - Math.abs(cy) + radius;
+    found = ox < oy ? { nx: cx < 0 ? -1 : 1, ny: 0, depth: ox } : { nx: 0, ny: cy < 0 ? -1 : 1, depth: oy };
+  } else {
+    const ex = cx - Math.max(-box.hw, Math.min(box.hw, cx));
+    const ey = cy - Math.max(-box.hh, Math.min(box.hh, cy));
+    const apart = Math.sqrt(ex * ex + ey * ey);
+    if (apart >= radius) return undefined;
+    found = { nx: ex / apart, ny: ey / apart, depth: radius - apart };
+  }
+  return { nx: found.nx * sign, ny: found.ny * sign, depth: found.depth };
+}
+
+function endWeight(end: TieEnd, bodies: readonly SimBody[]): number {
+  return "at" in end ? 0 : bodies[end.body]!.w;
+}
+
+/**
+ * The work of one run, laid out once in flat arrays, so that a step makes nothing new. A tie's end is a body (its
+ * index, and the end's offset from the body's middle) or, when the index is −1, a point that stays where it is.
+ */
+class Run {
+  readonly n: number;
+  readonly fx: Float64Array;
+  readonly fy: Float64Array;
+  /** Speeds at the start of the step, and after the forces, before anything put the bodies back. */
+  readonly sx: Float64Array;
+  readonly sy: Float64Array;
+  readonly mx: Float64Array;
+  readonly my: Float64Array;
+  /** Where each body was at the start of the step. */
+  readonly px: Float64Array;
+  readonly py: Float64Array;
+  /** By pair (i·n + j): 1 when the two are tied together and do not collide. */
+  readonly tied: Uint8Array;
+  readonly ties: number;
+  readonly ta: Int32Array;
+  readonly tb: Int32Array;
+  readonly tax: Float64Array;
+  readonly tay: Float64Array;
+  readonly tbx: Float64Array;
+  readonly tby: Float64Array;
+  readonly length: Float64Array;
+  /** A spring's stiffness, or −1 for a rod. */
+  readonly stiffness: Float64Array;
+  readonly damping: Float64Array;
+  /** Each rod's line at the start of the step. */
+  readonly lx: Float64Array;
+  readonly ly: Float64Array;
+  /** The contacts of a step: the pair, the way from the first to the second, the overlap, the speed they met at. */
+  contacts = 0;
+  readonly ci: Int32Array;
+  readonly cj: Int32Array;
+  readonly cnx: Float64Array;
+  readonly cny: Float64Array;
+  readonly depth: Float64Array;
+  readonly met: Float64Array;
+
+  constructor(world: World) {
+    const n = world.bodies.length;
+    const t = world.ties.length;
+    const pairs = Math.max(1, (n * (n - 1)) / 2);
+    this.n = n;
+    this.ties = t;
+    const bodies = (): Float64Array => new Float64Array(n);
+    const ties = (): Float64Array => new Float64Array(t);
+    const contacts = (): Float64Array => new Float64Array(pairs);
+    this.fx = bodies();
+    this.fy = bodies();
+    this.sx = bodies();
+    this.sy = bodies();
+    this.mx = bodies();
+    this.my = bodies();
+    this.px = bodies();
+    this.py = bodies();
+    this.tax = ties();
+    this.tay = ties();
+    this.tbx = ties();
+    this.tby = ties();
+    this.length = ties();
+    this.stiffness = ties();
+    this.damping = ties();
+    this.lx = ties();
+    this.ly = ties();
+    this.ta = new Int32Array(t);
+    this.tb = new Int32Array(t);
+    this.tied = new Uint8Array(n * n);
+    world.ties.forEach((tie, k) => {
+      for (const [end, index, x, y] of [[tie.a, this.ta, this.tax, this.tay], [tie.b, this.tb, this.tbx, this.tby]] as const) {
+        index[k] = "at" in end ? -1 : end.body;
+        x[k] = "at" in end ? end.at.x : end.dx;
+        y[k] = "at" in end ? end.at.y : end.dy;
+      }
+      this.length[k] = tie.length;
+      this.stiffness[k] = tie.stiffness ?? -1;
+      this.damping[k] = tie.damping;
+      const [a, b] = [this.ta[k]!, this.tb[k]!];
+      if (a !== -1 && b !== -1) this.tied[Math.min(a, b) * n + Math.max(a, b)] = 1;
+    });
+    this.ci = new Int32Array(pairs);
+    this.cj = new Int32Array(pairs);
+    this.cnx = contacts();
+    this.cny = contacts();
+    this.depth = contacts();
+    this.met = contacts();
+  }
+}
+
+/** One step of `dt` seconds. The world's bodies are changed in place. */
+function step(world: World, run: Run, dt: number): void {
+  const bodies = world.bodies;
+  const n = run.n;
+  const { fx, fy, ta, tb, tax, tay, tbx, tby } = run;
+  for (let k = 0; k < n; k++) {
+    const body = bodies[k]!;
+    fx[k] = 0;
+    fy[k] = 0;
+    run.sx[k] = body.vx;
+    run.sy[k] = body.vy;
+    run.px[k] = body.x;
+    run.py[k] = body.y;
+  }
+  // Springs pull both ends toward their natural length, and their damping resists the ends' moving apart.
+  for (let k = 0; k < run.ties; k++) {
+    const stiffness = run.stiffness[k]!;
+    if (stiffness < 0) continue;
+    const a = ta[k]!;
+    const b = tb[k]!;
+    const ax = a === -1 ? tax[k]! : bodies[a]!.x + tax[k]!;
+    const ay = a === -1 ? tay[k]! : bodies[a]!.y + tay[k]!;
+    const bx = b === -1 ? tbx[k]! : bodies[b]!.x + tbx[k]!;
+    const by = b === -1 ? tby[k]! : bodies[b]!.y + tby[k]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const length = Math.sqrt(dx * dx + dy * dy);
+    if (length < 1e-12) continue;
+    const nx = dx / length;
+    const ny = dy / length;
+    const rvx = (b === -1 ? 0 : bodies[b]!.vx) - (a === -1 ? 0 : bodies[a]!.vx);
+    const rvy = (b === -1 ? 0 : bodies[b]!.vy) - (a === -1 ? 0 : bodies[a]!.vy);
+    const force = stiffness * (length - run.length[k]!) + run.damping[k]! * (nx * rvx + ny * rvy);
+    if (a !== -1) {
+      fx[a] = fx[a]! + force * nx;
+      fy[a] = fy[a]! + force * ny;
+    }
+    if (b !== -1) {
+      fx[b] = fx[b]! - force * nx;
+      fy[b] = fy[b]! - force * ny;
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    const body = bodies[k]!;
+    if (body.w !== 0) {
+      body.vx += fx[k]! * body.w * dt;
+      body.vy += (fy[k]! * body.w + world.gravity) * dt;
+      // Drag (−drag·|v|·v), taken as a share of the speed so that it slows a body and never turns it round.
+      let speed = Math.sqrt(body.vx * body.vx + body.vy * body.vy);
+      if (body.drag > 0) {
+        const keep = 1 / (1 + body.drag * speed * body.w * dt);
+        body.vx *= keep;
+        body.vy *= keep;
+        speed *= keep;
+      }
+      if (speed > TOP_SPEED) {
+        body.vx *= TOP_SPEED / speed;
+        body.vy *= TOP_SPEED / speed;
+      }
+      body.x += body.vx * dt;
+      body.y += body.vy * dt;
+    }
+    run.mx[k] = body.vx;
+    run.my[k] = body.vy;
+  }
+  // Rods put their ends back at their length, each end moved in proportion to how light it is, along the line the
+  // rod lay on at the start of the step (SHAKE): moved along the new line instead, a pendulum would slowly lose its
+  // swing. A few rounds, so that rods joined in a chain all come right.
+  let rods = false;
+  for (let k = 0; k < run.ties; k++) {
+    if (run.stiffness[k]! >= 0) continue;
+    rods = true;
+    const a = ta[k]!;
+    const b = tb[k]!;
+    run.lx[k] = (b === -1 ? tbx[k]! : run.px[b]! + tbx[k]!) - (a === -1 ? tax[k]! : run.px[a]! + tax[k]!);
+    run.ly[k] = (b === -1 ? tby[k]! : run.py[b]! + tby[k]!) - (a === -1 ? tay[k]! : run.py[a]! + tay[k]!);
+  }
+  for (let round = 0; rods && round < ROUNDS; round++) {
+    let worst = 0;
+    for (let k = 0; k < run.ties; k++) {
+      if (run.stiffness[k]! >= 0) continue;
+      const a = ta[k]!;
+      const b = tb[k]!;
+      const wa = a === -1 ? 0 : bodies[a]!.w;
+      const wb = b === -1 ? 0 : bodies[b]!.w;
+      if (wa + wb === 0) continue;
+      const dx = (b === -1 ? tbx[k]! : bodies[b]!.x + tbx[k]!) - (a === -1 ? tax[k]! : bodies[a]!.x + tax[k]!);
+      const dy = (b === -1 ? tby[k]! : bodies[b]!.y + tby[k]!) - (a === -1 ? tay[k]! : bodies[a]!.y + tay[k]!);
+      const length = Math.sqrt(dx * dx + dy * dy);
+      const goal = run.length[k]!;
+      worst = Math.max(worst, Math.abs(length - goal));
+      const lx = run.lx[k]!;
+      const ly = run.ly[k]!;
+      const across = Math.sqrt(lx * lx + ly * ly);
+      if (length < 1e-12 && across < 1e-12) continue;
+      // How far to bring the ends together along the old line: the nearer root of |d − s·u| = length. Where the
+      // old line can't reach (or there is none), along the new one.
+      let ux = length < 1e-12 ? lx / across : dx / length;
+      let uy = length < 1e-12 ? ly / across : dy / length;
+      let shift = length - goal;
+      if (across >= 1e-12) {
+        const along = (dx * lx + dy * ly) / across;
+        const room = along * along - length * length + goal * goal;
+        if (room >= 0) {
+          ux = lx / across;
+          uy = ly / across;
+          shift = along - Math.sqrt(room);
+        }
+      }
+      const share = shift / (wa + wb);
+      if (a !== -1 && wa !== 0) {
+        bodies[a]!.x += ux * share * wa;
+        bodies[a]!.y += uy * share * wa;
+      }
+      if (b !== -1 && wb !== 0) {
+        bodies[b]!.x -= ux * share * wb;
+        bodies[b]!.y -= uy * share * wb;
+      }
+    }
+    if (worst < 1e-9) break;
+  }
+  // Bodies that overlap are pushed apart, each in proportion to how light it is.
+  run.contacts = 0;
+  for (let i = 0; i < n; i++) {
+    const a = bodies[i]!;
+    for (let j = i + 1; j < n; j++) {
+      const b = bodies[j]!;
+      const weight = a.w + b.w;
+      if (weight === 0 || run.tied[i * n + j] === 1) continue;
+      const found = touch(a, b);
+      if (found === undefined) continue;
+      const share = found.depth / weight;
+      a.x -= found.nx * share * a.w;
+      a.y -= found.ny * share * a.w;
+      b.x += found.nx * share * b.w;
+      b.y += found.ny * share * b.w;
+      // How fast they met: their speeds at the start and the end of the step, taken at the moment in the step
+      // they began to overlap, worked out from how far into each other they went.
+      const first = -(found.nx * (run.sx[j]! - run.sx[i]!) + found.ny * (run.sy[j]! - run.sy[i]!));
+      const last = -(found.nx * (run.mx[j]! - run.mx[i]!) + found.ny * (run.my[j]! - run.my[i]!));
+      const closed = ((first + last) / 2) * dt;
+      const into = closed > 1e-12 ? Math.max(0, Math.min(1, 1 - found.depth / closed)) : 0;
+      const c = run.contacts++;
+      run.ci[c] = i;
+      run.cj[c] = j;
+      run.cnx[c] = found.nx;
+      run.cny[c] = found.ny;
+      run.depth[c] = found.depth;
+      run.met[c] = -(first + (last - first) * into);
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    const body = bodies[k]!;
+    if (body.w === 0) continue;
+    body.vx = (body.x - run.px[k]!) / dt;
+    body.vy = (body.y - run.py[k]!) / dt;
+  }
+  // A contact's bounce sends the bodies apart at a share of the speed they met at; a slow touch does not bounce.
+  // Friction slows their sliding past each other by at most its coefficient times how hard they pressed together.
+  const slow = 2 * Math.abs(world.gravity) * dt + 1e-9;
+  for (let c = 0; c < run.contacts; c++) {
+    const a = bodies[run.ci[c]!]!;
+    const b = bodies[run.cj[c]!]!;
+    const nx = run.cnx[c]!;
+    const ny = run.cny[c]!;
+    const depth = run.depth[c]!;
+    const met = run.met[c]!;
+    const weight = a.w + b.w;
+    const rx = b.vx - a.vx;
+    const ry = b.vy - a.vy;
+    const normal = nx * rx + ny * ry;
+    const bounce = Math.max(a.bounce, b.bounce);
+    const wanted = met < -slow ? -bounce * met : 0;
+    const change = wanted - normal;
+    // A bounce began within the step: by its end the bodies are already apart by the bounce's share of the overlap.
+    if (wanted > 0) {
+      const share = (bounce * depth) / weight;
+      a.x -= nx * share * a.w;
+      a.y -= ny * share * a.w;
+      b.x += nx * share * b.w;
+      b.y += ny * share * b.w;
+    }
+    a.vx -= nx * change * (a.w / weight);
+    a.vy -= ny * change * (a.w / weight);
+    b.vx += nx * change * (b.w / weight);
+    b.vy += ny * change * (b.w / weight);
+    const tx = rx - nx * normal;
+    const ty = ry - ny * normal;
+    const sliding = Math.sqrt(tx * tx + ty * ty);
+    if (sliding < 1e-12) continue;
+    const friction = Math.sqrt(a.friction * b.friction);
+    const slowed = Math.min(sliding, friction * (depth / dt + Math.abs(change)));
+    a.vx += (tx / sliding) * slowed * (a.w / weight);
+    a.vy += (ty / sliding) * slowed * (a.w / weight);
+    b.vx -= (tx / sliding) * slowed * (b.w / weight);
+    b.vy -= (ty / sliding) * slowed * (b.w / weight);
+  }
+}
+
+/**
+ * Runs the world for `seconds` and gives each body's middle at `samples` + 1 evenly spaced times, from the start to
+ * the end. Each sample is reached in whole steps of at most a millisecond.
+ */
+export function simulate(world: World, seconds: number, samples: number): Pt[][] {
+  const perSample = Math.max(1, Math.ceil(seconds / samples / STEP - 1e-9));
+  const dt = seconds / samples / perSample;
+  const run = new Run(world);
+  const track = world.bodies.map((body) => [{ x: body.x, y: body.y }]);
+  for (let sample = 1; sample <= samples; sample++) {
+    for (let k = 0; k < perSample; k++) step(world, run, dt);
+    world.bodies.forEach((body, index) => track[index]!.push({ x: body.x, y: body.y }));
+  }
+  return track;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// From a figure's motion to a world, and back to poses.
+
+/** A part the motion makes physical: a body that moves, or a fixed one. */
+interface Physical {
+  draft: DrivenDraft;
+  key: string;
+  part: Part;
+}
+
+/** Whether a part's entry makes it a body (it has a mass or is fixed), rather than something driven by formulas. */
+export function isPhysical(draft: DrivenDraft, part: Part): boolean {
+  return part.link === undefined && (draft.body?.mass !== undefined || draft.body?.fixed === true);
+}
+
+/** Its shape for collisions, in the figure's units: a circle for a round ellipse, its bounding box for the rest. */
+function shapeOf(part: Part, where: string, out: Report): { middle: Pt; radius?: number; hw: number; hh: number } | undefined {
+  const shape = part.shape;
+  if (shape.kind === "ellipse" && Math.abs(shape.rx - shape.ry) <= 1e-6 * Math.max(shape.rx, shape.ry)) {
+    return { middle: { x: shape.cx, y: shape.cy }, radius: shape.rx, hw: shape.rx, hh: shape.rx };
+  }
+  const box = buildParts({ parts: [part], flows: [] }, { scale: 1, dx: 0, dy: 0 }, false)[0]?.box;
+  if (box === undefined) return undefined;
+  if (shape.kind !== "rect") out.note(where, "is not a circle or an upright rectangle: it collides as the box around it");
+  return { middle: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, hw: box.w / 2, hh: box.h / 2 };
+}
+
+const IGNORED_ON_BODY = "moves under forces: its move, turn, grow, slide and swing are ignored";
+
+/**
+ * Plans the physics of an illustration's motion: the bodies, the fixed parts and the ties between them, simulated
+ * through one period and sampled into `poses` (by body key) at `frames` + 1 times, each moving body's key added to
+ * `carry`. Returns whether anything was simulated. `poses` already holds the bodies moved by formulas, and `joints`
+ * the keys of those solved from their rods: a tie to one of those is not physics.
+ */
+export function planPhysics(
+  drive: DriveDraft,
+  scene: Scene,
+  lookup: Lookup,
+  frames: number,
+  poses: Map<string, BodyPose[]>,
+  joints: ReadonlySet<string>,
+  carry: Set<string>,
+  out: Report,
+): boolean {
+  const physical: Physical[] = [];
+  /** By the index of a link part: what makes it a spring. */
+  const springs = new Map<number, { draft: DrivenDraft; body: BodyDraft }>();
+  for (const draft of drive.parts) {
+    const body = draft.body;
+    if (body === undefined) continue;
+    const target = lookup(draft.ref);
+    if (target?.part === undefined) continue;
+    const part = scene.parts[target.part]!;
+    if (part.link !== undefined) {
+      if (body.stiffness !== undefined) springs.set(target.part, { draft, body });
+      if (body.mass !== undefined || body.fixed !== undefined || body.velocity !== undefined) {
+        out.warn(draft.where, "is a link: a rod, or a spring with \"stiffness\"; its mass, velocity and fixed are ignored");
+      }
+      continue;
+    }
+    if (!isPhysical(draft, part)) {
+      out.leftOut(draft.where, 'has no "mass": give it one to make it move under forces, or "fixed": true for something bodies hit; its physics is ignored');
+      continue;
+    }
+    if (body.stiffness !== undefined || body.damping !== undefined || body.length !== undefined) out.warn(draft.where, "is not a link: stiffness, damping and length are a spring's; ignored");
+    if (draft.move !== undefined || draft.turn !== undefined || draft.grow !== undefined || draft.slide !== undefined || draft.swing !== undefined) out.warn(draft.where, IGNORED_ON_BODY);
+    if (physical.some((one) => one.key === target.key)) {
+      out.warn(draft.where, "is part of a body another entry already makes physical (parts fused together move as one); ignored");
+      continue;
+    }
+    if (physical.length >= LIMITS.bodies) {
+      out.leftOut(draft.where, `is one body too many: at most ${LIMITS.bodies} bodies, moving and fixed; left out`);
+      continue;
+    }
+    if (body.fixed === true && body.mass !== undefined) out.warn(draft.where, "is fixed: it never moves, so its mass is ignored");
+    physical.push({ draft, key: target.key, part });
+  }
+  if (!physical.some((one) => one.draft.body?.fixed !== true)) {
+    if (physical.length > 0 || springs.size > 0) out.note("motion.parts", 'nothing has a "mass", so nothing moves under forces');
+    return false;
+  }
+  const scale = drive.scale ?? SCALE;
+  const bodies: SimBody[] = [];
+  const middles: Pt[] = [];
+  const keys: string[] = [];
+  /** The entry each body is from, in the bodies' order. */
+  const owners: Physical[] = [];
+  for (const one of physical) {
+    const shape = shapeOf(one.part, one.draft.where, out);
+    if (shape === undefined) continue;
+    const body = one.draft.body!;
+    const fixed = body.fixed === true;
+    bodies.push({
+      x: shape.middle.x / scale,
+      y: shape.middle.y / scale,
+      vx: fixed ? 0 : (body.velocity?.x ?? 0),
+      vy: fixed ? 0 : (body.velocity?.y ?? 0),
+      w: fixed ? 0 : 1 / body.mass!,
+      ...(shape.radius === undefined ? {} : { radius: shape.radius / scale }),
+      hw: shape.hw / scale,
+      hh: shape.hh / scale,
+      bounce: body.bounce ?? (fixed ? 0 : BOUNCE),
+      friction: body.friction ?? FRICTION,
+      drag: fixed ? 0 : (body.drag ?? 0),
+    });
+    middles.push(shape.middle);
+    keys.push(one.key);
+    owners.push(one);
+  }
+  const ties = tiesOf(scene, keys, middles, bodies, springs, scale, poses, joints, out);
+  bodies.forEach((body, i) => {
+    if (body.w === 0) return;
+    const inside = bodies.findIndex((other, j) => j !== i && (other.w === 0 || j < i) && (touch(body, other)?.depth ?? 0) > 1e-9);
+    if (inside !== -1) out.note(owners[i]!.draft.where, `starts overlapping "${quoted(owners[inside]!.draft.ref)}" and is pushed out at once: draw it clear (a floor and walls are parts of their own)`);
+  });
+  const world: World = { bodies, ties, gravity: drive.gravity ?? GRAVITY };
+  const track = simulate(world, drive.period, frames);
+  const reach = LIMITS.coordMax - LIMITS.coordMin;
+  const held = (value: number): number => Math.max(-reach, Math.min(reach, value));
+  bodies.forEach((body, index) => {
+    if (body.w === 0) return;
+    const path = track[index]!;
+    const start = path[0]!;
+    let gone: number | undefined;
+    const list: BodyPose[] = path.map((at, k) => {
+      const x = at.x * scale;
+      const y = at.y * scale;
+      if (gone === undefined && (x < LIMITS.coordMin || x > LIMITS.coordMax || y < LIMITS.coordMin || y > LIMITS.coordMax)) gone = k / frames;
+      return { dx: held((at.x - start.x) * scale), dy: held((at.y - start.y) * scale), rot: 0, scale: 1 };
+    });
+    if (gone !== undefined) out.note(owners[index]!.draft.where, `leaves the picture at t = ${Math.round(gone * 1000) / 1000}: give it a floor or a wall ("fixed": true) to stop against`);
+    poses.set(keys[index]!, list);
+    carry.add(keys[index]!);
+  });
+  return true;
+}
+
+/** The rods and springs: every link with a moving body at one end at least. */
+function tiesOf(
+  scene: Scene,
+  keys: readonly string[],
+  middles: readonly Pt[],
+  bodies: readonly SimBody[],
+  springs: ReadonlyMap<number, { draft: DrivenDraft; body: BodyDraft }>,
+  scale: number,
+  poses: ReadonlyMap<string, BodyPose[]>,
+  joints: ReadonlySet<string>,
+  out: Report,
+): SimTie[] {
+  const ties: SimTie[] = [];
+  const used = new Set<number>();
+  scene.parts.forEach((part, index) => {
+    const link = part.link;
+    if (link === undefined || part.variantOf !== undefined) return;
+    const ends = [link.from, link.to].map((end) => {
+      const key = end.part === undefined ? undefined : bodyKey(scene.parts, end.part);
+      const body = key === undefined ? -1 : keys.indexOf(key);
+      return { end, key, body };
+    });
+    const moving = ends.filter((one) => one.body !== -1 && bodies[one.body]!.w > 0);
+    if (moving.length === 0) return;
+    // A link to a part solved from its rods belongs to the linkage, which follows the body.
+    if (ends.some((one) => one.key !== undefined && joints.has(one.key))) return;
+    if (ends[0]!.key !== undefined && ends[0]!.key === ends[1]!.key) return;
+    const where = springs.get(index)?.draft.where ?? `parts[${index}]`;
+    if (ties.length >= LIMITS.ties) {
+      out.leftOut(where, `is one rod or spring too many: at most ${LIMITS.ties}; left out`);
+      return;
+    }
+    const tieEnds = ends.map((one): TieEnd => {
+      if (one.body !== -1) return { body: one.body, dx: (one.end.at.x - middles[one.body]!.x) / scale, dy: (one.end.at.y - middles[one.body]!.y) / scale };
+      if (one.key !== undefined && poses.has(one.key)) out.warn(where, "is fastened to a part moved by formulas: physics holds that end where it is drawn");
+      return { at: { x: one.end.at.x / scale, y: one.end.at.y / scale } };
+    });
+    const drawn = Math.sqrt((link.to.at.x - link.from.at.x) ** 2 + (link.to.at.y - link.from.at.y) ** 2) / scale;
+    const spring = springs.get(index);
+    used.add(index);
+    if (spring === undefined) {
+      ties.push({ a: tieEnds[0]!, b: tieEnds[1]!, length: drawn, damping: 0 });
+      return;
+    }
+    const weight = tieEnds.reduce((sum, end) => sum + endWeight(end, bodies), 0);
+    // A spring stiffer, or more damped, than a step can follow closely is softened to what it can, with a word.
+    const stiffest = (RING / STEP) ** 2 / weight;
+    const most = RING / (STEP * weight);
+    let stiffness = spring.body.stiffness!;
+    let damping = spring.body.damping ?? 0;
+    if (stiffness > stiffest) {
+      out.note(spring.draft.where, `is too stiff for its masses to follow (${stiffness} N/m); ${Math.round(stiffest)} N/m used`);
+      stiffness = stiffest;
+    }
+    if (damping > most) {
+      out.note(spring.draft.where, `is damped more than its masses can follow (${damping} N·s/m); ${Math.round(most)} N·s/m used`);
+      damping = most;
+    }
+    ties.push({ a: tieEnds[0]!, b: tieEnds[1]!, length: spring.body.length === undefined ? drawn : spring.body.length / scale, stiffness, damping });
+  });
+  for (const [index, spring] of springs) if (!used.has(index)) out.leftOut(spring.draft.where, `"${quoted(spring.draft.ref)}" joins no body with a mass: a spring moves nothing here`);
+  return ties;
+}

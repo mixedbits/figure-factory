@@ -124,6 +124,57 @@ function readSet(entry, out) {
     entry.put("set", set.map(({ t, material }) => [t, material]));
     return set;
 }
+/** A number within its bounds (held to them with a word), written down; nothing when it is not a number. */
+function readNumber(entry, key, bounds, out) {
+    const raw = entry.raw(key);
+    if (raw === undefined)
+        return undefined;
+    const value = numberOf(raw);
+    if (value === undefined) {
+        out.warn(`${entry.where}.${key}`, `must be a number from ${bounds[0]} to ${bounds[1]}; ignored`);
+        return undefined;
+    }
+    const kept = clamped(value, bounds, `${entry.where}.${key}`, out);
+    entry.put(key, kept);
+    return kept;
+}
+/** What a part says of itself for physics, or nothing when it says nothing. */
+function readBody(entry, out) {
+    const body = {};
+    const numbers = [
+        ["mass", BOUNDS.mass],
+        ["bounce", BOUNDS.bounce],
+        ["friction", BOUNDS.friction],
+        ["drag", BOUNDS.drag],
+        ["stiffness", BOUNDS.stiffness],
+        ["damping", BOUNDS.damping],
+        ["length", BOUNDS.springLength],
+    ];
+    for (const [key, bounds] of numbers) {
+        const value = readNumber(entry, key, bounds, out);
+        if (value !== undefined)
+            body[key] = value;
+    }
+    const velocity = entry.raw("velocity");
+    if (velocity !== undefined) {
+        const x = Array.isArray(velocity) && velocity.length === 2 ? numberOf(velocity[0]) : undefined;
+        const y = Array.isArray(velocity) && velocity.length === 2 ? numberOf(velocity[1]) : undefined;
+        if (x === undefined || y === undefined)
+            out.warn(`${entry.where}.velocity`, "must be [vx, vy] in metres a second (down is +vy); ignored");
+        else {
+            body.velocity = { x: clamped(x, BOUNDS.velocity, `${entry.where}.velocity[0]`, out), y: clamped(y, BOUNDS.velocity, `${entry.where}.velocity[1]`, out) };
+            entry.put("velocity", [body.velocity.x, body.velocity.y]);
+        }
+    }
+    const fixed = entry.raw("fixed");
+    if (typeof fixed === "boolean") {
+        body.fixed = fixed;
+        entry.put("fixed", fixed);
+    }
+    else if (fixed !== undefined)
+        out.warn(`${entry.where}.fixed`, "must be true or false; ignored");
+    return Object.keys(body).length > 0 ? body : undefined;
+}
 function readDriven(ref, raw, out) {
     const where = `motion.parts.${quoted(ref)}`;
     const entry = new Entry(raw, OBJECTS.driven, where, out);
@@ -163,6 +214,9 @@ function readDriven(ref, raw, out) {
     const set = readSet(entry, out);
     if (set !== undefined)
         draft.set = set;
+    const body = readBody(entry, out);
+    if (body !== undefined)
+        draft.body = body;
     return { draft, written: entry.canon };
 }
 /** The phases in order; one that names no `from` starts where the one before ended. */
@@ -211,7 +265,7 @@ export function readDrive(bag, out) {
         return { draft: undefined, written: undefined };
     }
     const motion = new Entry(value, OBJECTS.motion, "motion", out);
-    const draft = { period: PERIOD, loop: true, still: 0, parts: [], phases: [] };
+    const draft = { period: PERIOD, loop: true, still: 0, parts: [], phases: [], loopSaid: false };
     const period = numberOf(motion.raw("period"));
     if (period !== undefined) {
         draft.period = clamped(period, BOUNDS.period, "motion.period", out);
@@ -220,8 +274,15 @@ export function readDrive(bag, out) {
     const loop = motion.raw("loop");
     if (typeof loop === "boolean") {
         draft.loop = loop;
+        draft.loopSaid = true;
         motion.put("loop", loop);
     }
+    const gravity = readNumber(motion, "gravity", BOUNDS.gravity, out);
+    if (gravity !== undefined)
+        draft.gravity = gravity;
+    const scale = readNumber(motion, "scale", BOUNDS.physicsScale, out);
+    if (scale !== undefined)
+        draft.scale = scale;
     const still = numberOf(motion.raw("still"));
     if (still !== undefined) {
         draft.still = clamped(still, BOUNDS.cycleTime, "motion.still", out);

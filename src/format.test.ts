@@ -1227,11 +1227,11 @@ describe("the conformance suite", () => {
     expect(suite.format).toBe(1);
     expect(count("example/")).toBe(45);
     expect(count("motion/")).toBe(10);
-    expect(count("loops/")).toBe(5);
+    expect(count("loops/")).toBe(10);
     expect(count("live/")).toBe(34);
     expect(count("live3d/")).toBe(11);
     expect(count("case/")).toBe(WRITTEN.length);
-    expect(suite.cases).toHaveLength(45 + 10 + 5 + 34 + 11 + WRITTEN.length);
+    expect(suite.cases).toHaveLength(45 + 10 + 10 + 34 + 11 + WRITTEN.length);
   });
 
   it("is what this engine does", () => {

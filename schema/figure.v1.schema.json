@@ -2899,6 +2899,62 @@
           },
           "minItems": 1,
           "maxItems": 8
+        },
+        "mass": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+        },
+        "velocity": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "bounce": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "friction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "drag": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "fixed": {
+          "type": "boolean"
+        },
+        "stiffness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "damping": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "length": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400
         }
       },
       "additionalProperties": false
@@ -2941,6 +2997,16 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "gravity": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1000
         },
         "parts": {
           "type": "object",
