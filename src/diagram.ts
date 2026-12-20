@@ -21,22 +21,26 @@ interface Role {
   hue: HueName;
 }
 
-/** How each role the format has is drawn: its icon and its hue. */
+/**
+ * How each role the format has is drawn: its icon and its hue. Roles that often sit side by side (a service and its
+ * database, cache or queue) get hues that stay apart to a colour-blind eye, and no role is red: red beside blue
+ * reads as a meaning (hot and cold, + and −) that a role does not have.
+ */
 export const ROLES: Readonly<Record<RoleKind, Role>> = table({
-  service: { icon: "server", hue: "blue" },
-  api: { icon: "code", hue: "blue" },
-  database: { icon: "database", hue: "green" },
-  cache: { icon: "layers", hue: "rose" },
+  service: { icon: "server", hue: "teal" },
+  api: { icon: "code", hue: "teal" },
+  database: { icon: "database", hue: "indigo" },
+  cache: { icon: "layers", hue: "pink" },
   queue: { icon: "queue", hue: "amber" },
   client: { icon: "window", hue: "slate" },
   user: { icon: "user", hue: "slate" },
   mobile: { icon: "phone", hue: "slate" },
   external: { icon: "globe", hue: "violet" },
-  gateway: { icon: "gate", hue: "indigo" },
-  loadbalancer: { icon: "split", hue: "indigo" },
-  storage: { icon: "bucket", hue: "teal" },
+  gateway: { icon: "gate", hue: "violet" },
+  loadbalancer: { icon: "split", hue: "violet" },
+  storage: { icon: "bucket", hue: "cyan" },
   function: { icon: "bolt", hue: "orange" },
-  cdn: { icon: "cloud", hue: "cyan" },
+  cdn: { icon: "cloud", hue: "green" },
   worker: { icon: "chip", hue: "orange" },
   auth: { icon: "lock", hue: "pink" },
   search: { icon: "search", hue: "cyan" },
@@ -144,6 +148,16 @@ function flowView(node: GraphNode): NodeView {
   return { shape, w: Math.ceil(Math.max(shape === "pill" ? 88 : 112, w)), h, lines: text.lines, detail: text.detail, hue: node.tone ?? hue, icon: undefined, loops: [] };
 }
 
+/** A state that names no colour: one calm accent, or, in a group, its group's hue, so states that belong together match. */
+const STATE_HUE: HueName = "teal";
+const STATE_GROUP_HUES: readonly HueName[] = ["amber", "violet", "cyan", "pink", "green", "orange", "indigo"];
+
+function stateHue(node: GraphNode): HueName {
+  if (node.tone !== undefined) return node.tone;
+  if (node.group < 0) return STATE_HUE;
+  return STATE_GROUP_HUES[node.group % STATE_GROUP_HUES.length]!;
+}
+
 function stateView(node: GraphNode): NodeView {
   if (node.kind === "initial") {
     return { shape: "dot", w: 16, h: 16, lines: [], detail: "", hue: undefined, icon: undefined, loops: [] };
@@ -154,7 +168,7 @@ function stateView(node: GraphNode): NodeView {
   const text = shapeText(node, 160);
   const w = Math.max(84, text.width + 40);
   const h = text.rows > 1 ? 52 : 38;
-  return { shape: "pill", w: Math.ceil(w), h, lines: text.lines, detail: text.detail, hue: node.tone ?? "blue", icon: undefined, loops: [] };
+  return { shape: "pill", w: Math.ceil(w), h, lines: text.lines, detail: text.detail, hue: stateHue(node), icon: undefined, loops: [] };
 }
 
 function viewOf(spec: GraphSpec, node: GraphNode): NodeView {

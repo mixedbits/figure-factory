@@ -8,7 +8,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 /** For a prompt that only needs to say drawing is possible; the full instructions follow when a figure is wanted. */
 const BRIEF = [
   "You can draw. A figure is one JSON object with a `type`; you say what is in it and the engine lays it out, styles",
-  "it and places every label (never give colours, fonts or sizes). Every type takes `title`, `subtitle`, `caption`.",
+  "it and places every label (never fonts or sizes; a colour only for a meaning). Every type takes `title`,",
+  "`subtitle`, `caption`.",
   "- Diagrams: `architecture`, `state`, `flow` (`nodes`, `edges`, optional `groups`) and `sequence` (`participants`,",
   "  `messages`).",
   "- Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, and `plot` for functions of x.",

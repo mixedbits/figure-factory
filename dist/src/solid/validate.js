@@ -19,6 +19,43 @@ import { add, along, cameraAt, dot, norm, ORIGIN, scale, sub, turned, unit, vec,
 const SHAPE_KEYS = SOLID_SHAPES;
 const SHAPE_ALIASES = SOLID_SHAPE_ALIASES;
 const DEFAULT_MATERIAL = "sky";
+/**
+ * What solids that name no material are made of, in the order they come: calm colours far apart, also to a
+ * colour-blind eye, with no red and blue pair (those mean things in science). The first is the old default, so a
+ * figure of one solid looks as it did.
+ */
+const UNNAMED_ORDER = ["sky", "yellow", "teal", "pink", "purple", "green", "orange", "grey"];
+/**
+ * Gives each solid that names no material one of its own: solids of the same shape share one, and a material
+ * another solid names is skipped while there are others left.
+ */
+class UnnamedMaterials {
+    named = new Set();
+    byShape = new Map();
+    given = 0;
+    constructor(opened) {
+        for (const one of opened) {
+            const name = nameIn(one.entry.raw("material"), MATERIAL_NAMES, MATERIAL_ALIASES);
+            if (name !== undefined)
+                this.named.add(name);
+        }
+    }
+    /** The material a solid of this shape gets; it is kept for the shape only once the solid is read (`keep`). */
+    peek(shape) {
+        const shared = this.byShape.get(shape);
+        if (shared !== undefined)
+            return shared;
+        const free = UNNAMED_ORDER.filter((name) => !this.named.has(name));
+        const order = free.length > 0 ? free : UNNAMED_ORDER;
+        return order[this.given % order.length];
+    }
+    keep(shape, material) {
+        if (this.byShape.has(shape))
+            return;
+        this.byShape.set(shape, material);
+        this.given += 1;
+    }
+}
 function isNumber(value) {
     return typeof value === "number" && Number.isFinite(value);
 }
@@ -393,7 +430,7 @@ function noteKeysOfOtherShapes(entry, shape, out) {
     if (entry.raw("height") !== undefined && !own.includes("height"))
         out.warn(`${where}.height`, `only an extrude has a "height" beside it; ignored on a ${shape} (its height is in its sizes)`);
 }
-function readDraft(raw, where, view, out) {
+function openDraft(raw, where, out) {
     if (!isBag(raw)) {
         out.leftOut(where, "must be an object with a shape; left out");
         return undefined;
@@ -403,9 +440,13 @@ function readDraft(raw, where, view, out) {
         out.leftOut(where, `has no shape (one of: ${SHAPE_KEYS.join(", ")}); left out`);
         return undefined;
     }
-    const entry = new Entry(raw, OBJECTS.solid, where, out, [named.written]);
+    return { where, named, entry: new Entry(raw, OBJECTS.solid, where, out, [named.written]) };
+}
+function readDraft(opened, view, unnamed, out) {
+    const { where, named, entry } = opened;
     noteKeysOfOtherShapes(entry, named.shape, out);
-    const material = readMaterial(entry, out);
+    const isUnnamed = entry.raw("material") === undefined;
+    const material = isUnnamed ? unnamed.peek(named.shape) : readMaterial(entry, out);
     const before = out.warnings.length;
     const maker = readShape(entry, named.shape, named.written, material, view, out);
     if (!maker) {
@@ -414,6 +455,8 @@ function readDraft(raw, where, view, out) {
             out.must(where, `${named.shape} could not be read and is left out`);
         return undefined;
     }
+    if (isUnnamed)
+        unnamed.keep(named.shape, material);
     if (entry.raw("cut") !== undefined && named.shape !== "sphere") {
         out.leftOut(`${where}.cut`, `only a sphere can be cut open; the ${named.shape} is drawn whole (make it a "ghost" to show what is inside it)`);
     }
@@ -1097,12 +1140,14 @@ export function readSolidScene(raw, out) {
         out.warn("solids", "must be a list");
     if (out.tooMany("solids", rawSolids.length, LIMITS.solids))
         return undefined;
+    const opened = rawSolids.flatMap((raw, i) => openDraft(raw, `solids[${i}]`, out) ?? []);
+    const unnamed = new UnnamedMaterials(opened);
     const drafts = [];
-    rawSolids.forEach((entry, i) => {
-        const draft = readDraft(entry, `solids[${i}]`, view, out);
+    for (const one of opened) {
+        const draft = readDraft(one, view, unnamed, out);
         if (draft)
             drafts.push(draft);
-    });
+    }
     const placer = new Placer(drafts, out);
     const solids = [];
     const writtenSolids = [];
