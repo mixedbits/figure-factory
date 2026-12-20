@@ -32,5 +32,8 @@ roadmap and status are in [`PLAN.md`](PLAN.md).
 - **The repository is public.** No personal names, no e-mail addresses, no home paths, no machine names, no keys or
   tokens, in files, commit messages or PR text. No model or provider names in fixtures, examples or notes; setup notes
   may name the harnesses and providers they are for.
+- Any release (a version, a tag, a publish, a bundle) follows the release skill,
+  [`.claude/skills/release/SKILL.md`](.claude/skills/release/SKILL.md); nothing ships without `pnpm run notices`
+  passing.
 - Commits made with an AI tool end with the `Co-Authored-By:` trailer that tool gives; PR descriptions end with the
   line it gives. Nothing else about the tool or the model goes into commits, PRs or files.

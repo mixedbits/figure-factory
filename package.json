@@ -45,6 +45,7 @@
     "mount-test": "node scripts/mount-test.ts",
     "schema": "node scripts/schema.ts",
     "spec": "node scripts/spec.ts",
+    "notices": "node scripts/notices.ts",
     "conformance": "node conformance/run.ts"
   },
   "devDependencies": {
