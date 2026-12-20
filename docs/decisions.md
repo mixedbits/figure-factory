@@ -233,7 +233,9 @@ otherwise. The atoms start from the flat layout, nudged off its plane, and are m
 turn: bonds, angles (as 1–3 distances), flat groups (an atom in its neighbours' plane, the atoms round a double bond
 in one plane), straight angles, staggered single bonds between tetrahedral atoms, and atoms that are not bonded
 kept apart. A last round with only bonds and angles brings every bond to its length. The rounds are bounded by the
-pairs of atoms, so the largest molecule the limits allow takes well under a second.
+pairs of atoms. A 3D view holds at most 120 atoms, hydrogens included (`MOST_3D_ATOMS`): more is unreadable
+as balls and slow to work out, so a bigger molecule (or a bracket atom written with many hydrogens) is drawn skeletal
+with a warning. The largest 3D view takes under 100 ms.
 
 **The picture.** Painted far to near (balls, and each bond as two half-sticks in the colours of their atoms), what is
 further away faded toward the page; double and triple bonds as two or three thin sticks in the plane of their

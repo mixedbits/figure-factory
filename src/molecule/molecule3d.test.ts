@@ -5,6 +5,7 @@ import { cross, dot, norm, sub, unit, type Vec3 } from "../solid/vec.ts";
 import { buildModel, type Model3 } from "./geometry.ts";
 import { readSmiles } from "./smiles.ts";
 import type { Interaction } from "./types.ts";
+import { MOST_3D_ATOMS } from "./validate.ts";
 
 /** The 3D view of a molecule: its geometry worked out from the graph, and the ball-and-stick picture. */
 
@@ -161,6 +162,15 @@ describe("the geometry of a molecule in space", () => {
       expect(performance.now() - started, smiles).toBeLessThan(2500);
       expect(result.ok, smiles).toBe(true);
     }
+  });
+
+  it("draws a molecule of more atoms than a 3D view holds skeletal, with a warning, hydrogens counted", () => {
+    for (const smiles of ["C".repeat(40), "[CH9]".repeat(20)]) {
+      const result = renderFigure({ type: "molecule", view: "3d", smiles });
+      expect(result.ok, smiles).toBe(true);
+      expect(JSON.stringify(result), smiles).toContain(`a 3D view draws at most ${MOST_3D_ATOMS} atoms`);
+    }
+    expect(JSON.stringify(renderFigure({ type: "molecule", view: "3d", smiles: "C".repeat(38) }))).not.toContain("a 3D view draws at most");
   });
 });
 

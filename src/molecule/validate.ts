@@ -4,6 +4,7 @@ import { type Bag, isBag, listOf, numberOf, textOf } from "../read.ts";
 import { Entry, readName, titlesOf } from "../reading.ts";
 import { quoted, type Report } from "../report.ts";
 import { HUE_OF } from "../theme.ts";
+import type { Molecule } from "./graph.ts";
 import { buildModel } from "./geometry.ts";
 import { readSmiles } from "./smiles.ts";
 import type { Interaction, MarkedAtom, MoleculeSpec, MoleculeView } from "./types.ts";
@@ -116,10 +117,24 @@ function smilesOf(top: Entry, out: Report): string | undefined {
 }
 
 /** How the molecule is drawn: skeletal unless the spec asks for 3D, and a reaction always skeletal. */
-function viewOf(top: Entry, reaction: boolean, out: Report): MoleculeView {
+/** The most atoms a 3D view draws, hydrogens included: more is unreadable as balls and slow to work out. */
+export const MOST_3D_ATOMS = 120;
+
+/** The atoms a 3D view would draw: every atom written, and every hydrogen on them. */
+function atomsIn3d(molecule: Molecule): number {
+  return molecule.atoms.reduce((sum, atom) => sum + 1 + atom.hydrogens, 0);
+}
+
+function viewOf(top: Entry, molecule: Molecule, out: Report): MoleculeView {
+  const reaction = molecule.reaction;
   const view = readName(top, "view", MOLECULE_VIEWS, MOLECULE_VIEW_ALIASES, "drawn skeletal", out) ?? "skeletal";
   if (view === "3d" && reaction) {
     out.warn("view", "a reaction is drawn skeletal, its arrow between the two sides; draw a molecule of it in 3D on its own");
+    top.put("view", "skeletal");
+    return "skeletal";
+  }
+  if (view === "3d" && atomsIn3d(molecule) > MOST_3D_ATOMS) {
+    out.warn("view", `a 3D view draws at most ${MOST_3D_ATOMS} atoms, hydrogens included, and this molecule has ${atomsIn3d(molecule)}; drawn skeletal`);
     top.put("view", "skeletal");
     return "skeletal";
   }
@@ -149,7 +164,7 @@ export function readMolecule(bag: Bag, out: Report): MoleculeSpec | undefined {
     conditions = written;
     top.put("conditions", written);
   }
-  const view = viewOf(top, molecule.reaction, out);
+  const view = viewOf(top, molecule, out);
   const titles = titlesOf(top);
   out.spec = top.canon;
   const spec: MoleculeSpec = { type: "molecule", ...titles, smiles, molecule, view, atoms, interactions, conditions };
