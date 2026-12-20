@@ -7,6 +7,9 @@
   seen and what it is made of, and `phases` to walk through with Next and Back or play on. The engine samples the
   formulas when it draws; the player plays the numbers, with Play/Pause and a phase's still under reduced motion.
   Stills: `still`, a phase's middle with `step`, phases as panels. Format v1 only gains keys.
+- Linkages: a part that `slide`s along a line or `swing`s about a point follows the `link` fastened to it, kept at
+  its drawn length, solved by the engine each frame from the part that drives it: a piston after its crank, a
+  four-bar linkage. A rod that can't reach is a must-fix with the time.
 - Help: a section for `motion`, with details given by `helpFor("motion")`; a section's text after `<!-- more -->`
   is given only by that kind's help. The physics recipe moves waves and machines with `motion`.
 

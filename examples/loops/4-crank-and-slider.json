@@ -1,0 +1,101 @@
+{
+ "type": "illustration",
+ "title": "A crank and slider",
+ "caption": "The crank turns at a steady speed; the rod turns its circle into the slider's back-and-forth, fastest mid-stroke and still at each end.",
+ "parts": [
+  {
+   "rect": [
+    52,
+    40,
+    44,
+    3
+   ],
+   "material": "steel",
+   "label": "Guides"
+  },
+  {
+   "rect": [
+    52,
+    57,
+    44,
+    3
+   ],
+   "material": "steel"
+  },
+  {
+   "id": "wheel",
+   "ellipse": [
+    22,
+    50,
+    12
+   ],
+   "material": "metal",
+   "label": "Crank"
+  },
+  {
+   "id": "pin",
+   "ellipse": [
+    30,
+    50,
+    2
+   ],
+   "material": "dark",
+   "fuse": "wheel"
+  },
+  {
+   "ellipse": [
+    22,
+    50,
+    2.4
+   ],
+   "material": "dark",
+   "label": "Axle"
+  },
+  {
+   "id": "slider",
+   "rect": [
+    70,
+    43,
+    14,
+    14
+   ],
+   "r": 1.5,
+   "material": "wood",
+   "label": "Slider"
+  },
+  {
+   "id": "rod",
+   "link": [
+    "pin",
+    "slider"
+   ],
+   "width": 3,
+   "material": "steel",
+   "label": "Connecting rod"
+  }
+ ],
+ "motion": {
+  "period": 3,
+  "parts": {
+   "wheel": {
+    "turn": "-360*t"
+   },
+   "slider": {
+    "slide": [
+     1,
+     0
+    ]
+   }
+  },
+  "phases": [
+   {
+    "to": 0.5,
+    "caption": "Half a turn of the crank draws the slider in"
+   },
+   {
+    "to": 1,
+    "caption": "The other half pushes it out again"
+   }
+  ]
+ }
+}

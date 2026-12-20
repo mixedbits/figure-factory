@@ -1,0 +1,120 @@
+{
+ "type": "illustration",
+ "title": "A four-bar linkage",
+ "caption": "Four bars joined in a loop, one of them the fixed ground: the short crank turns all the way round, and the long rocker only swings to and fro.",
+ "parts": [
+  {
+   "rect": [
+    14,
+    86,
+    68,
+    4
+   ],
+   "r": 1,
+   "material": "wood",
+   "label": "Ground (fixed)"
+  },
+  {
+   "rect": [
+    23,
+    70,
+    4,
+    16
+   ],
+   "material": "wood"
+  },
+  {
+   "rect": [
+    68,
+    70,
+    4,
+    16
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "crank",
+   "capsule": [
+    25,
+    70,
+    25,
+    58
+   ],
+   "width": 3.4,
+   "material": "metal",
+   "label": "Crank"
+  },
+  {
+   "id": "pinB",
+   "ellipse": [
+    25,
+    58,
+    1.6
+   ],
+   "material": "dark",
+   "fuse": "crank"
+  },
+  {
+   "id": "rocker",
+   "capsule": [
+    70,
+    70,
+    70,
+    40
+   ],
+   "width": 3.4,
+   "material": "metal",
+   "label": "Rocker"
+  },
+  {
+   "id": "pinC",
+   "ellipse": [
+    70,
+    40,
+    1.6
+   ],
+   "material": "dark",
+   "fuse": "rocker"
+  },
+  {
+   "id": "coupler",
+   "link": [
+    "pinB",
+    "pinC"
+   ],
+   "width": 3,
+   "material": "steel",
+   "label": "Coupler"
+  },
+  {
+   "id": "a",
+   "ellipse": [
+    25,
+    70,
+    2
+   ],
+   "material": "dark"
+  },
+  {
+   "id": "d",
+   "ellipse": [
+    70,
+    70,
+    2
+   ],
+   "material": "dark"
+  }
+ ],
+ "motion": {
+  "period": 4,
+  "parts": {
+   "crank": {
+    "turn": "-360*t",
+    "about": "a"
+   },
+   "rocker": {
+    "swing": "d"
+   }
+  }
+ }
+}

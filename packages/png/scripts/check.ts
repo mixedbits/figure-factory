@@ -52,6 +52,7 @@ const PICTURES = [
   ["molecule-09-glucose-3d", "dark"],
   ["loops/1-pendulum", "dark"],
   ["loops/3-four-stroke-cycle", "light"],
+  ["loops/5-four-bar-linkage", "dark"],
 ] as const;
 
 function example(name: string): string {

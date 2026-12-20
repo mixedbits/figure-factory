@@ -301,3 +301,32 @@ shape, a solid's corner points and cut spheres, and `animate` moved below that l
 **What it leaves out.** Solids and 3D figures do not move over time. A part turned `about` a point turns about where
 that point is drawn, not where a moving part has taken it. Flows are shown and hidden, not run. A loop that does not
 come back to where it began jumps, with advice.
+
+## Linkages: parts that follow their rods, solved in closed form when the figure is drawn (2026-12-20)
+
+**Decision.** A part under `motion.parts` may `slide` (along a direction `[dx, dy]`) or `swing` (about a part or a
+point) instead of having formulas. At each frame it is placed so that a `link` fastened to it keeps the length it
+is drawn with while the rod's other end is carried by a part already placed: a crank's pin, or another part that
+follows its rod.
+
+```json
+"parts": {"crank": {"turn": "-360*t"}, "piston": {"slide": [0, 1]}, "rocker": {"swing": "base"}}
+```
+
+A model then writes what a mechanism is (which rod joins what, which part turns), never the geometry of its
+motion: the piston's drop formula the first part of this work needed (`r(1 − cos θ) + L − √(L² − r² sin² θ)`) is
+gone, and a four-bar linkage, which has no such short formula, can be drawn at all. The rod's length is the one
+drawn, so the drawing is the mechanism, as a model or a reader sees it.
+
+**How it is solved.** In closed form, in the engine, frame by frame, on the same evenly spaced times as formulas:
+a slider is where a line meets the circle of the rod's reach (a quadratic), a rocker where two circles meet. Each
+has two answers; the one nearest the frame before is taken (0 at the first frame, as drawn), so a piston keeps to
+its side of the crank and a rocker to its way of closing the loop. A joint is solved once the rod it follows is
+carried by a part already placed, so a chain is solved in order whatever order the spec names it in; joints whose
+rods only lead to each other are said and left where drawn. Where no answer exists (the rod can't reach), the part
+is held where it last was and that is a must-fix with the time. The work is a few arithmetic operations a joint a
+frame, at most 24 joints and 193 frames; the player still gets only numbers.
+
+**What it leaves out.** A general solver (several closed loops at once, a part fastened by two rods, a coupler
+with a point of its own, gears): what one rod and one degree of freedom a part can't say is still written with
+formulas. A gear pair is two `turn` formulas in the ratio of their teeth.
