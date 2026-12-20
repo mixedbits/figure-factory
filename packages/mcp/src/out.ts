@@ -87,25 +87,38 @@ function inPlace(out: OutDir, path: string, file: Stats): boolean {
   }
 }
 
-/** Gives up a file the server created: emptied through its handle, and removed when it is still where it was made. */
-async function discard(handle: FileHandle, path: string, out: OutDir): Promise<void> {
+/** The real path of a file's directory as it resolves now, if it does. */
+function resolvedDir(path: string): string | undefined {
+  try {
+    return realpathSync(dirname(path));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Gives up a file the server created: emptied through its handle, then removed wherever it can be found: where it
+ * was made, or, when the directory was swapped for a link, in a directory the path led to after it was opened.
+ */
+async function discard(handle: FileHandle, path: string, seen: (string | undefined)[]): Promise<void> {
   const file = await handle.stat();
   await handle.truncate(0).catch(() => {});
   await handle.close().catch(() => {});
-  // Where the file is now: where it was made, or, when the directory was swapped for a link, wherever that leads.
-  const candidates = [path];
-  try {
-    candidates.push(join(realpathSync(dirname(path)), basename(path)));
-  } catch {
-    // The directory is gone.
-  }
-  for (const candidate of candidates) {
-    try {
-      const here = lstatSync(candidate);
-      if (here.isFile() && sameFile(here, file)) unlinkSync(candidate);
-    } catch {
-      // Not there, or already gone.
+  for (let tries = 0; tries < 20; tries++) {
+    const dirs = new Set([dirname(path), ...seen, resolvedDir(path)].filter((dir): dir is string => dir !== undefined));
+    for (const dir of dirs) {
+      const candidate = join(dir, basename(path));
+      try {
+        const here = lstatSync(candidate);
+        if (here.isFile() && sameFile(here, file)) {
+          unlinkSync(candidate);
+          return;
+        }
+      } catch {
+        // Not there.
+      }
     }
+    await new Promise((resolve) => setTimeout(resolve, 1));
   }
 }
 
@@ -120,15 +133,16 @@ export async function saveFigure(out: OutDir, svg: string, png: Uint8Array | und
   for (let tries = 0; tries < 20; tries++) {
     const base = nameOf(new Date());
     const names = png === undefined ? [`${base}.svg`] : [`${base}.svg`, `${base}.png`];
-    const handles: { handle: FileHandle; path: string }[] = [];
+    const handles: { handle: FileHandle; path: string; seen: (string | undefined)[] }[] = [];
     let taken = false;
     for (const name of names) {
       const path = join(out.path, name);
       try {
-        handles.push({ handle: await open(path, "wx", 0o600), path });
+        const handle = await open(path, "wx", 0o600);
+        handles.push({ handle, path, seen: [resolvedDir(path)] });
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-          for (const each of handles) await discard(each.handle, each.path, out);
+          for (const each of handles) await discard(each.handle, each.path, each.seen);
           throw error;
         }
         taken = true;
@@ -136,12 +150,13 @@ export async function saveFigure(out: OutDir, svg: string, png: Uint8Array | und
       }
     }
     if (taken) {
-      for (const each of handles) await discard(each.handle, each.path, out);
+      for (const each of handles) await discard(each.handle, each.path, each.seen);
       continue;
     }
     for (const each of handles) {
       if (inPlace(out, each.path, await each.handle.stat())) continue;
-      for (const one of handles) await discard(one.handle, one.path, out);
+      each.seen.push(resolvedDir(each.path));
+      for (const one of handles) await discard(one.handle, one.path, one.seen);
       throw new Error("the output directory changed while saving");
     }
     for (const [at, each] of handles.entries()) {

@@ -429,10 +429,9 @@ for(;;){try{fs.renameSync(out,real);fs.symlinkSync(evil,out);fs.unlinkSync(out);
     }
     if (lstatSync(out, { throwIfNoEntry: false })?.isSymbolicLink()) rmSync(out);
     if (lstatSync(`${out}.real`, { throwIfNoEntry: false })) renameSync(`${out}.real`, out);
-    const leaked = readdirSync(evil).filter((name) => lstatSync(join(evil, name)).size > 0);
-    expect(leaked).toEqual([]);
+    // Nothing is written through the link; a file given up is emptied, and removed where it can still be found.
+    expect(readdirSync(evil).filter((name) => lstatSync(join(evil, name)).size > 0)).toEqual([]);
     expect(seen).toBe(1);
-    // What was given up is left empty; what was saved is whole, and only in the directory itself.
     expect(readdirSync(out).filter((name) => lstatSync(join(out, name)).size > 0)).toHaveLength(saved * 2);
   }, 60_000);
 
