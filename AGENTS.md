@@ -11,8 +11,10 @@ roadmap and status are in [`PLAN.md`](PLAN.md).
 - **Anything that reads model text** (the reader, a new kind, a door that takes a spec or a path) gets an adversarial
   review with real payloads before it merges, and hostile-input tests: specs at and over the limits, markup in text,
   references to nothing, inherited object keys.
-- **Code PRs:** merge (merge commit) once CI passes.
-- **Docs-only PRs** (only Markdown files): merge after the review, without waiting for CI.
+- **Code PRs:** merge (merge commit) once CI passes. While CI cannot run, merge once the local checks pass:
+  `pnpm typecheck`, `pnpm build` (with `dist/` committed), `pnpm test`, `node conformance/run.ts` and `pnpm mount-test`.
+- **Docs-only PRs** (only Markdown files): **don't wait for CI**. Merge after the review:
+  `gh pr merge <n> --merge --admin`.
 - Commits pushed after a PR merges aren't in it: open a new PR for them.
 - Several sessions may work in this repository at once. If the main checkout is on someone else's branch or has their
   uncommitted changes, work in your own `git worktree` from `origin/main` instead of switching branches under them.
@@ -29,4 +31,5 @@ roadmap and status are in [`PLAN.md`](PLAN.md).
 - **The repository is public.** No personal names, no e-mail addresses, no home paths, no machine names, no keys or
   tokens, in files, commit messages or PR text. No model or provider names in fixtures, examples or notes; setup notes
   may name the harnesses and providers they are for.
-- Commit trailers: _to be confirmed by the owner._
+- Commits made with an AI tool end with the `Co-Authored-By:` trailer that tool gives; PR descriptions end with the
+  line it gives. Nothing else about the tool or the model goes into commits, PRs or files.
