@@ -157,3 +157,8 @@ or a formula of t), `about`:
   `{"crank":{"turn":"-360*t"},"piston":{"slide":[0,1]}}` with `{"link":["piston","pin"]}`, pin fused to crank.
 - `phases`: [{"to":t,"caption":…}], stages Next and Back step through, each still at its middle. `still`: the t
   a picture shows (0).
+- Physics, when forces make the motion (a bounce, a collision, a damped spring, a wide swing, drag): `"mass"` (kg)
+  and `"velocity"` [vx,vy] (m/s, down +vy) on a part; `"fixed":true` on a floor or wall (each its own part);
+  `bounce` 0–1, `friction`, `drag`; a `link` from a body is a rod, with `"stiffness"` (N/m) and `damping` a spring.
+  On `motion`: `gravity` (9.81), `scale` (figure units a metre, 10). Plays once. A formula is enough when the
+  motion has one (a small swing, a wave).

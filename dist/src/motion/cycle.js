@@ -4,6 +4,7 @@ import { linkSpot, readLinkTarget } from "../figure/validate.js";
 import { LIMITS } from "../limits.js";
 import { quoted } from "../report.js";
 import { solveLinkages } from "./linkage.js";
+import { isPhysical, planPhysics } from "./physics.js";
 import { addVariants, bodyKey, draftStep, figureLookup, variantKey } from "./plan.js";
 /** Frames of a cycle: enough that a turn between two is a few degrees, few enough to keep the timeline small. */
 const FRAMES_PER_SECOND = 24;
@@ -168,7 +169,13 @@ export function planCycle(figure, out) {
     const lookup = figureLookup(scene);
     const frames = framesFor(drive.period);
     const plan = { steps: [], hidden: new Set(), draw: new Set(), pulse: new Set(), ring: new Set(), solid: false };
-    const cycle = { period: Math.round(drive.period * 1000), repeat: drive.loop, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases };
+    // A simulation does not come back to where it began: a figure with a body that moves plays once unless told to loop.
+    const simulates = drive.parts.some((draft) => {
+        const part = lookup(draft.ref)?.part;
+        return part !== undefined && isPhysical(draft, scene.parts[part]) && draft.body?.fixed !== true;
+    });
+    const repeat = drive.loopSaid || !simulates ? drive.loop : false;
+    const cycle = { period: Math.round(drive.period * 1000), repeat, still: drive.still, frames, poses: new Map(), fades: new Map(), phases: drive.phases, carry: new Set() };
     const middles = middlesOf(scene);
     const joints = [];
     for (const draft of drive.parts) {
@@ -187,6 +194,9 @@ export function planCycle(figure, out) {
         const part = scene.parts[target.part];
         if (draft.set !== undefined)
             planSet(scene, part, target, draft, cycle);
+        // A body moves under forces, planned with the others once every driven part is posed.
+        if (isPhysical(draft, part))
+            continue;
         const follows = draft.slide !== undefined || draft.swing !== undefined;
         if (!moves(draft) && !follows)
             continue;
@@ -207,8 +217,9 @@ export function planCycle(figure, out) {
             continue;
         }
         const about = aboutPoint(draft.about, `${draft.where}.about`, scene, out) ?? middle;
-        cycle.poses.set(target.key, posesOf(draft, middle, about, frames, drive.loop, out));
+        cycle.poses.set(target.key, posesOf(draft, middle, about, frames, repeat, out));
     }
+    planPhysics(drive, scene, lookup, frames, cycle.poses, new Set(joints.map((joint) => joint.key)), cycle.carry, out);
     solveLinkages(joints, scene, middles, cycle.poses, frames, out);
     // A part's copies in other materials are wherever it is.
     for (const [key, poses] of [...cycle.poses]) {

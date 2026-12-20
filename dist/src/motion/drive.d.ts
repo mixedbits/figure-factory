@@ -40,6 +40,24 @@ export interface DrivenDraft {
         t: number;
         material: string;
     }[];
+    /** Physics (`physics.ts`): what is said of a body, a fixed part or a spring. */
+    body?: BodyDraft;
+}
+/**
+ * What a part says of itself for physics. A `mass` makes it a body that moves under forces; `fixed` makes it
+ * something bodies hit and stop against; on a link, `stiffness` makes it a spring (a link joined to a body and given
+ * none is a rod). Units: kg, m/s, kg/m, N/m and N·s/m; `length` in the figure's units.
+ */
+export interface BodyDraft {
+    mass?: number;
+    velocity?: Pt;
+    bounce?: number;
+    friction?: number;
+    drag?: number;
+    fixed?: boolean;
+    stiffness?: number;
+    damping?: number;
+    length?: number;
 }
 export interface PhaseDraft {
     from: number;
@@ -55,6 +73,12 @@ export interface DriveDraft {
     still: number;
     parts: DrivenDraft[];
     phases: PhaseDraft[];
+    /** Physics: gravity, in m/s² downward, when the motion says. */
+    gravity?: number;
+    /** Physics: how many of the figure's units make a metre, when the motion says. */
+    scale?: number;
+    /** Whether `loop` was said; a simulation that was not told to loop plays once. */
+    loopSaid: boolean;
 }
 /** What `readDrive` found: the motion, and how the format writes it. */
 export interface Drive {

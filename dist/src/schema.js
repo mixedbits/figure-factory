@@ -348,12 +348,23 @@ function buildSchema() {
         swing: ref("linkEnd"),
         show: list(tuple([cycleTime, cycleTime]), 1, LIMITS.cycleEntries),
         set: list(tuple([cycleTime, ref("material")]), 1, LIMITS.cycleEntries),
+        mass: within(BOUNDS.mass),
+        velocity: tuple([within(BOUNDS.velocity), within(BOUNDS.velocity)]),
+        bounce: within(BOUNDS.bounce),
+        friction: within(BOUNDS.friction),
+        drag: within(BOUNDS.drag),
+        fixed: FLAG,
+        stiffness: within(BOUNDS.stiffness),
+        damping: within(BOUNDS.damping),
+        length: within(BOUNDS.springLength),
     });
     defs["phase"] = formatted("phase", { from: cycleTime, to: cycleTime, caption: NOTE }, ["to"]);
     defs["motion"] = formatted("motion", {
         period: within(BOUNDS.period),
         loop: FLAG,
         still: cycleTime,
+        gravity: within(BOUNDS.gravity),
+        scale: within(BOUNDS.physicsScale),
         parts: { type: "object", additionalProperties: ref("driven"), maxProperties: LIMITS.driven },
         phases: list(ref("phase"), 1, LIMITS.phases),
     });

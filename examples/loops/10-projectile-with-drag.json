@@ -1,0 +1,78 @@
+{
+ "type": "illustration",
+ "title": "A ball thrown, with air and without",
+ "caption": "Both thrown at 14 m/s, 45° up. Without air it lands 20 m away. With air pushing back on it, harder the faster it goes, it slows all the way, peaks lower and lands short, coming down more steeply than it went up.",
+ "parts": [
+  {
+   "id": "ground1",
+   "rect": [
+    0,
+    40,
+    100,
+    4
+   ],
+   "material": "leaf",
+   "label": "Without air"
+  },
+  {
+   "id": "ground2",
+   "rect": [
+    0,
+    84,
+    100,
+    4
+   ],
+   "material": "leaf",
+   "label": "With air"
+  },
+  {
+   "id": "ball1",
+   "ellipse": [
+    6,
+    38,
+    2
+   ],
+   "material": "grey"
+  },
+  {
+   "id": "ball2",
+   "ellipse": [
+    6,
+    82,
+    2
+   ],
+   "material": "red"
+  }
+ ],
+ "motion": {
+  "period": 3.5,
+  "scale": 4,
+  "parts": {
+   "ground1": {
+    "fixed": true,
+    "friction": 1
+   },
+   "ground2": {
+    "fixed": true,
+    "friction": 1
+   },
+   "ball1": {
+    "mass": 0.15,
+    "velocity": [
+     9.9,
+     -9.9
+    ],
+    "bounce": 0.2
+   },
+   "ball2": {
+    "mass": 0.15,
+    "velocity": [
+     9.9,
+     -9.9
+    ],
+    "bounce": 0.2,
+    "drag": 0.003
+   }
+  }
+ }
+}

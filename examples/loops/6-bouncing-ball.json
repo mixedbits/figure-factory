@@ -1,0 +1,68 @@
+{
+ "type": "illustration",
+ "title": "A ball bouncing",
+ "caption": "Gravity speeds the ball up as it falls. Each bounce gives back only part of its speed, so each bounce is lower than the one before, until it rolls along the floor.",
+ "parts": [
+  {
+   "id": "floor",
+   "rect": [
+    0,
+    88,
+    100,
+    6
+   ],
+   "material": "wood",
+   "label": "Floor"
+  },
+  {
+   "id": "wall",
+   "rect": [
+    94,
+    30,
+    5,
+    58
+   ],
+   "material": "rock",
+   "label": "Wall"
+  },
+  {
+   "id": "ball",
+   "ellipse": [
+    12,
+    14,
+    4
+   ],
+   "material": "red",
+   "label": "Ball"
+  }
+ ],
+ "motion": {
+  "period": 6,
+  "parts": {
+   "floor": {
+    "fixed": true
+   },
+   "wall": {
+    "fixed": true
+   },
+   "ball": {
+    "mass": 0.5,
+    "velocity": [
+     1.2,
+     0
+    ],
+    "bounce": 0.75
+   }
+  },
+  "phases": [
+   {
+    "to": 0.15,
+    "caption": "Let go, it falls faster and faster"
+   },
+   {
+    "to": 1,
+    "caption": "Each bounce gives back three quarters of its speed: lower every time"
+   }
+  ]
+ }
+}

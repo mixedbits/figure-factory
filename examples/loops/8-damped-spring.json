@@ -1,0 +1,79 @@
+{
+ "type": "illustration",
+ "title": "A mass on a damped spring",
+ "caption": "Let go at the spring's natural length, the weight falls past the point where the spring holds it, and bounces up and down about it. Damping takes a little energy each time, so it settles there.",
+ "parts": [
+  {
+   "id": "ceiling",
+   "rect": [
+    25,
+    4,
+    50,
+    5
+   ],
+   "material": "wood",
+   "label": "Support"
+  },
+  {
+   "id": "spring",
+   "link": [
+    [
+     50,
+     9
+    ],
+    "weight.top"
+   ],
+   "coils": 10,
+   "width": 6,
+   "material": "steel",
+   "label": "Spring"
+  },
+  {
+   "id": "weight",
+   "rect": [
+    42,
+    38,
+    16,
+    12
+   ],
+   "r": 1,
+   "material": "metal",
+   "label": "0.5 kg"
+  },
+  {
+   "id": "rest",
+   "capsule": [
+    30,
+    60.35,
+    70,
+    60.35
+   ],
+   "width": 0.4,
+   "material": "dark",
+   "label": "Where it settles"
+  }
+ ],
+ "motion": {
+  "period": 6,
+  "scale": 100,
+  "parts": {
+   "weight": {
+    "mass": 0.5
+   },
+   "spring": {
+    "stiffness": 30,
+    "damping": 0.6
+   }
+  },
+  "phases": [
+   {
+    "to": 0.2,
+    "caption": "It overshoots the point where the spring balances its weight"
+   },
+   {
+    "to": 1,
+    "caption": "Damping takes energy each swing: it settles where the spring holds it"
+   }
+  ]
+ }
+}

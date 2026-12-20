@@ -64,15 +64,17 @@ things that carry meaning; say the meaning in a label or the caption too.
 
 ## Physics
 
-- Free-body diagram: \`solid\`, the object a \`box\` or \`sphere\`, forces as \`vectors\` from it, \`length\` in proportion
-  to size, each labelled with symbol (F_N, F_g, T, f). Only forces on the object; no velocity.
+- Free-body diagram: \`solid\`, a \`box\` or \`sphere\`, forces as \`vectors\` from it, lengths in proportion, labelled
+  F_N, F_g, T, f. Only forces on the object; no velocity.
 - Incline: \`wedge\` with the object \`on\` it; \`dir\` \`normal\` and \`uphill\`; \`angles\` for θ.
-- Motion graphs: \`line\` or \`plot\`, time across with units; x–t, v–t, a–t as separate figures on one time range.
-- Waves: \`plot\` (\`sin(x)\`), wavelength and amplitude in labels; travel: a row of beads in \`motion\`, bead k
+- x–t, v–t, a–t: separate \`line\` or \`plot\` figures, time across with units, one time range.
+- Waves: \`plot\` (\`sin(x)\`), wavelength and amplitude labelled; travelling: beads in \`motion\`, bead k
   \`"move":[0,"4*sin(2*pi*(t-k/12))"]\`.
-- Machines: \`illustration\` with \`motion\`. Pendulum: bob \`"turn":"25*cos(2*pi*t)","about":"pivot"\`, string a
-  \`link\`. Engine: crank \`"turn":"-720*t"\` (a four-stroke cycle), rod a \`link\` from crank pin to piston, piston
-  \`"slide":[0,1]\`; a rocker \`"swing":"pivot"\` (four-bar); valves by \`step\`; \`phases\` for strokes. Gas (\`set\`): intake \`sky\`, compression \`air\`, power \`fire\`, exhaust \`ash\`.
+- Machines (\`illustration\`, \`motion\`): pendulum bob \`"turn":"25*cos(2*pi*t)","about":"pivot"\`, string a \`link\`;
+  crank \`"turn":"-720*t"\`, rod a \`link\` pin to piston, piston \`"slide":[0,1]\`; rocker \`"swing":"pivot"\`; valves by
+  \`step\`; \`phases\` per stroke; gas \`set\` \`sky\`, \`air\`, \`fire\`, \`ash\`.
+- Forces, when no formula gives the motion (bounce, collision, damped spring, wide swing, drag): bodies \`"mass"\`,
+  \`"velocity"\`, \`bounce\`; floor \`"fixed":true\`; a spring a \`link\` with \`"stiffness"\`.
 - Colours: one per quantity (forces \`dark\`, velocity \`teal\`); \`red\` and \`blue\` only with a + or − sign beside.
 - Mistakes: forces the object exerts; a "force of motion"; equal arrows for unequal forces.
 - Not yet: circuit schematics, ray diagrams, field lines. Describe a circuit in words or a table.

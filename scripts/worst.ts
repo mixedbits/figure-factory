@@ -30,6 +30,11 @@ const sliders = R(23, (k) => ({ id: `s${k}`, rect: [16 + k * 3.5, 48, 2, 4], mat
 const rods = R(23, (k) => ({ link: [k === 0 ? "pin" : `s${k - 1}`, `s${k}`], width: 0.5, material: "steel" }));
 const crank = [{ id: "wheel", ellipse: [10, 50, 4], material: "metal" }, { id: "pin", ellipse: [12, 50, 0.5], material: "dark", fuse: "wheel" }];
 const chained = { type: "illustration", parts: [...crank, ...sliders, ...rods], motion: { period: 60, parts: { wheel: { turn: "-360*t" }, ...Object.fromEntries(R(23, (k) => [`s${22 - k}`, { slide: [1, k % 2 === 0 ? 0 : 0.2] }])) } } };
+// Physics at its limits: 15 balls and a floor, joined by 8 springs and 16 rods, every pair checked every step of 60 s.
+const balls = R(15, (k) => ({ id: `b${k}`, ellipse: [20 + (k % 5) * 12, 20 + Math.floor(k / 5) * 12, 5], material: "red", label: words(k) }));
+const ties = [...R(8, (k) => ({ id: `t${k}`, link: [`b${k}`, `b${k + 5}`], coils: 6, width: 2, material: "steel" })), ...R(16, (k) => ({ link: [`b${k % 15}`, `b${(k + 1) % 15}`], material: "steel" }))];
+const forces = { period: 60, parts: { floor: { fixed: true }, ...Object.fromEntries(balls.map((ball) => [ball.id, { mass: 1, bounce: 0.6, velocity: [1, -2] }])), ...Object.fromEntries(R(8, (k) => [`t${k}`, { stiffness: 80, damping: 1 }])) } };
+const simulated = { type: "illustration", parts: [{ id: "floor", rect: [0, 90, 100, 6], material: "wood" }, ...balls, ...ties], motion: forces };
 
 /** The costliest specs the limits allow, each with the options it is drawn with; `packages/png` times them as PNGs too. */
 export const cases: [string, unknown, RenderOptions][] = [
@@ -49,6 +54,7 @@ export const cases: [string, unknown, RenderOptions][] = [
   ["80 blobs, 24 driven over a 60 s cycle", looping, {}],
   ["  with 8 phases as panels", looping, PANELS],
   ["a crank driving a chain of 23 sliders, 60 s", chained, {}],
+  ["16 bodies, 8 springs and 16 rods simulated for 60 s", simulated, {}],
   ["80 trees of depth 5", trees, {}],
   ["80 blobs of 64 points, 20 steps as panels", blobs, PANELS],
 ];

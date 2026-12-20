@@ -330,3 +330,57 @@ frame, at most 24 joints and 193 frames; the player still gets only numbers.
 **What it leaves out.** A general solver (several closed loops at once, a part fastened by two rods, a coupler
 with a point of its own, gears): what one rod and one degree of freedom a part can't say is still written with
 formulas. A gear pair is two `turn` formulas in the ratio of their teeth.
+
+## Physics: bodies under forces, simulated when the figure is drawn (2026-12-20)
+
+**Decision.** A part under `motion.parts` given a `mass` is a body that moves under forces: gravity, springs,
+drag, friction and collisions. A part that is `fixed` is something bodies hit (a floor, a wall). A `link` joined
+to a body is a rod that keeps its drawn length, or, given a `stiffness`, a spring of its drawn length (or `length`)
+with `damping`. On `motion`, `gravity` (m/s², down; 9.81) and `scale` (the figure's units in a metre; 10) say how
+the figure's units meet the world's.
+
+```json
+"parts": {"floor": {"fixed": true}, "ball": {"mass": 0.5, "velocity": [1.2, 0], "bounce": 0.75}}
+```
+
+A model writes what a scene is (what weighs what, how fast it starts, what it hits, what joins what), never where
+anything is at any time: a ball bouncing lower each time, two blocks colliding, a damped spring settling, a
+pendulum swung wide and a ball slowed by the air have no short formula, and are drawn at all. Units are SI, so a
+model can use the numbers of the problem it is drawing; the figure's own units stay 0–100 for where things are drawn.
+
+**How it is simulated.** By a small simulator written for the engine (`src/motion/physics.ts`), no library: steps
+of at most a millisecond, landing exactly on the cycle's frames, in the small-steps style of position-based
+dynamics. Each step: springs, gravity and drag change speeds; bodies move; rods are put back to their length along
+the line they lay on at the start of the step (SHAKE; along the new line a pendulum loses about 2% of its swing a
+period at 90°, and with SHAKE none); overlapping bodies are pushed apart; speeds are taken from how far each body
+went; then each contact's bounce (the speed they met at, worked out at the moment in the step they touched) and
+friction (Coulomb, from how hard they pressed together) change those speeds. A touch slower than gravity gives in
+two steps does not bounce, so a ball comes to rest. Springs too stiff, or too damped, for a step to follow are
+softened to what it can, with a note; what a step can follow is a body's total over every spring on it, so several
+springs on one body are softened together. Drag is taken as a share of the speed, so it never turns a body round.
+A step is cut into pieces (at most 64) wherever two bodies could meet within it and would otherwise close by more
+than half the sum of their smaller half-sizes, so a fast body never gets past the middle of a thin wall or of
+another body; at most 60,000 pieces (or twice the steps) are added to a run, and a body still too fast for them
+is said.
+
+Checked against solutions worked out apart, each within 2%: a ball's bounces (each top bounce² of the one before),
+two blocks colliding (momentum, and the speeds of a collision of that restitution), a damped spring (the equation
+of a damped oscillator, at every sample), a pendulum at 10°, 90° and 150° (the exact period from the
+arithmetic–geometric mean; it keeps its swing), and a projectile with drag (fourth-order Runge–Kutta in 10 µs steps).
+
+**The same everywhere.** It uses only + − × ÷ and square roots, which IEEE 754 computes the same on every platform,
+in one fixed order; the same spec gives the same frames on every run and platform. The frames are sampled into the
+poses formulas give, so the player and the format of the timeline do not change: they still receive only numbers.
+
+**Bounded.** At most 16 bodies (moving and fixed) and 24 rods and springs; a period of at most 60 s, so at most
+60,000 steps; every pose held within reach. The worst case at the limits (15 balls and a floor, 8 springs and 16
+rods, 60 s) draws in about 200 ms. A body that leaves the picture is said, with the time.
+
+**What it looks like.** A body only travels, so its label goes with it, text and leader as drawn, rather than its
+leader stretching across the picture. A figure moved by physics plays once unless `loop` says otherwise: what forces
+do does not come back to where it began.
+
+**What it leaves out.** Bodies do not spin: a box slides and falls but never tips, and a ball slides rather than
+rolls. Shapes are circles (a round ellipse) and the boxes around everything else; a part with no mass and no
+`fixed` is not in the world. A rod or spring fastened to a part moved by formulas holds that end where it is drawn.
+Planck.js or Rapier would add spinning and polygon shapes; they are not needed for what the plan's cases ask.

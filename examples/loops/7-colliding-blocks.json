@@ -1,0 +1,75 @@
+{
+ "type": "illustration",
+ "title": "Two blocks colliding",
+ "caption": "A 1 kg block at 2 m/s hits a 3 kg block at rest on a smooth track. In an elastic collision the light block bounces back at 1 m/s and the heavy one moves off at 1 m/s: the momentum, 2 kg·m/s, is the same before and after.",
+ "parts": [
+  {
+   "id": "track",
+   "rect": [
+    0,
+    82,
+    100,
+    5
+   ],
+   "material": "steel",
+   "label": "Smooth track"
+  },
+  {
+   "id": "light",
+   "rect": [
+    4,
+    70,
+    12,
+    12
+   ],
+   "r": 1,
+   "material": "blue",
+   "label": "1 kg"
+  },
+  {
+   "id": "heavy",
+   "rect": [
+    40,
+    64,
+    18,
+    18
+   ],
+   "r": 1,
+   "material": "orange",
+   "label": "3 kg"
+  }
+ ],
+ "motion": {
+  "period": 3.2,
+  "parts": {
+   "track": {
+    "fixed": true,
+    "friction": 0
+   },
+   "light": {
+    "mass": 1,
+    "velocity": [
+     2,
+     0
+    ],
+    "bounce": 1,
+    "friction": 0
+   },
+   "heavy": {
+    "mass": 3,
+    "bounce": 1,
+    "friction": 0
+   }
+  },
+  "phases": [
+   {
+    "to": 0.35,
+    "caption": "Before: only the light block moves, 1 kg × 2 m/s"
+   },
+   {
+    "to": 1,
+    "caption": "After: −1 m/s and +1 m/s, 1 × (−1) + 3 × 1 = 2 kg·m/s still"
+   }
+  ]
+ }
+}

@@ -51,6 +51,14 @@ class LoopBuilder {
                     this.add(follower.key, origin, poses.flatMap(flat));
                     continue;
                 }
+                // A body moved by physics only travels: its label goes along, text and leader, as drawn.
+                if (this.cycle.carry.has(key)) {
+                    this.add(follower.key, origin, poses.flatMap(flat));
+                    const text = follower.key.replace(/^l/, "c");
+                    if (this.marks.infos.has(text))
+                        this.add(text, origin, poses.flatMap(flat));
+                    continue;
+                }
                 const middle = { x: origin.x, y: origin.y + leader.lift };
                 if (Math.hypot(leader.to.x - leader.from.x, leader.to.y - leader.from.y) < 1)
                     continue;

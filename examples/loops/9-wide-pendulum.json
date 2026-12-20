@@ -1,0 +1,105 @@
+{
+ "type": "illustration",
+ "title": "A pendulum swung wide",
+ "caption": "Two pendulums of the same length. Swung a little, the left one keeps the period 2π√(L/g). Let go at 120°, the right one takes over a third longer: the small-swing formula holds only for small swings.",
+ "parts": [
+  {
+   "rect": [
+    24,
+    34,
+    8,
+    4
+   ],
+   "r": 0.5,
+   "material": "wood",
+   "label": "Mounts"
+  },
+  {
+   "rect": [
+    68,
+    34,
+    8,
+    4
+   ],
+   "r": 0.5,
+   "material": "wood"
+  },
+  {
+   "id": "p1",
+   "ellipse": [
+    28,
+    40,
+    1.2
+   ],
+   "material": "dark"
+  },
+  {
+   "id": "p2",
+   "ellipse": [
+    72,
+    40,
+    1.2
+   ],
+   "material": "dark"
+  },
+  {
+   "id": "string1",
+   "link": [
+    "p1",
+    "bob1"
+   ],
+   "width": 0.6,
+   "material": "dark"
+  },
+  {
+   "id": "string2",
+   "link": [
+    "p2",
+    "bob2"
+   ],
+   "width": 0.6,
+   "material": "dark"
+  },
+  {
+   "id": "bob1",
+   "ellipse": [
+    34.73,
+    65.11,
+    3
+   ],
+   "material": "steel",
+   "label": "Swung 15°"
+  },
+  {
+   "id": "bob2",
+   "ellipse": [
+    94.52,
+    27,
+    3
+   ],
+   "material": "steel",
+   "label": "Swung 120°"
+  }
+ ],
+ "motion": {
+  "period": 9,
+  "parts": {
+   "bob1": {
+    "mass": 1
+   },
+   "bob2": {
+    "mass": 1
+   }
+  },
+  "phases": [
+   {
+    "to": 0.5,
+    "caption": "The small swing has come back sooner"
+   },
+   {
+    "to": 1,
+    "caption": "The wide swing lags further every period"
+   }
+  ]
+ }
+}

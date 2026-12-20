@@ -24,6 +24,8 @@ export interface CyclePlan {
     /** By key: how seen it is through the cycle, as times and opacities. */
     fades: Map<string, [number, number][]>;
     phases: PhaseDraft[];
+    /** Bodies moved by physics, which travel far: their labels go with them, rather than their leaders stretching. */
+    carry: Set<string>;
 }
 /** How many frames a cycle of `seconds` is cut into. */
 export declare function framesFor(seconds: number): number;
