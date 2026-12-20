@@ -246,3 +246,58 @@ ball the molecule turns inside, so it keeps its size as it turns.
 **What it leaves out.** Handedness (`@`, `@@`) is not followed: each centre has the right shape but may be the mirror
 image, and the engine says so. Rings are not forced into a chair; they settle into a pucker with no clashes. A
 reaction is drawn skeletal. Space-filling models and lone pairs drawn as lobes are not drawn.
+
+## Motion over time: formulas sampled when the figure is drawn, the player plays numbers (2026-12-20)
+
+**Decision.** An illustration may carry `motion`: it then moves on its own, again and again (or once), instead of in
+steps. Time `t` runs from 0 to 1 over each `period` in seconds, so a formula that comes back at `t = 1` loops without
+a jump whatever the period, and `phases` are written as times of the same cycle. The spec names parts and says what
+becomes of them, never a frame:
+
+```json
+"motion": {"period": 4, "loop": true, "still": 0,
+  "parts": {"crank": {"turn": "-720*t"}, "bob": {"turn": "25*cos(2*pi*t)", "about": "pivot"},
+            "spark": {"show": [[0.5, 0.54]]}, "gas": {"set": [[0, "sky"], [0.5, "fire"]]}},
+  "phases": [{"to": 0.5, "caption": "Intake"}, {"to": 1, "caption": "Power"}]}
+```
+
+`move`, `turn` and `grow` mean what a step's do (from where the part was drawn, degrees anticlockwise, a factor),
+each a number or a formula of `t`; `about` (an id, `"id.top"` or a point) is what it turns and grows about. `show` is
+when a part or a flow is seen; `set` its material from each time on, drawn as a step's change of material is, with a
+copy of the part in each material. One object per part was chosen over one per verb (as steps have it) because a
+moving part's values belong together, and a model writes one part's motion at a time. A figure with `motion` is not
+also played in steps (its `steps` are ignored, with a warning), and one with panels is not played.
+
+**Where the formulas are evaluated.** When the figure is drawn, never in the page. The engine samples every formula
+at evenly spaced times (24 frames a second of the cycle, 48 to 192 frames), works out each part's pose in pixels,
+and what follows it frame by frame, as the timeline does for a step: the rod of a `link`, a label's leader, what is
+clipped inside it. The timeline gets a `loop`: `[POSE, key, 0, period, 0, originX, originY, …one pose a frame]` and
+`[FADE, key, t, opacity, …]`. The player turns each into a Web Animations keyframe list played linearly and sets
+every animation's time from one clock: playing on, playing one phase and stopping at its end, or held at a time.
+So the runtime holds no formula reader and no solver, trusts numbers only (each checked, as a step's are), and a
+page that only shows results needs nothing new to be safe. The cost is size: a part that moves takes about 30
+characters a frame; the examples' loops are 4 to 15 KB; 24 parts moving, turning and growing over 192 frames take 220 KB. Interpolating
+in a straight line between frames is within a pixel at these frame rates for the turns and swings tried.
+
+**The formula reader.** The engine's own, the one `plot` uses (`src/expr.ts`), given the variable to read (`t`), and
+with the functions motion needs added for both: min, max, clamp, mod, step, sign, atan2. It reads text into a tree of
+closures (one node a character at most), never runs it as code, knows a closed list of names and nothing else, and
+refuses nesting past 40. A formula is at most 120 characters. A value that is no number is replaced (0, or 1 for
+`grow`) and said as a must-fix with the time where it happened; every value is held to bounds (moves within the
+canvas, turns within 100 turns, growth 0.05 to 8), so nothing that is not a finite number reaches the SVG or the
+timeline.
+
+**Stills.** The figure as drawn shows `still` (0 by default); with `step: k` the middle of phase k; with
+`stepsAsPanels` a lettered panel for the middle of each phase, under its caption, or for four quarters of a cycle
+without phases, under their times. A phase's middle was chosen over its end (a step's still) because at a stroke's
+end an engine's valves have closed and its flows have gone: the middle shows what the phase is about. Under reduced
+motion the player opens still on the first phase and Next and Back show each phase's middle.
+
+**The help.** Motion is a section of its own (`helpFor("motion")`). The whole help has to stay under 7,000
+characters, so a section of `HELP.md` may hold details after a `<!-- more -->` line that only that kind's help gives
+(`FIGURES_HELP_FULL` in `src/help.ts`); the whole help keeps the essentials and one example. To make room, the tree
+shape, a solid's corner points and cut spheres, and `animate` moved below that line in their sections.
+
+**What it leaves out.** Solids and 3D figures do not move over time. A part turned `about` a point turns about where
+that point is drawn, not where a moving part has taken it. Flows are shown and hidden, not run. A loop that does not
+come back to where it began jumps, with advice.

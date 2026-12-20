@@ -3038,6 +3038,186 @@
    }
   },
   {
+   "id": "loops/1-pendulum",
+   "file": "examples/loops/1-pendulum.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 1,
+       "parts.ellipse": 2,
+       "parts.link": 1
+      },
+      "labels": [
+       4,
+       4
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Support": [
+        0.12,
+        0.13
+       ],
+       "Pivot": [
+        0.88,
+        0.15
+       ],
+       "String": [
+        0.12,
+        0.74
+       ],
+       "Bob": [
+        0.88,
+        0.82
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      658
+     ],
+     "texts": 7,
+     "elements": 85,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/2-transverse-wave",
+   "file": "examples/loops/2-transverse-wave.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 1,
+       "parts.ellipse": 13,
+       "parts.capsule": 1
+      },
+      "labels": [
+       3,
+       3
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Rest line": [
+        0.22,
+        0.55
+       ],
+       "One bead moves only up and down": [
+        0.78,
+        0.55
+       ],
+       "Wavelength: one full wave": [
+        0.22,
+        0.32
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      253
+     ],
+     "texts": 8,
+     "elements": 141,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/3-four-stroke-cycle",
+   "file": "examples/loops/3-four-stroke-cycle.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 4,
+       "parts.tube": 2,
+       "parts.rect": 6,
+       "parts.link": 1,
+       "parts.capsule": 1,
+       "flows.usual": 2
+      },
+      "labels": [
+       13,
+       13
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Crankcase": [
+        0.19,
+        0.76
+       ],
+       "Crankshaft": [
+        0.81,
+        0.85
+       ],
+       "Intake port": [
+        0.19,
+        0.12
+       ],
+       "Exhaust port": [
+        0.81,
+        0.13
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "label \"Combustion chamber\"",
+      "label \"Exhaust port\"",
+      "label \"Exhaust valve\"",
+      "label \"Intake port\"",
+      "label \"Intake valve\"",
+      "label \"Spark plug\""
+     ],
+     "size": [
+      680,
+      686
+     ],
+     "texts": 24,
+     "elements": 317,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
    "id": "live/1-neuron-first",
    "file": "examples/live/1-neuron-first.json",
    "expect": {
@@ -5280,7 +5460,7 @@
       "where": {
        "Cylinder": [
         0.28,
-        0.63
+        0.53
        ],
        "Cone": [
         0.28,
@@ -9918,6 +10098,778 @@
      ],
      "texts": 3,
      "elements": 5,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/motion-loop",
+   "about": "An illustration with \"motion\" is drawn at its still, t = 0, and carries a loop: a wheel that turns once each period, a lamp seen only in the second half of it.",
+   "case": "motion-loop",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ring": 1,
+       "parts.ellipse": 1
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Wheel": [
+        0.1,
+        0.83
+       ],
+       "Lamp": [
+        0.9,
+        0.11
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ring": [
+         50,
+         50,
+         20,
+         16
+        ],
+        "material": "steel",
+        "label": "Wheel",
+        "id": "w"
+       },
+       {
+        "ellipse": [
+         80,
+         20,
+         4
+        ],
+        "material": "yellow",
+        "label": "Lamp",
+        "id": "lamp"
+       }
+      ],
+      "motion": {
+       "period": 2,
+       "parts": {
+        "w": {
+         "turn": "-360*t"
+        },
+        "lamp": {
+         "show": [
+          [
+           0.5,
+           1
+          ]
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      538
+     ],
+     "texts": 2,
+     "elements": 42,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/motion-phases",
+   "about": "Phases cut the cycle into stages; one with no \"from\" starts where the one before ended, and one out of order is left out, which has to be fixed.",
+   "case": "motion-phases",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "motion.phases[2]"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ring": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Wheel": [
+        0.19,
+        0.78
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ring": [
+         50,
+         50,
+         20,
+         16
+        ],
+        "material": "steel",
+        "label": "Wheel",
+        "id": "w"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "w": {
+         "turn": "-360*t"
+        }
+       },
+       "phases": [
+        {
+         "caption": "First half",
+         "to": 0.5
+        },
+        {
+         "caption": "Second half",
+         "to": 1
+        }
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.phases[2]"
+     ],
+     "advice": [],
+     "size": [
+      680,
+      417
+     ],
+     "texts": 1,
+     "elements": 24,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/motion-formula-unreadable",
+   "about": "A formula that cannot be read leaves out what it was for, saying where it stopped; that has to be fixed. A name that is no function is never run.",
+   "case": "motion-formula-unreadable",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "motion.parts.lamp.grow",
+      "motion.parts.lamp.move[0]",
+      "motion.parts.w.turn"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ring": 1,
+       "parts.ellipse": 1
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Wheel": [
+        0.1,
+        0.41
+       ],
+       "Lamp": [
+        0.9,
+        0.11
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ring": [
+         50,
+         50,
+         20,
+         16
+        ],
+        "material": "steel",
+        "label": "Wheel",
+        "id": "w"
+       },
+       {
+        "ellipse": [
+         80,
+         20,
+         4
+        ],
+        "material": "yellow",
+        "label": "Lamp",
+        "id": "lamp"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "w": {},
+        "lamp": {}
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.parts.lamp.grow",
+      "motion.parts.lamp.move[0]",
+      "motion.parts.w.turn"
+     ],
+     "advice": [],
+     "size": [
+      680,
+      538
+     ],
+     "texts": 2,
+     "elements": 42,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/motion-no-number",
+   "about": "A formula that gives no number at some time (here a division by zero at t = 0.5) is drawn with 0 there, and that has to be fixed.",
+   "case": "motion-no-number",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "motion.parts.w.turn"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ring": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Wheel": [
+        0.19,
+        0.78
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ring": [
+         50,
+         50,
+         20,
+         16
+        ],
+        "material": "steel",
+        "label": "Wheel",
+        "id": "w"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "w": {
+         "turn": "1/(t - 0.5)"
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.parts.w.turn"
+     ],
+     "advice": [
+      "motion.parts.w"
+     ],
+     "size": [
+      680,
+      417
+     ],
+     "texts": 1,
+     "elements": 24,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/motion-names-nothing",
+   "about": "Motion for a part no id names is left out, and has to be fixed; a link or a flow can only be shown or hidden, with a warning.",
+   "case": "motion-names-nothing",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "motion.parts.ghost"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 2,
+       "parts.link": 1,
+       "flows.usual": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "F": [
+        0.09,
+        0.86
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         20,
+         50,
+         5
+        ],
+        "material": "steel",
+        "id": "a"
+       },
+       {
+        "ellipse": [
+         80,
+         50,
+         5
+        ],
+        "material": "steel",
+        "id": "b"
+       },
+       {
+        "width": 2,
+        "material": "dark",
+        "id": "rod",
+        "link": [
+         "a",
+         "b"
+        ]
+       }
+      ],
+      "flows": [
+       {
+        "path": [
+         [
+          10,
+          80
+         ],
+         [
+          60,
+          80
+         ]
+        ],
+        "id": "f",
+        "label": "F"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "ghost": {
+         "turn": 1
+        },
+        "rod": {
+         "turn": "90*t"
+        },
+        "f": {
+         "move": [
+          1,
+          1
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "motion.parts.f",
+      "motion.parts.ghost",
+      "motion.parts.rod"
+     ],
+     "advice": [],
+     "size": [
+      680,
+      309
+     ],
+     "texts": 3,
+     "elements": 44,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/motion-with-steps",
+   "about": "A figure with both \"motion\" and \"steps\" plays its motion; its steps are ignored with a warning.",
+   "case": "motion-with-steps",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ring": 1,
+       "parts.ellipse": 1
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Wheel": [
+        0.1,
+        0.83
+       ],
+       "Lamp": [
+        0.9,
+        0.11
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ring": [
+         50,
+         50,
+         20,
+         16
+        ],
+        "material": "steel",
+        "label": "Wheel",
+        "id": "w"
+       },
+       {
+        "ellipse": [
+         80,
+         20,
+         4
+        ],
+        "material": "yellow",
+        "label": "Lamp",
+        "id": "lamp"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "w": {
+         "turn": "-360*t"
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [
+      "steps"
+     ],
+     "advice": [],
+     "size": [
+      680,
+      538
+     ],
+     "texts": 2,
+     "elements": 42,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/motion-not-closed",
+   "about": "A loop that does not come back to where it began jumps at the end of every cycle: drawn, with advice.",
+   "case": "motion-not-closed",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Lamp": [
+        0.27,
+        0.47
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ellipse": [
+         80,
+         20,
+         4
+        ],
+        "material": "yellow",
+        "label": "Lamp",
+        "id": "lamp"
+       }
+      ],
+      "motion": {
+       "parts": {
+        "lamp": {
+         "move": [
+          "20*t",
+          0
+         ]
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "motion.parts.lamp"
+     ],
+     "size": [
+      680,
+      128
+     ],
+     "texts": 1,
+     "elements": 24,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/motion-other-spellings",
+   "about": "Other words for the keys of motion are read as them, and a number written as text is read: the strict form has the format's own.",
+   "case": "motion-other-spellings",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": false,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ring": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Wheel": [
+        0.19,
+        0.78
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "ring": [
+         50,
+         50,
+         20,
+         16
+        ],
+        "material": "steel",
+        "label": "Wheel",
+        "id": "w"
+       }
+      ],
+      "motion": {
+       "period": 3,
+       "loop": false,
+       "parts": {
+        "w": {
+         "turn": "-360*t",
+         "about": [
+          50,
+          50
+         ]
+        }
+       },
+       "phases": [
+        {
+         "caption": "Once round",
+         "to": 1
+        }
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      417
+     ],
+     "texts": 1,
+     "elements": 24,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/motion-on-a-diagram",
+   "about": "Only an illustration moves over time: \"motion\" on any other type is an unknown key, ignored with a warning.",
+   "case": "motion-on-a-diagram",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": false,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "nodes.usual": 2,
+       "edges.usual": 1
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       1,
+       0
+      ],
+      "where": {
+       "Start": [
+        0.33,
+        0.14
+       ],
+       "End": [
+        0.33,
+        0.6
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "flow",
+      "nodes": [
+       {
+        "label": "Start",
+        "id": "a"
+       },
+       {
+        "label": "End",
+        "id": "b"
+       }
+      ],
+      "edges": [
+       {
+        "from": "a",
+        "to": "b"
+       }
+      ]
+     }
+    },
+    "engine": {
+     "warnings": [
+      "spec"
+     ],
+     "advice": [],
+     "size": [
+      168,
+      184
+     ],
+     "texts": 2,
+     "elements": 20,
      "normalise": "changed"
     }
    }

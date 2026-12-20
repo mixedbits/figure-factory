@@ -5,6 +5,8 @@ import { beginMarks, endMarks, Marks } from "./motion/marks.js";
 import { renderStepPanels } from "./motion/panels.js";
 import { bodyKey, planMotion } from "./motion/plan.js";
 import { applyStates, buildTimeline, stateAt } from "./motion/timeline.js";
+import { planCycle } from "./motion/cycle.js";
+import { buildLoop, loopStateAt, stillTime } from "./motion/loop.js";
 import { Report } from "./report.js";
 import { cameraFor, renderBalls } from "./molecule/balls.js";
 import { renderMolecule } from "./molecule/render.js";
@@ -156,6 +158,14 @@ function mostPanels(spec) {
         return MOST_SOLID_PANELS;
     return MOST_PANELS;
 }
+/** How many panels a figure's motion makes: one a step, or one a phase of its cycle (four without phases). */
+function panelCount(spec) {
+    if (spec.type === "figure" && spec.drive !== undefined)
+        return Math.max(spec.drive.phases.length, QUARTERS.length);
+    return spec.motion?.steps.length ?? 1;
+}
+/** The times the panels of a cycle without phases show. */
+const QUARTERS = [0, 0.25, 0.5, 0.75];
 /** The most a figure's SVG may be, in characters: what a page, a PDF or a model's context can be handed. */
 const MOST_OUTPUT = 3_000_000;
 /** Which steps are drawn when there are more than there are panels: spread evenly, the first and the last among them. */
@@ -175,7 +185,7 @@ function drawFigure(input, options) {
     if (spec === undefined)
         return { ok: false, errors: report.errors, warnings: report.warnings };
     // Everything this call draws shares one count of its work, however many views and panels that is.
-    const panels = options.stepsAsPanels === true ? Math.min(mostPanels(spec), spec.motion?.steps.length ?? 1) : 1;
+    const panels = options.stepsAsPanels === true ? Math.min(mostPanels(spec), panelCount(spec)) : 1;
     beginWork(new Work(panels));
     setPrinting(options.print === true);
     try {
@@ -224,7 +234,7 @@ function drawRead(spec, input, options, report) {
     if (typeof id !== "string")
         throw new Error("a figure has an id");
     const theme = options.print === true ? { ...themeOf(themeName), print: true } : themeOf(themeName);
-    const plan = planMotion(spec, spec.motion, report);
+    const plan = spec.type === "figure" && spec.drive !== undefined ? planCycle(spec, report) : planMotion(spec, spec.motion, report);
     const setting = { spec, plan, stage: undefined, theme, id, maxWidth };
     if (spec.type === "solid" && plan !== undefined)
         setting.stage = new Stage(spec, plan);
@@ -232,6 +242,8 @@ function drawRead(spec, input, options, report) {
         const drawn = drawSpec(spec, theme, id, maxWidth, report);
         return turnable(finished(spec, drawn, maxWidth, report), setting);
     }
+    if (plan.cycle !== undefined)
+        return drawCycle(setting, options, report);
     const steps = plan.steps.length;
     if (options.stepsAsPanels === true) {
         const drawn = drawPanels(setting, report);
@@ -254,6 +266,27 @@ function drawRead(spec, input, options, report) {
     if (result.ok)
         result.timeline = moving.timeline;
     return turnable(result, setting);
+}
+/**
+ * An illustration that moves over time: as it stands at its still (or in the middle of the phase `step` names), with
+ * its loop for `mount` to play; or its phases as lettered panels.
+ */
+function drawCycle(setting, options, report) {
+    const { spec, maxWidth } = setting;
+    if (options.stepsAsPanels === true && spec.type === "figure") {
+        const drawn = drawCyclePanels(spec, setting, report);
+        const { warnings, mustFix, advice, notes } = report;
+        return { ok: true, ...drawn, warnings, mustFix, advice, notes };
+    }
+    const moving = drawMoving(setting, 0, report);
+    const loop = moving.timeline.loop;
+    const asked = stepOf(options, loop.ph.length);
+    const states = loopStateAt(loop, stillTime(loop, asked));
+    const svg = asked === undefined ? withTimeline(applyStates(moving.svg, states), moving.timeline) : applyStates(moving.svg, states);
+    const result = finished(spec, { ...moving, svg }, maxWidth, report);
+    if (result.ok && asked === undefined)
+        result.timeline = moving.timeline;
+    return result;
 }
 function canTurn(scene) {
     // Three views and a net are laid out for the page: the picture in them is one view among several.
@@ -482,6 +515,41 @@ function drawFigurePanels(spec, plan, setting, report) {
     marks.panelDone = (index, markup) => {
         // The timeline is worked out from this panel's own drawing: where its parts' middles are, how long its flows.
         const states = stateAt(buildTimeline(plan, marks, theme), shown[index] ?? index);
+        marks.forget();
+        return applyStates(markup, states);
+    };
+    beginMarks(marks);
+    try {
+        return renderIllustration({ ...spec, panelled: true, scenes }, theme, id, maxWidth, report);
+    }
+    finally {
+        endMarks();
+    }
+}
+/**
+ * A cycle as the panels of one figure: one for each phase, at its middle and under its caption, or one for each
+ * quarter of the cycle, under its time. Labels are written in the first panel only, as for steps.
+ */
+function drawCyclePanels(spec, setting, report) {
+    const { plan, theme, id, maxWidth } = setting;
+    const cycle = plan.cycle;
+    const phased = cycle.phases.length > 0;
+    const times = phased ? cycle.phases.map((phase) => (phase.from + phase.to) / 2) : QUARTERS;
+    const captionOf = (t, panel) => {
+        if (phased)
+            return cycle.phases[panel].caption;
+        return `${Math.round(t * cycle.period) / 1000} s`;
+    };
+    const scene = spec.scenes[0];
+    const scenes = times.map((t, panel) => ({
+        note: captionOf(t, panel),
+        parts: panel === 0 ? scene.parts : scene.parts.map((part) => ({ ...part, label: undefined, note: undefined })),
+        flows: panel === 0 ? scene.flows : scene.flows.map((flow) => ({ ...flow, label: undefined, note: undefined })),
+    }));
+    const marks = new Marks(plan, theme, id);
+    marks.panelDone = (index, markup) => {
+        // The loop is worked out from this panel's own drawing: where its parts' middles are.
+        const states = loopStateAt(buildLoop(cycle, marks), times[index] ?? 0);
         marks.forget();
         return applyStates(markup, states);
     };

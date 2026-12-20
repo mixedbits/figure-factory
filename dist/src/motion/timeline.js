@@ -1,4 +1,5 @@
 import { n } from "../svg.js";
+import { buildLoop } from "./loop.js";
 /**
  * From a plan to a timeline: for each step, what changes, when and for how long. This is where motion is designed.
  * The spec said what happens; everything about how it moves is chosen here from what was drawn: how long a line is,
@@ -15,6 +16,7 @@ import { n } from "../svg.js";
  *   [PULSE, key, start, duration, from, to, times]                a bead or a sheen run along a line, seen only as it runs
  *   [SCENE, "scene", start, duration]                             a 3D figure's solids go to where this step leaves them
  *   [CAMERA, "camera", start, duration, azimuth, elevation]           a 3D figure is turned to be seen from there
+ *   [FADE, key, t, opacity, t, opacity, …]                        in a loop: how seen a thing is through the cycle
  *
  * The last two cannot be played by sliding what is drawn: the figure is drawn again for every frame, by whoever
  * mounted it with the engine at hand. Without the engine they are skipped.
@@ -28,6 +30,8 @@ export const DRAW = 2;
 export const PULSE = 3;
 export const SCENE = 4;
 export const CAMERA = 5;
+/** A thing's opacity through a cycle, as times and opacities: only in a loop (`loop.ts`). */
+export const FADE = 6;
 /** Every time below is in milliseconds, every speed in pixels a second. */
 const TIME = {
     fade: 320,
@@ -73,13 +77,13 @@ function isOverlay(key) {
 function canDim(key) {
     return !key.startsWith("g") && !key.includes("~");
 }
-const HOME = { dx: 0, dy: 0, rot: 0, scale: 1 };
+export const HOME = { dx: 0, dy: 0, rot: 0, scale: 1 };
 function mix(a, b, t) {
     const at = (from, to) => from + (to - from) * t;
     return { dx: at(a.dx, b.dx), dy: at(a.dy, b.dy), rot: at(a.rot, b.rot), scale: at(a.scale, b.scale) };
 }
 /** Where `point` is when the part it lies on, whose middle is `origin`, is in `pose`. */
-function posed(point, origin, pose) {
+export function posed(point, origin, pose) {
     const angle = (pose.rot * Math.PI) / 180;
     const x = (point.x - origin.x) * pose.scale;
     const y = (point.y - origin.y) * pose.scale;
@@ -89,7 +93,7 @@ function posed(point, origin, pose) {
     };
 }
 /** The pose that swings a leader about its label so that its far end, drawn at `leader.to`, lies on `end`. */
-function leaderSwing(leader, end) {
+export function leaderSwing(leader, end) {
     const home = Math.atan2(leader.to.y - leader.from.y, leader.to.x - leader.from.x);
     const reach = Math.hypot(leader.to.x - leader.from.x, leader.to.y - leader.from.y);
     const angle = Math.atan2(end.y - leader.from.y, end.x - leader.from.x) - home;
@@ -98,13 +102,13 @@ function leaderSwing(leader, end) {
     const degrees = (((angle * 180) / Math.PI + 540) % 360) - 180;
     return [0, 0, round(degrees), round3(stretch), round3(stretch)];
 }
-function flat(pose) {
+export function flat(pose) {
     return [round(pose.dx), round(pose.dy), round(pose.rot), round3(pose.scale), round3(pose.scale)];
 }
-function round(value) {
+export function round(value) {
     return Math.round(value * 10) / 10;
 }
-function round3(value) {
+export function round3(value) {
     return Math.round(value * 1000) / 1000;
 }
 class Builder {
@@ -564,15 +568,13 @@ class Builder {
 }
 /** The timeline of a plan, timed from what the draw noted in `marks`. */
 export function buildTimeline(plan, marks, theme) {
+    const ink = { text: theme.text, muted: theme.textMuted, line: theme.groupBorder, face: theme.canvas };
+    if (plan.cycle !== undefined)
+        return { v: 1, ink, init: [], steps: [], loop: buildLoop(plan.cycle, marks) };
     const builder = new Builder(marks, plan);
     const init = builder.init();
     const steps = plan.steps.map((step) => builder.step(step));
-    return {
-        v: 1,
-        ink: { text: theme.text, muted: theme.textMuted, line: theme.groupBorder, face: theme.canvas },
-        init,
-        steps,
-    };
+    return { v: 1, ink, init, steps };
 }
 /** How everything stands once steps `0…last` have played (`-1`: before the first). The runtime folds the same way. */
 export function stateAt(timeline, last) {

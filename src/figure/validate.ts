@@ -169,7 +169,7 @@ type LinkEndDraft = { text: string } | { at: Pt };
  * What a link's end names. The whole text is an id where a part has it; otherwise `"block.left"` is the middle of
  * the left side of the part "block".
  */
-function readLinkTarget(text: string, parts: ReadonlySet<string>): { id: string; side?: LinkSide } {
+export function readLinkTarget(text: string, parts: ReadonlySet<string>): { id: string; side?: LinkSide } {
   if (parts.has(text)) return { id: text };
   const dot = text.lastIndexOf(".");
   const side = LINK_SIDES.find((name) => name === text.slice(dot + 1));
@@ -178,7 +178,7 @@ function readLinkTarget(text: string, parts: ReadonlySet<string>): { id: string;
 }
 
 /** Where on a part's box a link's end sits. */
-function linkSpot(box: { x: number; y: number; w: number; h: number }, side: LinkSide | undefined): Pt {
+export function linkSpot(box: { x: number; y: number; w: number; h: number }, side: LinkSide | undefined): Pt {
   const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
   if (side === "left") return { x: box.x, y: middle.y };
   if (side === "right") return { x: box.x + box.w, y: middle.y };

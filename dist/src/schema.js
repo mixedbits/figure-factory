@@ -335,6 +335,25 @@ function buildSchema() {
         set: named(ref("material")),
         view: oneOf(ref("view"), tuple([within(BOUNDS.viewRound), within(BOUNDS.viewUp)])),
     });
+    // Motion over time: an illustration's parts driven by formulas of t, which runs from 0 to 1 over each period.
+    const cycleTime = within(BOUNDS.cycleTime);
+    defs["formula"] = oneOf({ type: "number" }, name(LIMITS.expression));
+    defs["driven"] = formatted("driven", {
+        move: tuple([ref("formula"), ref("formula")]),
+        turn: ref("formula"),
+        grow: ref("formula"),
+        about: ref("linkEnd"),
+        show: list(tuple([cycleTime, cycleTime]), 1, LIMITS.cycleEntries),
+        set: list(tuple([cycleTime, ref("material")]), 1, LIMITS.cycleEntries),
+    });
+    defs["phase"] = formatted("phase", { from: cycleTime, to: cycleTime, caption: NOTE }, ["to"]);
+    defs["motion"] = formatted("motion", {
+        period: within(BOUNDS.period),
+        loop: FLAG,
+        still: cycleTime,
+        parts: { type: "object", additionalProperties: ref("driven"), maxProperties: LIMITS.driven },
+        phases: list(ref("phase"), 1, LIMITS.phases),
+    });
     // Figures, one for each type or family of types.
     for (const type of ["architecture", "state", "flow"])
         defs[`${type}Figure`] = graphSchema(type);
@@ -345,7 +364,7 @@ function buildSchema() {
     defs["slicesChart"] = chartSchema(["pie", "donut"], "slices");
     defs["histogramChart"] = chartSchema(["histogram"], "values");
     defs["plotChart"] = chartSchema(["plot"], "functions");
-    defs["illustration"] = formatted("figure", { ...everyFigure(["illustration"]), labels: ref("labelSides"), columns: whole(1, 4), parts, flows, panels: list(ref("panel"), 0, LIMITS.panels) }, ["type"]);
+    defs["illustration"] = formatted("figure", { ...everyFigure(["illustration"]), labels: ref("labelSides"), columns: whole(1, 4), parts, flows, panels: list(ref("panel"), 0, LIMITS.panels), motion: ref("motion") }, ["type"]);
     const marks = (what) => list(ref(what), 0, LIMITS.marks);
     defs["solidFigure"] = formatted("scene", {
         ...everyFigure(["solid"]),

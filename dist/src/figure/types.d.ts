@@ -7,6 +7,7 @@ import type { Pt } from "../svg.ts";
 import type { FlowName } from "../theme.ts";
 import type { MaterialName, ShadeName, TextureName } from "./materials.ts";
 import type { MotionDraft } from "../motion/steps.ts";
+import type { DriveDraft } from "../motion/drive.ts";
 /** One piece of an outline given as path data: a straight line to `p`, or a curve when it has control points. */
 export type PathSegment = {
     c1?: Pt;
@@ -156,4 +157,6 @@ export type Figure = {
     panelled: boolean;
     scenes: Scene[];
     motion?: MotionDraft;
+    /** Motion over time: parts driven by formulas of a cycle that plays again and again, instead of steps. */
+    drive?: DriveDraft;
 };

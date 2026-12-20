@@ -297,7 +297,7 @@ export function observe(engine: Engine, input: unknown, keepNormalised: boolean)
 /** Every case there is, in the suite's order: the examples, the specs models wrote, then the cases written for it. */
 function allCases(): Pick<Case, "id" | "about" | "file" | "case">[] {
   const cases: Pick<Case, "id" | "about" | "file" | "case">[] = [];
-  for (const folder of ["examples/", "examples/motion/", "examples/live/", "examples/live3d/"]) {
+  for (const folder of ["examples/", "examples/motion/", "examples/loops/", "examples/live/", "examples/live3d/"]) {
     for (const name of readdirSync(new URL(folder, PACKAGE)).sort()) {
       if (!name.endsWith(".json") && !name.endsWith(".txt")) continue;
       cases.push({ id: `${folder.replace("examples/", "") || "example/"}${name.replace(/\.(json|txt)$/, "")}`, file: folder + name });

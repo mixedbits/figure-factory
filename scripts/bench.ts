@@ -1,6 +1,7 @@
 /**
- * Times every example (`node scripts/bench.ts [rounds]`): reading the spec, laying it out and writing its SVG, all
- * in one call, as a host would make it. Prints each example's median time, the size of its SVG, and how many notes
+ * Times every example (`node scripts/bench.ts [rounds]`), and the illustrations that move over time
+ * (`examples/loops`): reading the spec, laying it out and writing its SVG (with its loop), all in one call, as a
+ * host would make it. Prints each example's median time, the size of its SVG, and how many notes
  * it comes back with. Not shipped.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -14,7 +15,8 @@ function median(values: number[]): number {
 const examples = new URL("../examples/", import.meta.url).pathname;
 const rounds = Number(process.argv[2] ?? 300);
 console.log("example".padEnd(24), "median ms".padStart(10), "bytes".padStart(8), "elements".padStart(9), "notes".padStart(6));
-for (const file of readdirSync(examples).sort()) {
+const files = ["", "loops/"].flatMap((folder) => readdirSync(examples + folder).sort().map((name) => folder + name));
+for (const file of files) {
   if (!file.endsWith(".json")) continue;
   const text = readFileSync(examples + file, "utf8");
   // Warm up first, so the numbers are the steady state and not the first compile.

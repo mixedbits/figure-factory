@@ -6,6 +6,7 @@ import { clamped, Entry, NO_ALIASES, readName, titlesOf } from "./reading.js";
 import { readJson } from "./repair.js";
 import { quoted, Report, shown } from "./report.js";
 import { readMotion } from "./motion/steps.js";
+import { readDrive } from "./motion/drive.js";
 import { readSolidScene } from "./solid/validate.js";
 import { readMolecule } from "./molecule/validate.js";
 import { HUE_OF } from "./theme.js";
@@ -835,7 +836,22 @@ export function readSpec(given, out) {
         return undefined;
     // Motion is read last and never refuses a figure: a step that cannot be read is left out of a still that stands.
     // A molecule is not played in steps: its keys say so, as any key it does not have.
-    const motion = spec.type === "molecule" ? { draft: undefined, steps: undefined } : readMotion(value, spec, out);
+    let motion = spec.type === "molecule" ? { draft: undefined, steps: undefined } : readMotion(value, spec, out);
+    // Motion over time is an illustration's: it plays as a loop, walked through by its phases instead of steps.
+    const drive = spec.type === "figure" ? readDrive(value, out) : { draft: undefined, written: undefined };
+    if (spec.type === "figure" && drive.draft !== undefined) {
+        if (spec.panelled) {
+            out.warn("motion", "a figure with panels is not played; ignored (leave the panels out and let the phases show the stages)");
+            drive.written = undefined;
+        }
+        else {
+            spec.drive = drive.draft;
+            if (motion.draft !== undefined) {
+                out.warn("steps", "ignored: the figure has \"motion\", which is walked through by its \"phases\"");
+                motion = { draft: undefined, steps: undefined };
+            }
+        }
+    }
     spec.motion = motion.draft;
     if (out.spec !== undefined) {
         const written = { version: FORMAT_VERSION, type, ...out.spec };
@@ -843,6 +859,8 @@ export function readSpec(given, out) {
             written["steps"] = motion.steps;
         if (motion.draft?.animate === true)
             written["animate"] = true;
+        if (drive.written !== undefined)
+            written["motion"] = drive.written;
         out.spec = written;
     }
     out.ids.report(out);

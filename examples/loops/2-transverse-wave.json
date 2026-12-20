@@ -1,0 +1,229 @@
+{
+ "type": "illustration",
+ "title": "A transverse wave",
+ "caption": "Each bead moves up and down a little later than the one before, so the wave travels to the right while every bead stays in place.",
+ "parts": [
+  {
+   "rect": [
+    2,
+    49.6,
+    96,
+    0.8
+   ],
+   "material": "grey",
+   "label": "Rest line"
+  },
+  {
+   "id": "b0",
+   "ellipse": [
+    8,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b1",
+   "ellipse": [
+    15,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b2",
+   "ellipse": [
+    22,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b3",
+   "ellipse": [
+    29,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b4",
+   "ellipse": [
+    36,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b5",
+   "ellipse": [
+    43,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b6",
+   "ellipse": [
+    50,
+    50,
+    2.2
+   ],
+   "material": "orange",
+   "label": "One bead moves only up and down"
+  },
+  {
+   "id": "b7",
+   "ellipse": [
+    57,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b8",
+   "ellipse": [
+    64,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b9",
+   "ellipse": [
+    71,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b10",
+   "ellipse": [
+    78,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b11",
+   "ellipse": [
+    85,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "id": "b12",
+   "ellipse": [
+    92,
+    50,
+    2.2
+   ],
+   "material": "teal"
+  },
+  {
+   "capsule": [
+    8,
+    30,
+    92,
+    30
+   ],
+   "width": 0.6,
+   "material": "dark",
+   "label": "Wavelength: one full wave"
+  }
+ ],
+ "motion": {
+  "period": 3,
+  "parts": {
+   "b0": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 0/12))"
+    ]
+   },
+   "b1": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 1/12))"
+    ]
+   },
+   "b2": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 2/12))"
+    ]
+   },
+   "b3": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 3/12))"
+    ]
+   },
+   "b4": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 4/12))"
+    ]
+   },
+   "b5": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 5/12))"
+    ]
+   },
+   "b6": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 6/12))"
+    ]
+   },
+   "b7": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 7/12))"
+    ]
+   },
+   "b8": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 8/12))"
+    ]
+   },
+   "b9": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 9/12))"
+    ]
+   },
+   "b10": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 10/12))"
+    ]
+   },
+   "b11": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 11/12))"
+    ]
+   },
+   "b12": {
+    "move": [
+     0,
+     "-10*sin(2*pi*(t - 12/12))"
+    ]
+   }
+  }
+ }
+}

@@ -2,7 +2,7 @@
 
 Draw a figure as one JSON object with a `type`. Say **what** is in it, never fonts or sizes: a `material` for
 real things, a `color` only for a meaning. Every type takes `title`, `subtitle`, `caption`. Labels: plain text, a
-few words (about 680 px wide). Ids: short, unique: letters, digits, `_`, `-`. Angles: degrees, anticlockwise.
+few words (about 680 px wide). Ids: unique letters, digits, `_`, `-`. Angles: degrees, anticlockwise.
 
 ## Diagrams: `architecture`, `state`, `flow`
 
@@ -77,7 +77,6 @@ ground line. Later parts cover earlier ones.
 - `"tube": [[x,y],…]` with `width` (or `[start,end]` to taper)
 - `"link": [a,b]` with `width`: a rod that follows both ends. An end: `"id"`, `"id.left"` (right, top,
   bottom) or `[x,y]`. `"coils": n`: a spring.
-- `"tree": [x,y]` with `angle`, `length`, `depth` (1–5), `spread`, `width`
 
 A shape's array holds numbers only; `turn`, `r`, `width`, `inner` are keys beside it: `{"ellipse":[40,30,6,3],"turn":30}`.
 
@@ -95,6 +94,9 @@ indigo, purple, pink, grey, dark, white.
 own `parts` appear in each.
 
 Label what matters (6–12). Maps are not a strength: use blobs, a flow.
+<!-- more -->
+
+- `"tree": [x,y]` with `angle`, `length`, `depth` (1–5), `spread`, `width`: a branching tree.
 
 ## 3D: `solid`
 
@@ -109,11 +111,13 @@ x comes toward the viewer, y runs right, z is up; the front view looks along x.
   [[x,y],…] + `height` (up z; `"axis":"x"` stands the outline up, facing front).
 - Place by `at` [x,y,z] or `on`, `beside`, `in` an id. A rod: `{"cylinder":0.1,"from":"c","to":"h1"}`. Also
   `material`, `ghost`, `label`, `note`.
-- A sphere is its outermost layer; `cut` (octant, quarter, half) shows `layers` [{r, material, label}] inside.
-- A point: [x,y,z], `"id"`, or `"id.+-+"` (corner by sign of x, y, z; 0 = middle).
 - `vectors` {from, to | dir, length, color} (dir: [x,y,z], up, down, normal, uphill), `lines` {from, to, dashed},
   `points` {at}, `angles` {at, from, to}, `dims` {of, measure: r|d|h|w} or {from, to}: each with `label`, `id`.
 - `axes`, `hidden` (dash far edges), `net`: true; `"views": "three"`. Leave `view` out.
+<!-- more -->
+
+- A point: [x,y,z], `"id"`, or `"id.+-+"` (corner by sign of x, y, z; 0 = middle).
+- A sphere is its outermost layer; `cut` (octant, quarter, half) shows `layers` [{r, material, label}] inside.
 
 ## `molecule`
 
@@ -127,6 +131,26 @@ color}, `interactions` {from, to, label}.
 ids: `show` (hidden till then), `hide`, `focus` (the rest dims), `run` (travels an edge,
 message, flow or vector). An edge is `"from>to"`, a message its `id` or its number (notes not counted), a series its label. Parts and solids also
 `"move":{"id":[dx,dy]}` (from where drawn; a solid [dx,dy,dz]), `"turn":{"id":degrees}`, `"grow":{"id":factor}`;
-parts `"set":{"id":"material"}`; in 3D `"view":"top"` turns the camera. `"animate":true` alone reveals it in
-order. A `link` follows ends given by id, a part `in` another moves with it; move or turn the rest too. Down is
+parts `"set":{"id":"material"}`; in 3D `"view":"top"` turns the camera.
+A `link` follows ends given by id, a part `in` another moves with it; move or turn the rest too. Down is
 +dy.
+<!-- more -->
+
+`"animate":true` alone reveals a figure in order.
+
+## Motion (illustration)
+
+Loops instead of steps; `t` runs 0 to 1 each `period` (s). Per part: `move` [dx,dy], `turn`, `grow` (a number
+or a formula of t), `about`:
+`{"period":2,"parts":{"bob":{"turn":"25*cos(2*pi*t)","about":"pivot"}},"phases":[{"to":0.5,"caption":"Out"},{"to":1}]}`
+<!-- more -->
+
+- Formulas: numbers, `t`, `pi`, `+ - * / ^`, brackets; sin, cos, tan, sqrt, abs, exp, ln, min, max,
+  clamp(v,lo,hi), mod(a,b), step(v) (1 from 0 up, else 0). `sin(2*pi*t)` is one swing a cycle; `-360*t` one
+  turn clockwise. `move` is from where drawn, down is +dy; `turn` is anticlockwise.
+- Bring every part back to where it began at t=1, or the loop jumps; `"loop": false` plays once.
+- `about`: an id, `"id.top"` (left, right, bottom) or [x,y]: what it turns about (its middle by default).
+- `show`: [[from,to],…] seen only then (a spark); `set`: [[t,"material"],…] its material from t on.
+- A flow takes only `show`; a `link` follows its ends; a part `in` or fused to another moves with it.
+- `phases`: [{"to":t,"caption":…}], stages Next and Back step through, each still at its middle. `still`: the t
+  a picture shows (0).

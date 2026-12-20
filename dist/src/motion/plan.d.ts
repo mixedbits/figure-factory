@@ -1,7 +1,8 @@
 import type { Part, Scene } from "../figure/types.ts";
 import { type Report } from "../report.ts";
 import type { FigureSpec } from "../spec.ts";
-import type { MotionDraft, Offset } from "./steps.ts";
+import type { MotionDraft, Offset, StepDraft } from "./steps.ts";
+import type { CyclePlan } from "./cycle.ts";
 /**
  * From the spec's steps to a plan: every name a step wrote is looked up and replaced by a key the engine made
  * (`n3`, `e5`, `p2`…), so nothing later carries the spec's text except captions. A name that is nothing in the figure
@@ -58,9 +59,32 @@ export interface Plan {
     ring: Set<string>;
     /** A 3D figure: its solids move in space, which is drawn again for every frame instead of being slid on the page. */
     solid: boolean;
+    /** An illustration that moves over time, again and again: then it has no steps, and this says how it moves. */
+    cycle?: CyclePlan;
 }
+export interface Target {
+    key: string;
+    reverse?: boolean;
+    /** For a line something can run along: the keys of what it joins, from its start to its end. */
+    ends?: [string | undefined, string | undefined];
+    /** A thing that moves, turns, grows or changes material: only an illustration's part. */
+    part?: number;
+}
+export type Lookup = (ref: string) => Target | undefined;
 /** The key of the body a part is drawn in: its own, or that of the part it is fused to. */
 export declare function bodyKey(parts: readonly Part[], index: number): string;
+export declare function figureLookup(scene: Scene): Lookup;
+/**
+ * A part that changes material is drawn once in each: copies of it, unlabelled, straight after it, of which one
+ * shows at a time. The copies are made before anything is looked up, so every index after them is already final.
+ */
+export declare function addVariants(scene: Scene, drafts: readonly StepDraft[], out: Report): void;
+/** The key of `part` drawn in `material`: its own, or one of its copies. */
+export declare function variantKey(scene: Scene, part: Part, material: string): {
+    key: string;
+    index: number;
+} | undefined;
+export declare function draftStep(caption: string): StepDraft;
 /** The plan for a spec's motion, or nothing when it asks for none or none of it can be played. */
 export declare function planMotion(spec: FigureSpec, motion: MotionDraft | undefined, out: Report): Plan | undefined;
 /** The keys that follow a part's pose without being named: the copies of it in other materials. */

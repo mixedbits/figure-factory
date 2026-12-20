@@ -39,6 +39,10 @@ export const LIMITS = {
     steps: 20,
     stepRefs: 40,
     movePoints: 8,
+    /** Motion over time: parts one figure drives, its phases, and the ranges or changes of material of one part. */
+    driven: 24,
+    phases: 8,
+    cycleEntries: 8,
     /** A 3D scene: its solids, the shells of one ball, each kind of mark, the points of an outline or a profile. */
     solids: 40,
     shells: 8,

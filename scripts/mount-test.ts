@@ -24,6 +24,10 @@ function drawn(text: string, options: Parameters<typeof renderFigure>[1] = {}) {
 interface PagePlayer {
   step: number;
   steps: number;
+  playing?: boolean;
+  play?(): void;
+  pause?(): void;
+  seek?(t: number): void;
   next(): void;
   back(): void;
   replay(): void;
@@ -111,6 +115,7 @@ async function drag(page: Page, dx: number, dy: number): Promise<void> {
 }
 
 const request = drawn(example("motion/1-request.json"));
+const engine4 = drawn(example("loops/3-four-stroke-cycle.json"));
 const ramp = example("motion/8-block-on-a-ramp.json");
 const methane = example("solid-08-methane.json");
 
@@ -323,7 +328,7 @@ const TESTS: Test[] = [
     run: async (browser, scripts) => {
       const page = await open(browser, scripts.player);
       let mounted = 0;
-      for (const folder of ["", "motion/", "live/", "live3d/"]) {
+      for (const folder of ["", "motion/", "loops/", "live/", "live3d/"]) {
         for (const name of readdirSync(EXAMPLES + folder).sort()) {
           if (!name.endsWith(".json") && !name.endsWith(".txt")) continue;
           for (const options of [{}, { theme: "dark" as const, maxWidth: 380 }, { stepsAsPanels: true }, { step: 1 }]) {
@@ -620,6 +625,152 @@ const TESTS: Test[] = [
           check(gap < 4, `the rod is on the crank's pin ${part} of the way through stroke ${index} (${gap.toFixed(1)} px off)`);
         }
       }
+    },
+  },
+  {
+    name: "a loop plays on its own once on screen, again and again, and Play and Pause stop and go on",
+    run: async (browser, scripts) => {
+      const page = await open(browser, scripts.player);
+      check(await mountIn(page, { svg: engine4.svg, timeline: engine4.timeline }, {}), "a figure that moves over time mounts");
+      await page.waitForFunction(() => window.player!.playing === true, undefined, { timeout: 3000 });
+      const animations = await page.evaluate(() => document.getAnimations().length);
+      check(animations > 5, `everything that moves is animated (${animations})`);
+      same(await page.evaluate(() => window.player!.steps), 4, "its phases are its steps");
+      // Past one period it is still playing: a loop starts again.
+      await page.waitForTimeout(engine4.timeline!.loop!.p + 300);
+      check((await page.evaluate(() => window.player!.playing)) === true, "it plays on past one period");
+      const button = (label: string) => page.locator("#host button", { hasText: label });
+      await button("Pause").click();
+      const held = await page.evaluate(() => document.getAnimations()[0]!.currentTime);
+      await page.waitForTimeout(300);
+      same(await page.evaluate(() => document.getAnimations()[0]!.currentTime), held, "paused, nothing moves");
+      await button("Play").click();
+      await page.waitForTimeout(200);
+      check((await page.evaluate(() => document.getAnimations()[0]!.currentTime)) !== held, "played, it goes on");
+      await page.locator("#host > div").focus();
+      await page.keyboard.press(" ");
+      check((await page.evaluate(() => window.player!.playing)) === false, "the space bar pauses");
+      await page.evaluate(() => window.player!.destroy());
+      same(await page.evaluate(() => document.getAnimations().length), 0, "destroy stops every animation");
+    },
+  },
+  {
+    name: "a loop is walked through by its phases: Next and Back play one phase and stop, with its caption",
+    run: async (browser, scripts) => {
+      const page = await open(browser, scripts.player);
+      await mountIn(page, { svg: engine4.svg, timeline: engine4.timeline });
+      const phases = engine4.timeline!.loop!.ph;
+      const period = engine4.timeline!.loop!.p;
+      await page.evaluate(() => window.player!.next());
+      same(await stepOf(page), 1, "Next goes to the first phase");
+      same(await captionOf(page), phases[0]![2], "with its caption");
+      same(await countOf(page), "1 / 4", "and its count");
+      check((await page.evaluate(() => window.player!.playing)) === true, "and plays it");
+      await page.waitForTimeout(period / 4 + 400);
+      check((await page.evaluate(() => window.player!.playing)) === false, "it stops at the end of the phase");
+      const end = await page.evaluate(() => document.getAnimations()[0]!.currentTime);
+      check(Math.abs(Number(end) - period / 4) < 1, `at its end (${String(end)})`);
+      await page.locator("#host button", { hasText: "Next" }).click();
+      await page.locator("#host button", { hasText: "Next" }).click();
+      same(await stepOf(page), 3, "Next twice more: the third phase");
+      same(await captionOf(page), phases[2]![2], "the caption follows");
+      await page.keyboard.press("ArrowLeft");
+      await page.locator("#host > div").focus();
+      await page.keyboard.press("ArrowLeft");
+      same(await stepOf(page), 2, "ArrowLeft goes back a phase");
+      await page.evaluate(() => window.player!.go(4));
+      check(await page.locator("#host button", { hasText: "Next" }).isDisabled(), "Next is disabled at the last phase");
+      await page.evaluate(() => window.player!.seek!(0.6));
+      same(await stepOf(page), 3, "seek shows the phase it lands in");
+      same(await page.evaluate(() => Math.round(Number(document.getAnimations()[0]!.currentTime))), Math.round(0.6 * period), "at that time");
+      // Phases may leave gaps: a time between two counts with the phase before it.
+      const gapped = { ...engine4.timeline!.loop!, ph: [[0, 0.3, "A"], [0.5, 0.8, "B"]] };
+      await mountIn(page, { svg: engine4.svg, timeline: { ...engine4.timeline, loop: gapped } });
+      await page.evaluate(() => window.player!.seek!(0.4));
+      same(await stepOf(page), 1, "in a gap: the phase before");
+      await page.evaluate(() => window.player!.next());
+      same(await stepOf(page), 2, "Next from a gap goes to the phase after it");
+      await page.evaluate(() => window.player!.seek!(0.9));
+      await page.evaluate(() => window.player!.back());
+      same(await stepOf(page), 1, "Back from after the last phase goes to the one before it");
+    },
+  },
+  {
+    name: "a loop under reduced motion: opens still on its first phase, and steps by hand to each phase's still",
+    run: async (browser, scripts) => {
+      const page = await open(browser, scripts.player, true);
+      await mountIn(page, { svg: engine4.svg, timeline: engine4.timeline }, {});
+      const period = engine4.timeline!.loop!.p;
+      same(await stepOf(page), 1, "opens on the first phase");
+      await page.waitForTimeout(600);
+      check((await page.evaluate(() => window.player!.playing)) === false, "and does not play by itself");
+      same(await page.evaluate(() => Math.round(Number(document.getAnimations()[0]!.currentTime))), Math.round(period / 8), "it shows the middle of the phase");
+      await page.evaluate(() => window.player!.next());
+      check((await page.evaluate(() => window.player!.playing)) === false, "Next shows the next phase without motion");
+      same(await page.evaluate(() => Math.round(Number(document.getAnimations()[0]!.currentTime))), Math.round((3 * period) / 8), "at its middle");
+    },
+  },
+  {
+    name: "a hostile loop changes nothing it should not and runs nothing",
+    run: async (browser, scripts) => {
+      const page = await open(browser, scripts.player);
+      const attack = '"><img src=x onerror="window.pwned=true">';
+      const poses = (value: unknown) => Array.from({ length: 50 }, () => [value, value, value, value, value]).flat();
+      const loops: unknown[] = [
+        null,
+        "loop",
+        { p: "soon", a: "all", ph: "x" },
+        { p: 1e12, r: attack, s: attack, a: [null, 7, [1, attack, 0, 1, 0, attack, attack, ...poses(attack)], [1, "p1", 0, 1, 0, 0, 0, ...poses(1e400)], [6, "p1", attack, attack, 2, -5], [6, "p1"], [1, "p1", 0, 1, 0, 0, 0, ...poses("url(javascript:1)")]], ph: [[0, 1, attack], [0.5, 0.2, "backwards"], [attack, attack, { toString: null }]] },
+        { p: 2000, a: [[1, "p1", 0, 1, 0, 0, 0, ...Array.from({ length: 5 * 300 }, () => 1)]], ph: Array.from({ length: 50 }, (_, k) => [k / 50, (k + 1) / 50, `<b>${k}</b>`]) },
+        "enormous",
+      ];
+      for (const [index, loop] of loops.entries()) {
+        const mounted = await page.evaluate(
+          ([svg, given]) => {
+            let made: unknown = given;
+            if (given === "enormous") made = { p: 1000, a: Array.from({ length: 5000 }, () => [6, "p1", 0, 0.5, 1, 1]), ph: [] };
+            window.player = window.FiguresMount.mount(document.getElementById("host")!, { svg, timeline: { loop: made } }, { autoplay: false });
+            return window.player !== undefined;
+          },
+          [engine4.svg, loop] as const,
+        );
+        check(mounted, `loop ${index} mounts`);
+        const walked = await page.evaluate(() => {
+          const player = window.player!;
+          for (let k = 0; k < 20; k++) player.next();
+          player.back();
+          player.go(Number.NaN);
+          player.seek?.(Number.NaN);
+          player.seek?.(1e9);
+          player.play?.();
+          player.pause?.();
+          return { steps: player.steps, animations: document.getAnimations().length };
+        });
+        check(walked.steps <= 12, `loop ${index} is cut to 12 phases (${walked.steps})`);
+        check(walked.animations <= 600 * 4, `loop ${index} is cut to the most actions (${walked.animations})`);
+        const page_ = await page.evaluate(() => ({
+          images: document.querySelectorAll("img, script:not(:first-of-type), iframe").length,
+          handlers: [...document.querySelectorAll("#host *")].filter((one) => [...one.attributes].some((attribute) => attribute.name.startsWith("on"))).length,
+          frames: document.getAnimations().flatMap((one) => (one.effect as KeyframeEffect).getKeyframes().map((frame) => `${String(frame["transform"] ?? "")}${String(frame["opacity"] ?? "")}`)).join(";"),
+          caption: document.querySelector("#host p")?.textContent ?? "",
+        }));
+        same(page_.images, 0, `loop ${index} adds no element`);
+        same(page_.handlers, 0, `loop ${index} adds no handler`);
+        check(!/url|javascript|expression|<|NaN|Infinity/i.test(page_.frames), `loop ${index} writes only numbers into keyframes`);
+      }
+      // Many elements sharing one key, posed by the most actions: each kind of action counts once a key, and the
+      // animations are capped, so mounting stays quick.
+      const shared = await page.evaluate(() => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${'<g data-k="p1"><rect width="1" height="1"/></g>'.repeat(4000)}</svg>`;
+        const pose = [1, "p1", 0, 2000, 0, 0, 0, ...Array.from({ length: 5 * 241 }, () => 1)];
+        const started = performance.now();
+        window.player = window.FiguresMount.mount(document.getElementById("host")!, { svg, timeline: { loop: { p: 2000, a: Array.from({ length: 600 }, () => pose) } } }, { autoplay: false });
+        return { ms: performance.now() - started, animations: document.getAnimations().length };
+      });
+      check(shared.animations <= 2400, `elements sharing a key are capped (${shared.animations} animations)`);
+      check(shared.ms < 3000, `elements sharing a key mount quickly (${Math.round(shared.ms)} ms)`);
+      await page.waitForTimeout(50);
+      check((await page.evaluate(() => window.pwned)) === undefined, "nothing in a hostile loop ran");
     },
   },
   {

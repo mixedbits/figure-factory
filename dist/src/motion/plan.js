@@ -289,7 +289,7 @@ function autoChart(spec) {
 export function bodyKey(parts, index) {
     return `p${parts[index].fuse ?? index}`;
 }
-function figureLookup(scene) {
+export function figureLookup(scene) {
     return (ref) => {
         let part = scene.parts.findIndex((entry) => entry.id === ref);
         if (part === -1)
@@ -355,7 +355,7 @@ function shiftReferences(parts, at) {
  * A part that changes material is drawn once in each: copies of it, unlabelled, straight after it, of which one
  * shows at a time. The copies are made before anything is looked up, so every index after them is already final.
  */
-function addVariants(scene, drafts, out) {
+export function addVariants(scene, drafts, out) {
     const wanted = new Map();
     const lookup = figureLookup(scene);
     drafts.forEach((draft, k) => {
@@ -394,7 +394,7 @@ function addVariants(scene, drafts, out) {
     }
 }
 /** The key of `part` drawn in `material`: its own, or one of its copies. */
-function variantKey(scene, part, material) {
+export function variantKey(scene, part, material) {
     const index = scene.parts.findIndex((entry) => (entry === part || entry.variantOf === part) && entry.material === material);
     if (index === -1)
         return undefined;
@@ -470,7 +470,7 @@ function viewOf(draft, scene, where, out) {
 }
 // ---------------------------------------------------------------------------------------------------------------
 // Every kind
-function draftStep(caption) {
+export function draftStep(caption) {
     return { caption, show: [], hide: [], focus: [], run: [], move: [], turn: [], grow: [], set: [] };
 }
 function isGraph(spec) {

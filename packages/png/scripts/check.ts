@@ -50,6 +50,8 @@ const PICTURES = [
   ["molecule-06-esterification", "dark"],
   ["molecule-08-water-hydrogen-bond-3d", "light"],
   ["molecule-09-glucose-3d", "dark"],
+  ["loops/1-pendulum", "dark"],
+  ["loops/3-four-stroke-cycle", "light"],
 ] as const;
 
 function example(name: string): string {
@@ -144,11 +146,12 @@ async function pictures(): Promise<boolean> {
   for (const [name, theme] of PICTURES) {
     const result = await renderPng(example(name), { theme, scale: SCALE });
     if (!result.ok || result.png === undefined) throw new Error(`${name}: ${result.ok ? "too slow" : result.errors.join(" ")}`);
-    writeFileSync(`${OUT}${name}-${theme}.png`, result.png);
+    const file = `${OUT}${name.replace("/", "-")}-${theme}`;
+    writeFileSync(`${file}.png`, result.png);
     const bundled = await compare(page, result.png, await shoot(page, result.svg, result.width, true));
     const browsers = await compare(page, result.png, await shoot(page, result.svg, result.width, false));
-    writeFileSync(`${OUT}${name}-${theme}-same-font.png`, Buffer.from(bundled.picture, "base64"));
-    writeFileSync(`${OUT}${name}-${theme}-browser-font.png`, Buffer.from(browsers.picture, "base64"));
+    writeFileSync(`${file}-same-font.png`, Buffer.from(bundled.picture, "base64"));
+    writeFileSync(`${file}-browser-font.png`, Buffer.from(browsers.picture, "base64"));
     const percent = (share: number): string => `${(share * 100).toFixed(2)}%`.padStart(7);
     const fails = bundled.share > SAME_FONT_TOLERANCE;
     if (fails) passed = false;
@@ -219,7 +222,7 @@ function shape(): void {
   const least: Record<string, number> = {};
   let drawnFigures = 0;
   const all: [string, unknown, RenderOptions][] = [...cases];
-  for (const directory of ["examples", "examples/motion", "examples/live", "examples/live3d"]) {
+  for (const directory of ["examples", "examples/motion", "examples/loops", "examples/live", "examples/live3d"]) {
     for (const name of readdirSync(`${ROOT}${directory}`).filter((file) => /\.(json|txt)$/.test(file))) {
       const text = readFileSync(`${ROOT}${directory}/${name}`, "utf8");
       for (const options of [{}, { theme: "dark" }, { print: true }, { stepsAsPanels: true }, { step: 1 }, { maxWidth: 400 }, { maxWidth: 4000 }] as RenderOptions[]) all.push([`${directory}/${name}`, text, options]);

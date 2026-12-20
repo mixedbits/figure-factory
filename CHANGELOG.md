@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Motion over time: an illustration's `motion` moves its parts on their own, again and again or once, each `move`,
+  `turn` and `grow` a number or a formula of `t` (0 to 1 over the `period`), with `show` and `set` for when a part is
+  seen and what it is made of, and `phases` to walk through with Next and Back or play on. The engine samples the
+  formulas when it draws; the player plays the numbers, with Play/Pause and a phase's still under reduced motion.
+  Stills: `still`, a phase's middle with `step`, phases as panels. Format v1 only gains keys.
+- Help: a section for `motion`, with details given by `helpFor("motion")`; a section's text after `<!-- more -->`
+  is given only by that kind's help. The physics recipe moves waves and machines with `motion`.
+
 ## figurefactory 0.1.3 (2026-12-20)
 
 - A new kind, `molecule`: a skeletal formula drawn from a SMILES string, read and laid out by the engine itself (rings

@@ -31,7 +31,7 @@ export interface MountOptions {
 }
 
 export interface Player {
-  /** The step showing, counted from 1; 0 before the first. */
+  /** The step showing, counted from 1; 0 before the first. For a figure that moves over time: its phase. */
   readonly step: number;
   readonly steps: number;
   next(): void;
@@ -43,6 +43,12 @@ export interface Player {
   turnTo(azimuth: number, elevation: number): void;
   /** Stops everything and takes the figure out of the element. */
   destroy(): void;
+  /** For a figure that moves over time: plays it on from where it is, pauses it, and shows it at `t` (0 to 1). */
+  play?(): void;
+  pause?(): void;
+  seek?(t: number): void;
+  /** Whether it is playing. */
+  readonly playing?: boolean;
 }
 
 /** A figure as `renderFigure` answers with it; only the SVG is needed. */
@@ -207,6 +213,11 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
   if (typeof figure !== "object" || figure === null || typeof figure.svg !== "string") return undefined;
   const svg = parseSvg(figure.svg);
   if (svg === undefined) return undefined;
+  const loop = readLoop(figure.timeline === undefined ? timelineOf(svg) : figure.timeline);
+  if (loop !== undefined) {
+    svg.removeAttribute("data-timeline");
+    return mountLoop(element, svg, loop, options);
+  }
   const frame = typeof figure.frame === "function" ? figure.frame : undefined;
   // Where a 3D figure is first seen from; without it, or without the engine to draw it again, nothing turns.
   const home = frame !== undefined && figure.view ? [num(figure.view.azimuth), num(figure.view.elevation)] : undefined;
@@ -524,6 +535,313 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
   mounted = true;
   // Without motion the figure opens on its first step, there to be stepped through by hand.
   go(still ? 1 : 0);
+  watcher.observe(wrap);
+  return player;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A figure that moves over time: a loop of numbers, played again and again or walked through by its phases.
+
+const FADE = 6;
+/** The most a loop holds: actions, poses in one (one a frame), opacities in one fade, phases; its longest cycle. */
+const MOST_LOOP_ACTIONS = 600;
+/** At most this many animations in a loop, however many elements share a key. */
+const MOST_ANIMATIONS = 2400;
+const MOST_FRAMES = 241;
+const MOST_FADE = 2 + 2 * 128;
+const MOST_PHASES = 12;
+const MOST_PERIOD = 60_000;
+const LEAST_PERIOD = 100;
+
+interface Loop {
+  period: number;
+  repeat: boolean;
+  still: number;
+  actions: Action[];
+  phases: [number, number, string][];
+  ink: Record<string, unknown>;
+}
+
+function timelineOf(svg: SVGSVGElement): unknown {
+  try {
+    return JSON.parse(svg.getAttribute("data-timeline") ?? "null");
+  } catch {
+    return undefined;
+  }
+}
+
+/** A time of the cycle, from 0 to 1. */
+function share(value: unknown): number {
+  return Math.max(0, Math.min(1, num(value)));
+}
+
+/** The loop of a timeline, checked as strictly as steps are; nothing when it has none. */
+function readLoop(timeline: unknown): Loop | undefined {
+  const raw = (timeline as { loop?: unknown } | null)?.loop;
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const loop = raw as { p?: unknown; r?: unknown; s?: unknown; a?: unknown; ph?: unknown };
+  const actions = listOf(loop.a)
+    .slice(0, MOST_LOOP_ACTIONS)
+    .filter((action): action is Action => Array.isArray(action) && ((action[0] === POSE && action.length >= 17 && action.length <= 7 + 5 * MOST_FRAMES) || (action[0] === FADE && action.length >= 4 && action.length <= MOST_FADE)));
+  const phases = listOf(loop.ph)
+    .slice(0, MOST_PHASES)
+    .filter(Array.isArray)
+    .map((phase): [number, number, string] => [share(phase[0]), share(phase[1]), typeof phase[2] === "string" ? phase[2].slice(0, 400) : ""])
+    .filter((phase) => phase[1] > phase[0]);
+  const ink = ((timeline as { ink?: unknown }).ink ?? {}) as Record<string, unknown>;
+  return { period: Math.max(LEAST_PERIOD, time(loop.p, MOST_PERIOD)), repeat: loop.r !== false, still: share(loop.s), actions, phases, ink };
+}
+
+/** The keyframes of one action: a pose for each frame, evenly spaced, or opacities at the times given. */
+function keyframesOf(action: Action): Keyframe[] {
+  if (action[0] === POSE) {
+    const frames: Keyframe[] = [];
+    for (let at = 7; at + 4 < action.length; at += 5) frames.push({ transform: transformOf(action, at) });
+    return frames;
+  }
+  const frames: Keyframe[] = [];
+  let offset = 0;
+  for (let at = 2; at + 1 < action.length; at += 2) {
+    // Offsets must not go back: one that would is held where the one before was.
+    offset = Math.max(offset, share(action[at]));
+    frames.push({ offset, opacity: share(action[at + 1]) });
+  }
+  if (frames.length > 0 && frames[0]!.offset !== 0) frames.unshift({ offset: 0, opacity: frames[0]!.opacity });
+  if (frames.length > 0 && frames[frames.length - 1]!.offset !== 1) frames.push({ offset: 1, opacity: frames[frames.length - 1]!.opacity });
+  return frames;
+}
+
+/** The last action of each kind for each key: a key posed twice is posed by the last. */
+function lastOfEach(actions: Action[]): Action[] {
+  const kept = new Map<string, Action>();
+  for (const action of actions) kept.set(`${String(action[0])} ${String(action[1])}`, action);
+  return [...kept.values()];
+}
+
+function mountLoop(element: Element, svg: SVGSVGElement, loop: Loop, options: MountOptions): Player {
+  const colour = (name: string, fallback: string): string => (typeof loop.ink[name] === "string" && COLOUR.test(loop.ink[name]) ? loop.ink[name] : fallback);
+  const { period, phases } = loop;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const marked = new Map<string, SVGElement[]>();
+  for (const found of svg.querySelectorAll<SVGElement>("[data-k]")) {
+    const key = found.getAttribute("data-k") ?? "";
+    const same = marked.get(key);
+    if (same === undefined) marked.set(key, [found]);
+    else same.push(found);
+    // The SVG came as its still; from here on the animations say how everything stands.
+    if (found.localName === "g") for (const name of ["opacity", "transform", "display"]) found.removeAttribute(name);
+  }
+  // One animation for each thing that moves or comes and goes, held still: the clock below says where each is.
+  const animations: Animation[] = [];
+  for (const action of lastOfEach(loop.actions)) {
+    const frames = keyframesOf(action);
+    if (frames.length < 2) continue;
+    for (const one of marked.get(String(action[1])) ?? []) {
+      if (animations.length >= MOST_ANIMATIONS) break;
+      const animation = one.animate(frames, { duration: period, easing: "linear", fill: "both" });
+      animation.pause();
+      animations.push(animation);
+    }
+  }
+
+  const wrap = document.createElement("div");
+  wrap.tabIndex = 0;
+  wrap.style.cssText = `color:${colour("text", "inherit")};font:13px/1.4 system-ui,sans-serif;outline-offset:4px`;
+  wrap.append(svg);
+  const caption = document.createElement("p");
+  caption.setAttribute("aria-live", "polite");
+  caption.style.cssText = "margin:0;flex:1;min-width:0";
+  const count = document.createElement("span");
+  count.style.cssText = `color:${colour("muted", "inherit")};font-variant-numeric:tabular-nums`;
+  const back = button("Back", () => player.back());
+  const next = button("Next", () => player.next());
+  const toggle = button("Play", () => (running ? pause() : play()));
+  if (options.controls !== false) {
+    const bar = document.createElement("div");
+    bar.style.cssText = `display:flex;gap:8px;align-items:center;padding:8px 2px 0;border-color:${colour("line", "currentColor")}`;
+    if (phases.length > 0) bar.append(caption, count, back, next, toggle);
+    else bar.append(caption, toggle);
+    wrap.append(bar);
+  }
+
+  let t = loop.still;
+  /** The phase being walked through, from 0; -1 before the first. While it plays on, the phase `t` is in. */
+  let phase = -1;
+  let running = false;
+  /** Where a phase played by Next or Back stops; undefined while it plays on. */
+  let until: number | undefined;
+  let frame = 0;
+  let last = 0;
+  let onScreen = false;
+  let mounted = false;
+  let auto = options.autoplay !== false && !still;
+  let told = -2;
+
+  const show = (): void => {
+    const at = Math.max(0, Math.min(1, t)) * period;
+    for (const animation of animations) animation.currentTime = at;
+  };
+  /** The last phase begun by `at` (phases may leave gaps, which count with the phase before); -1 before the first. */
+  const phaseAt = (at: number): number => {
+    let found = -1;
+    phases.forEach((one, k) => {
+      if (at >= one[0]) found = k;
+    });
+    return found;
+  };
+  /** The phase Next and Back count from: the one walked to (-1 before any), or, while it plays on, the one it is in. */
+  const current = (): number => {
+    if (until !== undefined || !running) return phase;
+    return phaseAt(t);
+  };
+  const tell = (): void => {
+    const now = current();
+    toggle.textContent = running ? "Pause" : "Play";
+    back.disabled = phases.length === 0 || now <= 0;
+    next.disabled = phases.length === 0 || now >= phases.length - 1;
+    if (now === told) return;
+    told = now;
+    caption.textContent = phases[now]?.[2] ?? "";
+    count.textContent = now < 0 ? `– / ${phases.length}` : `${now + 1} / ${phases.length}`;
+    options.onStep?.(now + 1, phases[now]?.[2] ?? "");
+  };
+  const gone = (): boolean => {
+    if (!mounted || wrap.isConnected) return false;
+    mounted = false;
+    halt();
+    watcher.disconnect();
+    return true;
+  };
+  const halt = (): void => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  const tick = (now: number): void => {
+    if (gone()) return;
+    t += (now - last) / period;
+    last = now;
+    if (until !== undefined && t >= until) {
+      t = until;
+      running = false;
+    } else if (t >= 1) {
+      if (loop.repeat) t %= 1;
+      else {
+        t = 1;
+        running = false;
+        phase = phaseAt(t);
+      }
+    }
+    show();
+    tell();
+    frame = running && onScreen ? requestAnimationFrame(tick) : 0;
+  };
+  const run = (): void => {
+    halt();
+    if (!running || !onScreen || gone()) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+  const play = (): void => {
+    until = undefined;
+    // Played once and at its end, it starts again from the beginning.
+    if (!loop.repeat && t >= 1) t = 0;
+    running = true;
+    tell();
+    run();
+  };
+  const pause = (): void => {
+    running = false;
+    halt();
+    if (until === undefined) phase = phaseAt(t);
+    until = undefined;
+    tell();
+  };
+  /** Goes to phase `k` (from 0): plays it from its start to its end, or, without motion, shows its middle. */
+  const goTo = (k: number): void => {
+    const chosen = phases[k];
+    if (chosen === undefined) return;
+    auto = false;
+    phase = k;
+    halt();
+    if (still) {
+      t = (chosen[0] + chosen[1]) / 2;
+      running = false;
+      until = undefined;
+      show();
+      told = -2;
+      tell();
+      return;
+    }
+    t = chosen[0];
+    until = chosen[1];
+    running = true;
+    show();
+    tell();
+    run();
+  };
+  const player: Player = {
+    get step() {
+      return current() + 1;
+    },
+    steps: phases.length,
+    next: () => goTo(Math.min(phases.length - 1, current() + 1)),
+    back: () => goTo(Math.max(0, current() - 1)),
+    replay: () => {
+      t = 0;
+      phase = -1;
+      play();
+    },
+    go: (step) => goTo(Math.round(num(step)) - 1),
+    turnTo: () => undefined,
+    destroy: () => {
+      mounted = false;
+      // Gone from the page: nothing plays it again.
+      onScreen = false;
+      halt();
+      for (const animation of animations) animation.cancel();
+      watcher.disconnect();
+      wrap.remove();
+    },
+    play,
+    pause,
+    seek: (at) => {
+      pause();
+      t = share(at);
+      phase = phaseAt(t);
+      show();
+      tell();
+    },
+    get playing() {
+      return running;
+    },
+  };
+
+  wrap.addEventListener("keydown", (event) => {
+    if (event.target !== wrap) return;
+    if (event.key === "ArrowRight") player.next();
+    else if (event.key === "ArrowLeft") player.back();
+    else if (event.key === " " || event.key === "k") (running ? pause : play)();
+    else if (event.key === "Home") player.replay();
+    else return;
+    event.preventDefault();
+  });
+  // Off screen nothing plays; seen again, it goes on from where it was.
+  const watcher = new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1]?.isIntersecting === true;
+    if (!onScreen) halt();
+    else if (auto) {
+      auto = false;
+      if (!loop.repeat) t = 0;
+      play();
+    } else run();
+  });
+
+  element.replaceChildren(wrap);
+  mounted = true;
+  // Without motion it opens on its first phase, there to be walked through by hand.
+  if (still && phases.length > 0) goTo(0);
+  show();
+  tell();
   watcher.observe(wrap);
   return player;
 }

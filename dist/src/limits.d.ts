@@ -39,6 +39,10 @@ export declare const LIMITS: {
     readonly steps: 20;
     readonly stepRefs: 40;
     readonly movePoints: 8;
+    /** Motion over time: parts one figure drives, its phases, and the ranges or changes of material of one part. */
+    readonly driven: 24;
+    readonly phases: 8;
+    readonly cycleEntries: 8;
     /** A 3D scene: its solids, the shells of one ball, each kind of mark, the points of an outline or a profile. */
     readonly solids: 40;
     readonly shells: 8;

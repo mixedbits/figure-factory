@@ -1,0 +1,204 @@
+import { FADE, flat, HOME, leaderSwing, POSE, posed, round, round3 } from "./timeline.js";
+function inPixels(pose, unit) {
+    return { dx: pose.dx * unit, dy: pose.dy * unit, rot: pose.rot, scale: pose.scale };
+}
+function isStill(poses) {
+    for (let k = 0; k < poses.length; k += 5) {
+        if (poses[k] !== 0 || poses[k + 1] !== 0 || poses[k + 2] !== 0 || poses[k + 3] !== 1 || poses[k + 4] !== 1)
+            return false;
+    }
+    return true;
+}
+class LoopBuilder {
+    marks;
+    cycle;
+    /** The pose of each moving key at each frame, in pixels. */
+    poses = new Map();
+    actions = [];
+    constructor(cycle, marks) {
+        this.marks = marks;
+        this.cycle = cycle;
+        for (const [key, list] of cycle.poses)
+            this.poses.set(key, list.map((pose) => inPixels(pose, marks.unit)));
+    }
+    poseAt(key, frame) {
+        if (key === undefined)
+            return HOME;
+        return this.poses.get(key)?.[frame] ?? HOME;
+    }
+    add(key, origin, poses) {
+        if (isStill(poses))
+            return;
+        this.actions.push([POSE, key, 0, this.cycle.period, 0, round(origin.x), round(origin.y), ...poses]);
+    }
+    /** Each moving part, with what it carries: a clip it holds, its label's leader. */
+    parts() {
+        const carried = new Map();
+        for (const info of this.marks.infos.values()) {
+            if (info.carrier === undefined)
+                continue;
+            carried.set(info.carrier, [...(carried.get(info.carrier) ?? []), info]);
+        }
+        for (const [key, poses] of this.poses) {
+            const info = this.marks.infos.get(key);
+            if (info === undefined)
+                continue;
+            const origin = info.origin ?? { x: 0, y: 0 };
+            this.add(key, origin, poses.flatMap(flat));
+            for (const follower of carried.get(key) ?? []) {
+                const leader = follower.leader;
+                if (leader === undefined) {
+                    this.add(follower.key, origin, poses.flatMap(flat));
+                    continue;
+                }
+                const middle = { x: origin.x, y: origin.y + leader.lift };
+                if (Math.hypot(leader.to.x - leader.from.x, leader.to.y - leader.from.y) < 1)
+                    continue;
+                this.add(follower.key, leader.from, poses.flatMap((pose) => leaderSwing(leader, posed(leader.to, middle, pose))));
+            }
+        }
+    }
+    /** Where one end of a rod is at a frame: on the part it is on, moved by that part and by what holds it. */
+    endAt(end, frame) {
+        if (end.on === undefined)
+            return end.at;
+        const origin = this.marks.infos.get(end.on)?.origin ?? end.at;
+        const own = posed(end.at, origin, this.poseAt(end.on, frame));
+        if (end.within === undefined)
+            return own;
+        const holder = this.marks.infos.get(end.within)?.origin ?? end.at;
+        return posed(own, holder, this.poseAt(end.within, frame));
+    }
+    /** Every rod with an end on something that moves: carried to its first end, turned and stretched to its second. */
+    links() {
+        for (const info of this.marks.infos.values()) {
+            const link = info.link;
+            if (link === undefined)
+                continue;
+            const ends = [link.from.on, link.from.within, link.to.on, link.to.within];
+            if (!ends.some((key) => key !== undefined && this.poses.has(key)))
+                continue;
+            const home = Math.atan2(link.to.at.y - link.from.at.y, link.to.at.x - link.from.at.x);
+            const length = Math.hypot(link.to.at.x - link.from.at.x, link.to.at.y - link.from.at.y);
+            if (length < 0.5)
+                continue;
+            const leaders = [...this.marks.infos.values()].filter((other) => other.carrier === link.inner && other.leader !== undefined);
+            const carry = [];
+            const stretch = [];
+            const swings = leaders.map(() => []);
+            let turned = 0;
+            for (let frame = 0; frame <= this.cycle.frames; frame++) {
+                const from = this.endAt(link.from, frame);
+                const to = this.endAt(link.to, frame);
+                const angle = Math.atan2(to.y - from.y, to.x - from.x);
+                const degrees = ((angle - home) * 180) / Math.PI;
+                // The turn nearest the one before: a rod never swings the long way round between two frames.
+                turned += ((((degrees - turned) % 360) + 540) % 360) - 180;
+                const reach = Math.hypot(to.x - from.x, to.y - from.y) / length;
+                carry.push(round(from.x - link.from.at.x), round(from.y - link.from.at.y), round(turned), 1, 1);
+                stretch.push(0, 0, 0, round3(Math.max(0.02, reach)), 1);
+                leaders.forEach((follower, k) => {
+                    const leader = follower.leader;
+                    const spot = { x: leader.to.x - link.from.at.x, y: leader.to.y - leader.lift - link.from.at.y };
+                    const along = (spot.x * Math.cos(home) + spot.y * Math.sin(home)) * reach;
+                    const aside = -spot.x * Math.sin(home) + spot.y * Math.cos(home);
+                    const end = {
+                        x: from.x + along * Math.cos(angle) - aside * Math.sin(angle),
+                        y: from.y + along * Math.sin(angle) + aside * Math.cos(angle) + leader.lift,
+                    };
+                    swings[k].push(...leaderSwing(leader, end));
+                });
+            }
+            this.add(info.key, link.from.at, carry);
+            this.add(link.inner, link.from.at, stretch);
+            leaders.forEach((follower, k) => this.add(follower.key, follower.leader.from, swings[k]));
+        }
+    }
+    /** Everything that comes and goes, with its label and leader. */
+    fades() {
+        const followers = new Map();
+        for (const info of this.marks.infos.values()) {
+            if (info.parent === undefined)
+                continue;
+            followers.set(info.parent, [...(followers.get(info.parent) ?? []), info]);
+        }
+        const faded = new Set();
+        const fade = (key, times) => {
+            const info = this.marks.infos.get(key);
+            if (info === undefined)
+                return;
+            const own = info.wrapper ?? key;
+            if (faded.has(own))
+                return;
+            faded.add(own);
+            this.actions.push([FADE, own, ...times.flat()]);
+        };
+        for (const [key, times] of this.cycle.fades) {
+            fade(key, times);
+            for (const follower of followers.get(key) ?? [])
+                fade(follower.key, times);
+        }
+    }
+}
+/** The loop of a cycle, worked out from where the draw noted everything in `marks`. */
+export function buildLoop(cycle, marks) {
+    const builder = new LoopBuilder(cycle, marks);
+    builder.parts();
+    builder.links();
+    builder.fades();
+    return {
+        p: cycle.period,
+        r: cycle.repeat,
+        s: cycle.still,
+        a: builder.actions,
+        ph: cycle.phases.map((phase) => [phase.from, phase.to, phase.caption]),
+    };
+}
+/** How a list of (time, value) pairs stands at `t`: in a straight line between the two either side. */
+function between(pairs, t) {
+    if (pairs.length < 2)
+        return 1;
+    let k = 0;
+    while (k + 2 < pairs.length && pairs[k + 2] <= t)
+        k += 2;
+    const [at, value] = [pairs[k], pairs[k + 1]];
+    if (t <= at || k + 3 >= pairs.length)
+        return value;
+    const [next, then] = [pairs[k + 2], pairs[k + 3]];
+    return next > at ? value + ((then - value) * (t - at)) / (next - at) : then;
+}
+/** How everything stands at time `t` of the loop (0 to 1), for a still. The player interpolates the same way. */
+export function loopStateAt(loop, t) {
+    const states = new Map();
+    const of = (key) => {
+        let state = states.get(key);
+        if (state === undefined)
+            states.set(key, (state = { opacity: 1 }));
+        return state;
+    };
+    const time = Math.max(0, Math.min(1, t));
+    for (const action of loop.a) {
+        const key = String(action[1]);
+        if (action[0] === FADE)
+            of(key).opacity = between(action.slice(2).map(Number), time);
+        if (action[0] !== POSE)
+            continue;
+        const poses = action.slice(7).map(Number);
+        const frames = poses.length / 5 - 1;
+        if (frames < 1)
+            continue;
+        const at = time * frames;
+        const k = Math.min(frames - 1, Math.floor(at));
+        const part = at - k;
+        const pose = [0, 1, 2, 3, 4].map((m) => poses[k * 5 + m] + (poses[(k + 1) * 5 + m] - poses[k * 5 + m]) * part);
+        of(key).pose = [Number(action[5]), Number(action[6]), ...pose.map((value, m) => (m < 3 ? round(value) : round3(value)))];
+    }
+    return states;
+}
+/** The time of the loop a still of phase `phase` (from 1) shows: its middle; 0 or past the last, the loop's still. */
+export function stillTime(loop, phase) {
+    const chosen = phase === undefined ? undefined : loop.ph[phase - 1];
+    if (chosen === undefined)
+        return loop.s;
+    return (chosen[0] + chosen[1]) / 2;
+}

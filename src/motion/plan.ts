@@ -6,6 +6,7 @@ import { quoted, type Report } from "../report.ts";
 import type { ChartSpec, FigureSpec, GraphSpec, SequenceSpec } from "../spec.ts";
 import { type Scene3, VIEW_NAMES, type ViewName, VIEWS } from "../solid/types.ts";
 import type { MotionDraft, Offset, StepDraft, ViewDraft } from "./steps.ts";
+import type { CyclePlan } from "./cycle.ts";
 
 /**
  * From the spec's steps to a plan: every name a step wrote is looked up and replaced by a key the engine made
@@ -65,9 +66,11 @@ export interface Plan {
   ring: Set<string>;
   /** A 3D figure: its solids move in space, which is drawn again for every frame instead of being slid on the page. */
   solid: boolean;
+  /** An illustration that moves over time, again and again: then it has no steps, and this says how it moves. */
+  cycle?: CyclePlan;
 }
 
-interface Target {
+export interface Target {
   key: string;
   reverse?: boolean;
   /** For a line something can run along: the keys of what it joins, from its start to its end. */
@@ -76,7 +79,7 @@ interface Target {
   part?: number;
 }
 
-type Lookup = (ref: string) => Target | undefined;
+export type Lookup = (ref: string) => Target | undefined;
 
 function emptyStep(caption: string): PlanStep {
   return { caption, show: [], hide: [], focus: [], run: [], pose: new Map(), swap: [] };
@@ -356,7 +359,7 @@ export function bodyKey(parts: readonly Part[], index: number): string {
   return `p${parts[index]!.fuse ?? index}`;
 }
 
-function figureLookup(scene: Scene): Lookup {
+export function figureLookup(scene: Scene): Lookup {
   return (ref) => {
     let part = scene.parts.findIndex((entry) => entry.id === ref);
     if (part === -1) part = scene.parts.findIndex((entry) => entry.label !== undefined && sameName(entry.label, ref));
@@ -414,7 +417,7 @@ function shiftReferences(parts: Part[], at: number): void {
  * A part that changes material is drawn once in each: copies of it, unlabelled, straight after it, of which one
  * shows at a time. The copies are made before anything is looked up, so every index after them is already final.
  */
-function addVariants(scene: Scene, drafts: readonly StepDraft[], out: Report): void {
+export function addVariants(scene: Scene, drafts: readonly StepDraft[], out: Report): void {
   const wanted = new Map<Part, MaterialName[]>();
   const lookup = figureLookup(scene);
   drafts.forEach((draft, k) => {
@@ -452,7 +455,7 @@ function addVariants(scene: Scene, drafts: readonly StepDraft[], out: Report): v
 }
 
 /** The key of `part` drawn in `material`: its own, or one of its copies. */
-function variantKey(scene: Scene, part: Part, material: string): { key: string; index: number } | undefined {
+export function variantKey(scene: Scene, part: Part, material: string): { key: string; index: number } | undefined {
   const index = scene.parts.findIndex((entry) => (entry === part || entry.variantOf === part) && entry.material === material);
   if (index === -1) return undefined;
   return { key: `p${index}`, index };
@@ -524,7 +527,7 @@ function viewOf(draft: ViewDraft, scene: Scene3, where: string, out: Report): { 
 // ---------------------------------------------------------------------------------------------------------------
 // Every kind
 
-function draftStep(caption: string): StepDraft {
+export function draftStep(caption: string): StepDraft {
   return { caption, show: [], hide: [], focus: [], run: [], move: [], turn: [], grow: [], set: [] };
 }
 

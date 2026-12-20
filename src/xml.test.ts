@@ -76,7 +76,7 @@ function specsIn(folder: string): { name: string; text: string }[] {
     .map((file) => ({ name: folder.replace("../examples/", "") + file, text: readFileSync(path + file, "utf8") }));
 }
 
-const EXAMPLES = [...specsIn("../examples/"), ...specsIn("../examples/motion/"), ...specsIn("../examples/live/")];
+const EXAMPLES = [...specsIn("../examples/"), ...specsIn("../examples/motion/"), ...specsIn("../examples/loops/"), ...specsIn("../examples/live/")];
 
 describe("the checker itself", () => {
   it("accepts XML and refuses what a browser would forgive", () => {
