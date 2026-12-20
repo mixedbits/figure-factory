@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## figurefactory 0.1.3 (2026-12-20)
 
 - A new kind, `molecule`: a skeletal formula drawn from a SMILES string, read and laid out by the engine itself (rings
   as regular polygons, fused rings, zigzag chains, heteroatoms with their hydrogens, charges, Kekulé double bonds).
@@ -10,6 +10,7 @@
   the SMILES (VSEPR angles from each atom's bonds and lone pairs, bond lengths by element and order, every hydrogen,
   flat aromatic rings, staggered single bonds, atoms kept apart), in the usual element colours with a key, shaded by
   depth, and turned like a solid. A hydrogen bond between two molecules sets them against each other, straight.
+  A 3D view holds at most 120 atoms, hydrogens included; a bigger molecule is drawn skeletal with a warning.
 - Normalising a sequence keeps an empty `messages` list, so its `steps` are not read as messages.
 - Help: a section for `molecule`; a few lines elsewhere said more briefly to keep the whole help under 7,000
   characters. The chemistry and biochemistry recipes use `molecule` for structures, and its 3D view for shape,
