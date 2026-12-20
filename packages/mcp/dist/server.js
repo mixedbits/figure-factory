@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { Server } from "@modelcontextprotocol/server";
 import { FIGURES_BRIEF, HELP_KINDS, helpFor, renderFigure } from "figurefactory";
 import { QUOTED_IS_DATA, placesOf, safeMessage } from "./notes.js";
 import { prune, saveFigure } from "./out.js";
@@ -257,12 +256,12 @@ export function createFigureServer(given) {
         return { content: [text(helpFor(args["kind"]))] };
     }
     const server = new Server({ name: "figurefactory", version: VERSION }, { capabilities: { tools: {} } });
-    server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: TOOLS }));
-    server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+    server.setRequestHandler("tools/list", async () => ({ tools: TOOLS }));
+    server.setRequestHandler("tools/call", async (request, ctx) => {
         const args = request.params.arguments ?? {};
         try {
             if (request.params.name === "draw")
-                return await draw(args, extra.signal);
+                return await draw(args, ctx.mcpReq.signal);
             if (request.params.name === "figure_help")
                 return help(args);
             return { isError: true, content: [text(`No such tool. The tools: draw, figure_help (kinds: ${KINDS}).`)] };

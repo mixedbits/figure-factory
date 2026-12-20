@@ -22,8 +22,10 @@
  * - A bundle besides: every package folder in it (`.pnpm` too) is checked, not only those its manifests reach; it
  *   holds THIRD-PARTY-NOTICES.md and a copy of each package's licence files in licenses/; a package whose name is
  *   recorded is exactly a recorded version as published, and an MPL-2.0 package must be recorded; every native
- *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; files
- *   outside the packages declare no licence off the allowlist; no link points outside the bundle; every package
+ *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; the MCP
+ *   SDK's v2 files (known by their recorded digests, in a package too) come with the licence texts of the libraries
+ *   compiled into them (`scripts/licenses/mcp-sdk-bundled.sh`); files outside the packages declare no licence off
+ *   the allowlist; no link points outside the bundle; every package
  *   that is not the workspace's own holds exactly its files as published (its tarball, kept by integrity, hashed against
  *   the lockfile's integrity and read on every run), no more and no other; and no file name or folder name, and no file but one verified as
  *   published, holds an absolute path (in a binary, as UTF-16 too).
@@ -55,6 +57,10 @@ const SYSTEM_PATH = /(?<![A-Za-z0-9])[A-Za-z]:(\\\\|\\|\/)Windows\b/gi;
 const BINARY_PACKAGE = /^@resvg\/resvg-js-/;
 const BINARY_NOTICE_KEY = "@resvg/resvg-js";
 const WASM_PACKAGE = "@resvg/resvg-wasm";
+/** Packages of the MCP SDK's v2 (not v1's `sdk`), whose published files have other libraries compiled into them. */
+const COMPILED_IN_PACKAGE = /^@modelcontextprotocol\/(?!sdk$)/;
+/** The files of a recorded package that hold its compiled code, not its manifest, readme or licence. */
+const CODE_FILE = /\.[cm]?js$|\.d\.[cm]?ts$|\.map$/;
 
 export type Kind = "package" | "bundle";
 
@@ -80,6 +86,7 @@ interface Manifest {
   texts: Record<string, string[]>;
   packages: Record<string, { source: string; integrity: string; files: Record<string, string> }>;
   crates: Record<string, { file: string; sha256: string }>;
+  bundled: Record<string, { file: string; sha256: string }>;
 }
 
 type Bag = Record<string, unknown>;
@@ -90,7 +97,7 @@ function readJson(path: string): Bag {
 
 function readManifest(path: string): Manifest {
   const raw = readJson(path) as Partial<Manifest>;
-  return { files: raw.files ?? {}, texts: raw.texts ?? {}, packages: raw.packages ?? {}, crates: raw.crates ?? {} };
+  return { files: raw.files ?? {}, texts: raw.texts ?? {}, packages: raw.packages ?? {}, crates: raw.crates ?? {}, bundled: raw.bundled ?? {} };
 }
 
 function sha256(path: string): string {
@@ -505,6 +512,16 @@ function recordedBinaries(manifest: Manifest): Map<string, string> {
   return binaries;
 }
 
+/** The recorded code files of the MCP SDK's v2 packages, by digest, with the id of the package each is from. */
+function recordedCompiledIn(manifest: Manifest): Map<string, string> {
+  const compiled = new Map<string, string>();
+  for (const [id, published] of Object.entries(manifest.packages)) {
+    if (!COMPILED_IN_PACKAGE.test(id.slice(0, id.lastIndexOf("@")))) continue;
+    for (const [file, digest] of Object.entries(published.files)) if (CODE_FILE.test(file)) compiled.set(digest, id);
+  }
+  return compiled;
+}
+
 /** The SPDX ids a file declares in `SPDX-License-Identifier:` lines. */
 function spdxHeaders(text: string): string[] {
   return [...text.matchAll(/SPDX-License-Identifier:\s*([^\n*]+?)\s*(\*\/|-->|$)/gm)].map((match) => match[1]!);
@@ -531,6 +548,7 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options:
     ...knownTexts,
     ...Object.values(manifest.files).map((one) => one.sha256),
     ...Object.values(manifest.crates).map((one) => one.sha256),
+    ...Object.values(manifest.bundled).map((one) => one.sha256),
     ...Object.values(manifest.packages).flatMap((one) => Object.values(one.files)),
   ]);
   const binaries = recordedBinaries(manifest);
@@ -648,6 +666,21 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options:
     if (digests.get(file) !== recorded.sha256) problems.push(`${file} differs from its upstream release (${recorded.source}): ship it unmodified`);
   }
 
+  // The MCP SDK's v2 files, known by their recorded digests (and in a bundle by their package's name too), ship
+  // with the licence texts of the libraries compiled into them.
+  const compiled = recordedCompiledIn(manifest);
+  const compiledIn = new Set<string>();
+  for (const file of files) {
+    const id = compiled.get(digests.get(file)!);
+    if (id) compiledIn.add(id);
+  }
+  if (kind === "bundle") for (const dependency of dependencies) if (COMPILED_IN_PACKAGE.test(dependency.name)) compiledIn.add(`${dependency.name}@${dependency.version}`);
+  for (const id of [...compiledIn].sort()) {
+    const recorded = manifest.bundled[id];
+    if (!recorded) problems.push(`${id} ships, but no notice of the libraries compiled into its files is recorded (scripts/licenses/mcp-sdk-bundled.sh)`);
+    else if (!noticeFiles.some((file) => digests.get(file) === recorded.sha256)) problems.push(`${basename(recorded.file)}, the notices of the libraries compiled into ${id}, does not ship${kind === "bundle" ? " in licenses/" : ""}`);
+  }
+
   if (kind === "bundle") {
     // Native binaries: each one recorded as published, and a resvg-js one with the notices of its crates.
     const neededCrates = new Set<string>();
@@ -699,6 +732,18 @@ function cratesKey(dir: string, files: string[], dependency: Dependency, binarie
   return undefined;
 }
 
+/** The id of the MCP SDK package whose compiled-in libraries' notice a package needs: from a recorded file it holds, or from its name. */
+function compiledInKey(dir: string, files: string[], dependency: Dependency, compiled: Map<string, string>): string | undefined {
+  const folder = relative(dir, dependency.dir).split(sep).join("/");
+  for (const file of files) {
+    if (!file.startsWith(`${folder}/`)) continue;
+    const id = compiled.get(sha256(join(dir, file)));
+    if (id) return id;
+  }
+  if (COMPILED_IN_PACKAGE.test(dependency.name)) return `${dependency.name}@${dependency.version}`;
+  return undefined;
+}
+
 function safeName(name: string): string {
   return name.replace(/^@/, "").replace(/\//g, "__");
 }
@@ -742,6 +787,13 @@ export function writeNotices(dir: string, manifestPath = MANIFEST): void {
       const target = `licenses/${basename(crates.file)}`;
       copyFileSync(join(dirname(manifestPath), crates.file), join(dir, target));
       lines.push(`Its native binary is built with the Rust crates, the Rust standard library and mimalloc listed, with their licences, in \`${target}\`.`);
+    }
+    const compiledKey = compiledInKey(dir, files, dependency, recordedCompiledIn(manifest));
+    const compiledNotice = compiledKey ? manifest.bundled[compiledKey] : undefined;
+    if (compiledNotice) {
+      const target = `licenses/${basename(compiledNotice.file)}`;
+      copyFileSync(join(dirname(manifestPath), compiledNotice.file), join(dir, target));
+      lines.push(`Its published files have other libraries compiled into them, listed with their licences in \`${target}\`.`);
     }
     lines.push("");
   }

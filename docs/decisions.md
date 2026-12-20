@@ -5,18 +5,34 @@ Choices that shape the repository, with the reasons and what was weighed against
 
 ## The MCP server's library (2026-12-19)
 
-**Decision.** The MCP server (`packages/mcp`) uses the official MCP TypeScript SDK's v1 package,
-`@modelcontextprotocol/sdk` 1.32.3 (**MIT**), pinned exactly, with `zod` 4.6.7 (MIT), which it needs beside it. Its
-low-level `Server` is used with the tools' JSON Schemas written by hand, so every argument reaches the server's own
-checks as it was sent.
+**Decision.** The MCP server (`packages/mcp`) uses the official MCP TypeScript SDK's v2 server package,
+`@modelcontextprotocol/server` 2.6.0 (**Apache-2.0**), pinned exactly. It brings its own core
+(`@modelcontextprotocol/core`, Apache-2.0), `zod` (MIT) and `@opentelemetry/api` (Apache-2.0). Its low-level `Server`
+is used with the tools' JSON Schemas written by hand, so every argument reaches the server's own checks as it was
+sent (v2 marks `Server` deprecated in favour of `McpServer`, whose `registerTool` validates arguments against a schema
+before the handler sees them, but documents and keeps it for servers that do their own dispatch). The server is connected to a `StdioServerTransport`, as with v1, so it serves the protocol revisions v1 served
+(2024-10-07 to 2025-11-25), and a client that negotiates the revision falls back to one of them.
 
-**Weighed.** The SDK's v2 (`@modelcontextprotocol/server` 2.6.0, Apache-2.0) is the current line and has fewer
-dependencies (zod, `@opentelemetry/api` and its own core, against v1's express, hono, cors and some 90 small
-packages, all MIT, ISC or BSD, none of them run by a stdio server). But v2's published files have other libraries
-compiled into them (ajv, ajv-formats, fast-uri, `@cfworker/json-schema` and a few more) without their licence
-texts, which a bundle would redistribute; v1 installs each as a package with its own licence, which the notices
-check reads. v1 is maintained with fixes until at least 2027-01-27; moving to v2 is a change to `server.ts` and
-`main.ts` only, once its notices can be shipped whole.
+**The notices of what v2 compiles in.** v2's published files have other libraries compiled into them, without
+their licence texts: in 2.6.0, ajv 8.18.0, ajv-formats 3.0.1, json-schema-traverse 1.0.0, fast-deep-equal 3.1.3 and
+`@cfworker/json-schema` 4.1.1 (MIT), fast-uri 3.1.9 (BSD-3-Clause), json-schema-typed 8.0.2 (BSD-2-Clause, in the
+type declarations), content-type 1.0.5 (MIT), and the bundler's runtime helpers (rolldown 1.0.0-beta.57, MIT, with
+what they derive from rollup and esbuild, MIT). A bundle redistributes them, so FigureFactory supplies their texts:
+`scripts/licenses/mcp-sdk-bundled.sh <version>` finds each library by the build paths the published files keep (in
+their source maps and region comments), checks its version against the SDK's lockfile at the release's tag, copies
+its licence text from its npm package (or, for `@cfworker/json-schema`, whose package ships none, from its repository
+at the release's tag), stops on a licence off the allowlist, and writes `scripts/licenses/mcp-sdk-<version>-bundled.md`.
+Its SHA-256 is recorded under `bundled` in `scripts/notices.json`, with the SDK packages' published files under
+`packages`; `pnpm run notices` fails any package or bundle that holds one of those files (known by its digest, under
+any name) or an SDK v2 package without that notice, and `--write` copies it into a bundle's `licenses/`. A new SDK
+version means running the script again, reviewing its diff and recording both.
+
+**Weighed.** v1 (`@modelcontextprotocol/sdk` 1.32.3, MIT), used until this change: it installs each library as a
+package with its own licence, which the notices check reads, but it is maintained with fixes only until about
+2027-01-27, and it brings express, hono, cors and some 90 small packages that a stdio server never runs. On
+darwin-arm64 the bundle went from 97 runtime packages and 3,897 files (26.5 MB of files, 36 MB on disk) on v1 to 9
+packages and 1,829 files (26.3 MB, 30 MB on disk) on v2. Serving the 2026-07-28 revision too (v2's `serveStdio`) is
+left for later: today's harnesses speak the 2025 revisions, and only a client pinned to 2026-07-28 would need it.
 
 ## PNG output: the rasteriser, the font and the package (2026-12-19)
 

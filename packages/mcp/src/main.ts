@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { defaultOutDir, type OutDir, prepareOutDir } from "./out.ts";
 import { createFigureServer } from "./server.ts";
 

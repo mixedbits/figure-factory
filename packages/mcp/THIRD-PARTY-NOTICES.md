@@ -6,8 +6,11 @@ one with its licence text.
 
 ## The Model Context Protocol TypeScript SDK (dependency)
 
-`@modelcontextprotocol/sdk`, from <https://github.com/modelcontextprotocol/typescript-sdk>, under the MIT licence,
-with `zod` (MIT), which it needs beside it.
+`@modelcontextprotocol/server` and `@modelcontextprotocol/core`, from
+<https://github.com/modelcontextprotocol/typescript-sdk>, under the Apache License 2.0, with `zod` (MIT) and
+`@opentelemetry/api` (Apache-2.0). The SDK's published files have other libraries compiled into them (ajv and
+others, under MIT, BSD-2-Clause and BSD-3-Clause); a downloadable bundle carries their licence texts in
+`licenses/mcp-sdk-<version>-bundled.md`.
 
 ## resvg-js 2.6.2 and resvg-wasm 2.6.2 (dependencies of figurefactory-png; not bundled)
 
