@@ -3165,7 +3165,7 @@
        "parts.tube": 2,
        "parts.rect": 6,
        "parts.link": 1,
-       "parts.capsule": 1,
+       "parts.capsule": 2,
        "flows.usual": 2
       },
       "labels": [

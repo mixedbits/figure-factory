@@ -126,6 +126,8 @@ export function solveLinkages(joints, scene, middles, poses, frames, out) {
                 left.push(joint);
                 continue;
             }
+            if (rods.length > 1)
+                out.warn(joint.draft.where, `"${quoted(joint.draft.ref)}" has ${rods.length} rods; it follows one and the others are not kept to their length`);
             poses.set(joint.key, solveJoint(joint, rod, poses, frames, out));
             waiting.delete(joint.key);
         }

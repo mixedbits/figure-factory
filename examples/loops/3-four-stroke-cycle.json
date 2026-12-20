@@ -24,6 +24,17 @@
    "label": "Crankshaft"
   },
   {
+   "capsule": [
+    50,
+    86,
+    50,
+    74
+   ],
+   "width": 5,
+   "material": "steel",
+   "fuse": "crank"
+  },
+  {
    "ellipse": [
     50,
     74,
