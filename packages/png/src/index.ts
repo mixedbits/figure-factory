@@ -96,7 +96,7 @@ function makePng(result: RenderResult, given: { scale?: number }): PngResult {
   const warnings = strings(result.warnings);
   if (result.ok !== true) return { ok: false, errors: strings((result as { errors?: unknown }).errors), warnings };
   const { svg, width, height } = result;
-  if (!drawnByEngine(svg) || !sizedAs(svg, width, height)) return { ok: false, errors: [NOT_THE_ENGINES], warnings };
+  if (!drawnByEngine(svg) || !positive(width) || !positive(height)) return { ok: false, errors: [NOT_THE_ENGINES], warnings };
   const mustFix = strings(result.mustFix);
   const advice = strings(result.advice);
   const notes = strings(result.notes);
@@ -108,7 +108,8 @@ function makePng(result: RenderResult, given: { scale?: number }): PngResult {
     notes.push(message);
   }
   try {
-    const png = rasterise(svg, scale);
+    const png = rasterise(svg, scale, width, height);
+    if (png === undefined) return { ok: false, errors: [NOT_THE_ENGINES], warnings };
     return { ok: true, png, svg, width, height, scale, warnings, mustFix, advice, notes };
   } catch {
     return { ok: false, errors: [COULD_NOT], warnings };
@@ -147,7 +148,8 @@ function fittedScale(asked: number, width: number, height: number): number {
 function drawnByEngine(svg: unknown): svg is string {
   if (typeof svg !== "string" || !svg.startsWith("<svg ")) return false;
   // The timeline is data for the player, which resvg does not read; its captions may say anything.
-  const drawn = svg.replace(/ data-timeline='[^']*'/, "");
+  // Only where the engine puts it: the root's first attribute.
+  const drawn = svg.replace(/^<svg data-timeline='[^']*' /, "<svg ");
   if (/<[!?]|<\/?[A-Za-z_][\w.-]*:/.test(drawn)) return false;
   if (/<(image|feImage|foreignObject|script|style)\b/i.test(drawn)) return false;
   if (/href\s*=\s*["'](?!#)/i.test(drawn)) return false;
@@ -155,18 +157,15 @@ function drawnByEngine(svg: unknown): svg is string {
   return !/\b(fill|stroke|filter|mask|clip-path|marker-start|marker-mid|marker-end|style)\s*=\s*("[^"]*|'[^']*)url\(\s*(?!#)/i.test(drawn);
 }
 
-/**
- * Whether the size `svg` says it has is `width` by `height`: the image is held to its most pixels by that size, so it
- * must be the one resvg draws. The root's attributes are read with the timeline left out, which is escaped data.
- */
-function sizedAs(svg: string, width: unknown, height: unknown): boolean {
-  if (typeof width !== "number" || typeof height !== "number" || !(width > 0) || !(height > 0)) return false;
-  const root = svg.slice(0, svg.indexOf(">")).replace(/ data-timeline='[^']*'/, "");
-  const own = (name: string): number => Number(new RegExp(` ${name}="([^"]*)"`).exec(root)?.[1]);
-  return Math.abs(own("width") - width) < 0.01 && Math.abs(own("height") - height) < 0.01;
+function positive(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-function rasterise(svg: string, scale: number): Uint8Array {
+/**
+ * `svg` as a PNG at `scale`, or nothing when the size resvg reads from it is not `width` by `height`: the image is
+ * held to its most pixels by that size, so it must be the one drawn.
+ */
+function rasterise(svg: string, scale: number, width: number, height: number): Uint8Array | undefined {
   // The engine names a stack of system fonts; here every text is set in the font this package brings, whose widths
   // are within the engine's table, so the picture is the same wherever it is made.
   const text = svg.split(`font-family='${LIGHT.font}'`).join(`font-family="${FONT_FAMILY}"`);
@@ -181,6 +180,8 @@ function rasterise(svg: string, scale: number): Uint8Array {
     fitTo: { mode: "zoom", value: scale },
     logLevel: "off",
   });
+  // resvg gives the size it read rounded to a whole pixel.
+  if (Math.abs(resvg.width - width) > 1 || Math.abs(resvg.height - height) > 1) return undefined;
   return new Uint8Array(resvg.render().asPng());
 }
 

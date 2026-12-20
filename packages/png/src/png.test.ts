@@ -210,6 +210,7 @@ describe("a hostile spec or host", () => {
       at(`<use href="other.svg#a"/>`),
       at(`<rect width="10" height="10" fill="url(picture.png)"/>`),
       at(`<rect width="10" height="10" style='fill:url( picture.png)'/>`),
+      at(`<desc> data-timeline='</desc><filter id="f"><feImage href="picture.png"/></filter><rect width="10" height="10" filter="url(#f)"/><desc>'</desc>`),
       `<svg xmlns="http://www.w3.org/2000/svg" width="${drawn.width}" height="${drawn.height}"><!DOCTYPE x [<!ENTITY e SYSTEM "/etc/hosts">]><text>&e;</text></svg>`,
       `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>`,
       `<svg xmlns="http://www.w3.org/2000/svg"><style>*{}</style></svg>`,
@@ -230,6 +231,7 @@ describe("a hostile spec or host", () => {
     const large = `<svg xmlns="http://www.w3.org/2000/svg" width="40000" height="40000"><rect width="10" height="10"/></svg>`;
     for (const forged of [
       { ...drawn, svg: large, width: 10, height: 10 },
+      { ...drawn, svg: `<svg xmlns="http://www.w3.org/2000/svg" data-q=' width="10" height="10"' width='40000' height='40000'><rect width="10" height="10"/></svg>`, width: 10, height: 10 },
       { ...drawn, width: Number.NaN },
       { ...drawn, height: "100" as unknown as number },
       { ...drawn, width: drawn.width * 2 },
