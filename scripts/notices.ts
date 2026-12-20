@@ -11,7 +11,9 @@
  *                                              checking its tarball against the registry's and the lockfile's integrity
  *
  * What it checks:
- * - Every runtime dependency has a licence on the allowlist, read as an SPDX expression. MPL-2.0 is allowed only
+ * - Every runtime dependency has a licence on the allowlist, read as an SPDX expression. A licence file may put a
+ *   package's documentation under CC-BY-4.0 (the MCP SDK's do), which a bundle's notices then name with its address;
+ *   that licence is allowed for documentation only, never as a package's licence. MPL-2.0 is allowed only
  *   with a shipped notice that names its source repository. GPL, LGPL, AGPL, UNLICENSED, an exception (`WITH`) and
  *   anything unknown fail, and so does any licence-like file (LICENSE, COPYING, *gpl*, in subfolders too) holding
  *   GPL-family text, whatever the manifest says. With no licence field, only a known full text counts.
@@ -22,8 +24,10 @@
  * - A bundle besides: every package folder in it (`.pnpm` too) is checked, not only those its manifests reach; it
  *   holds THIRD-PARTY-NOTICES.md and a copy of each package's licence files in licenses/; a package whose name is
  *   recorded is exactly a recorded version as published, and an MPL-2.0 package must be recorded; every native
- *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; files
- *   outside the packages declare no licence off the allowlist; no link points outside the bundle; every package
+ *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; the MCP
+ *   SDK's v2 files (known by their recorded digests, in a package too) come with the licence texts of the libraries
+ *   compiled into them (`scripts/licenses/mcp-sdk-bundled.sh`); files outside the packages declare no licence off
+ *   the allowlist; no link points outside the bundle; every package
  *   that is not the workspace's own holds exactly its files as published (its tarball, kept by integrity, hashed against
  *   the lockfile's integrity and read on every run), no more and no other; and no file name or folder name, and no file but one verified as
  *   published, holds an absolute path (in a binary, as UTF-16 too).
@@ -39,6 +43,13 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const MANIFEST = fileURLToPath(new URL("notices.json", import.meta.url));
 
 const ALLOWED = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "0BSD", "MPL-2.0"]);
+/**
+ * Licences allowed for a package's documentation only (its README and other prose, which ship unmodified), never for
+ * its code: a package's own licence is still judged against ALLOWED. Each with the address its notice must give.
+ */
+const DOCS_ALLOWED: Record<string, string> = { "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/" };
+/** A Creative Commons licence named in a licence file, by its SPDX id. */
+const CREATIVE_COMMONS = /\bCC-BY(?:-(?:SA|NC|ND))*-\d\.\d\b/g;
 const FONT_EXTENSION = /\.(ttf|otf|ttc|otc|woff2?|eot|pfb|pfa|dfont)$/i;
 const FONT_MAGIC = ["00010000", "4f54544f", "74746366", "774f4646", "774f4632", "74727565", "74797031"]; // 1.0, OTTO, ttcf, wOFF, wOF2, true, typ1
 /** A GPL-family licence, by its title or its SPDX id; read with whitespace collapsed. Known full texts are exempt. */
@@ -55,6 +66,10 @@ const SYSTEM_PATH = /(?<![A-Za-z0-9])[A-Za-z]:(\\\\|\\|\/)Windows\b/gi;
 const BINARY_PACKAGE = /^@resvg\/resvg-js-/;
 const BINARY_NOTICE_KEY = "@resvg/resvg-js";
 const WASM_PACKAGE = "@resvg/resvg-wasm";
+/** Packages of the MCP SDK's v2 (not v1's `sdk`), whose published files have other libraries compiled into them. */
+const COMPILED_IN_PACKAGE = /^@modelcontextprotocol\/(?!sdk$)/;
+/** The files of a recorded package that hold its compiled code, not its manifest, readme or licence. */
+const CODE_FILE = /\.[cm]?js$|\.d\.[cm]?ts$|\.map$/;
 
 export type Kind = "package" | "bundle";
 
@@ -80,6 +95,7 @@ interface Manifest {
   texts: Record<string, string[]>;
   packages: Record<string, { source: string; integrity: string; files: Record<string, string> }>;
   crates: Record<string, { file: string; sha256: string }>;
+  bundled: Record<string, { file: string; sha256: string }>;
 }
 
 type Bag = Record<string, unknown>;
@@ -90,7 +106,7 @@ function readJson(path: string): Bag {
 
 function readManifest(path: string): Manifest {
   const raw = readJson(path) as Partial<Manifest>;
-  return { files: raw.files ?? {}, texts: raw.texts ?? {}, packages: raw.packages ?? {}, crates: raw.crates ?? {} };
+  return { files: raw.files ?? {}, texts: raw.texts ?? {}, packages: raw.packages ?? {}, crates: raw.crates ?? {}, bundled: raw.bundled ?? {} };
 }
 
 function sha256(path: string): string {
@@ -505,6 +521,27 @@ function recordedBinaries(manifest: Manifest): Map<string, string> {
   return binaries;
 }
 
+/** The recorded code files of the MCP SDK's v2 packages, by digest, with the id of the package each is from. */
+function recordedCompiledIn(manifest: Manifest): Map<string, string> {
+  const compiled = new Map<string, string>();
+  for (const [id, published] of Object.entries(manifest.packages)) {
+    if (!COMPILED_IN_PACKAGE.test(id.slice(0, id.lastIndexOf("@")))) continue;
+    for (const [file, digest] of Object.entries(published.files)) if (CODE_FILE.test(file)) compiled.set(digest, id);
+  }
+  return compiled;
+}
+
+/** The Creative Commons licences a package's licence files name (for its documentation, as the MCP SDK's do). */
+function documentationLicences(dependency: Dependency): string[] {
+  const named = dependency.licenseFiles.flatMap((file) => readFileSync(file, "utf8").match(CREATIVE_COMMONS) ?? []);
+  return [...new Set(named)].sort();
+}
+
+/** The line a bundle's notices give for a package whose documentation is under a licence of DOCS_ALLOWED. */
+function documentationLine(id: string): string {
+  return `Its licence file puts its documentation (not its code) under ${id} (${DOCS_ALLOWED[id]}); the documentation ships unmodified.`;
+}
+
 /** The SPDX ids a file declares in `SPDX-License-Identifier:` lines. */
 function spdxHeaders(text: string): string[] {
   return [...text.matchAll(/SPDX-License-Identifier:\s*([^\n*]+?)\s*(\*\/|-->|$)/gm)].map((match) => match[1]!);
@@ -531,6 +568,7 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options:
     ...knownTexts,
     ...Object.values(manifest.files).map((one) => one.sha256),
     ...Object.values(manifest.crates).map((one) => one.sha256),
+    ...Object.values(manifest.bundled).map((one) => one.sha256),
     ...Object.values(manifest.packages).flatMap((one) => Object.values(one.files)),
   ]);
   const binaries = recordedBinaries(manifest);
@@ -620,6 +658,10 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options:
       for (const file of dependency.licenseFiles) {
         if (!copied.has(sha256(file))) problems.push(`${id}: its ${basename(file)} is not copied into licenses/`);
       }
+      for (const named of documentationLicences(dependency)) {
+        if (DOCS_ALLOWED[named] === undefined) problems.push(`${id}: its licence file names ${named}, which is not allowed, not even for documentation`);
+        else if (!noticeText.some((text) => text.includes(documentationLine(named)))) problems.push(`${id}: its documentation is under ${named}, and no shipped notice says so with the licence's address`);
+      }
       if (BINARY_PACKAGE.test(dependency.name) && !manifest.crates[`${BINARY_NOTICE_KEY}@${dependency.version}`]) {
         problems.push(`${id}: no notice of the Rust crates in its binary is recorded (scripts/licenses/resvg-js-crates.sh)`);
       }
@@ -646,6 +688,21 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options:
       continue;
     }
     if (digests.get(file) !== recorded.sha256) problems.push(`${file} differs from its upstream release (${recorded.source}): ship it unmodified`);
+  }
+
+  // The MCP SDK's v2 files, known by their recorded digests (and in a bundle by their package's name too), ship
+  // with the licence texts of the libraries compiled into them.
+  const compiled = recordedCompiledIn(manifest);
+  const compiledIn = new Set<string>();
+  for (const file of files) {
+    const id = compiled.get(digests.get(file)!);
+    if (id) compiledIn.add(id);
+  }
+  if (kind === "bundle") for (const dependency of dependencies) if (COMPILED_IN_PACKAGE.test(dependency.name)) compiledIn.add(`${dependency.name}@${dependency.version}`);
+  for (const id of [...compiledIn].sort()) {
+    const recorded = manifest.bundled[id];
+    if (!recorded) problems.push(`${id} ships, but no notice of the libraries compiled into its files is recorded (scripts/licenses/mcp-sdk-bundled.sh)`);
+    else if (!noticeFiles.some((file) => digests.get(file) === recorded.sha256)) problems.push(`${basename(recorded.file)}, the notices of the libraries compiled into ${id}, does not ship${kind === "bundle" ? " in licenses/" : ""}`);
   }
 
   if (kind === "bundle") {
@@ -699,6 +756,18 @@ function cratesKey(dir: string, files: string[], dependency: Dependency, binarie
   return undefined;
 }
 
+/** The id of the MCP SDK package whose compiled-in libraries' notice a package needs: from a recorded file it holds, or from its name. */
+function compiledInKey(dir: string, files: string[], dependency: Dependency, compiled: Map<string, string>): string | undefined {
+  const folder = relative(dir, dependency.dir).split(sep).join("/");
+  for (const file of files) {
+    if (!file.startsWith(`${folder}/`)) continue;
+    const id = compiled.get(sha256(join(dir, file)));
+    if (id) return id;
+  }
+  if (COMPILED_IN_PACKAGE.test(dependency.name)) return `${dependency.name}@${dependency.version}`;
+  return undefined;
+}
+
 function safeName(name: string): string {
   return name.replace(/^@/, "").replace(/\//g, "__");
 }
@@ -735,6 +804,7 @@ export function writeNotices(dir: string, manifestPath = MANIFEST): void {
     lines.push(`## ${dependency.name} ${dependency.version}`, "");
     lines.push(`Licence: ${dependency.license}.${dependency.repository ? ` Source: https://${dependency.repository}.` : ""}`);
     lines.push(copies.length > 0 ? `Licence text: ${copies.join(", ")}.` : "The package ships no licence file.");
+    for (const named of documentationLicences(dependency)) if (DOCS_ALLOWED[named] !== undefined) lines.push(documentationLine(named));
     if (needsMplNotice(dependency.license)) lines.push("Used unmodified; its source code is available from the address above (MPL-2.0, https://mozilla.org/MPL/2.0/).");
     const key = cratesKey(dir, files, dependency, recordedBinaries(manifest));
     const crates = key ? manifest.crates[key] : undefined;
@@ -742,6 +812,13 @@ export function writeNotices(dir: string, manifestPath = MANIFEST): void {
       const target = `licenses/${basename(crates.file)}`;
       copyFileSync(join(dirname(manifestPath), crates.file), join(dir, target));
       lines.push(`Its native binary is built with the Rust crates, the Rust standard library and mimalloc listed, with their licences, in \`${target}\`.`);
+    }
+    const compiledKey = compiledInKey(dir, files, dependency, recordedCompiledIn(manifest));
+    const compiledNotice = compiledKey ? manifest.bundled[compiledKey] : undefined;
+    if (compiledNotice) {
+      const target = `licenses/${basename(compiledNotice.file)}`;
+      copyFileSync(join(dirname(manifestPath), compiledNotice.file), join(dir, target));
+      lines.push(`Its published files have other libraries compiled into them, listed with their licences in \`${target}\`.`);
     }
     lines.push("");
   }

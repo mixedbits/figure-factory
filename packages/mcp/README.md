@@ -85,7 +85,8 @@ the app:
 ```
 
 **Any other MCP client** that starts a server over stdio: the command is `node`, the arguments
-`<repo>/packages/mcp/dist/main.js --out <dir>`.
+`<repo>/packages/mcp/dist/main.js --out <dir>`. The server is built on the MCP TypeScript SDK's v2 and speaks the
+protocol's revisions from 2024-10-07 to 2025-11-25; a client that negotiates the revision settles on one of them.
 
 After the first release, `npx -y figurefactory-mcp --out <dir>` takes the place of `node <repo>/packages/mcp/dist/main.js --out <dir>`,
 and a download for each platform holds the server with everything it needs.

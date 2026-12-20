@@ -1,5 +1,4 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { type Tool } from "@modelcontextprotocol/sdk/types.js";
+import { Server, type Tool } from "@modelcontextprotocol/server";
 import type { toPng } from "figurefactory-png";
 import { placesOf } from "./notes.ts";
 import { type OutDir } from "./out.ts";

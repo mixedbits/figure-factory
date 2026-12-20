@@ -84,6 +84,20 @@ from the same crates, if a bundle carries it (`scripts/licenses/resvg-wasm-<vers
 `crates`). No bundle is released without them: the notices check fails a bundle that holds a recorded binary
 without its crates' notice, and any native or WebAssembly binary that is not recorded.
 
+**Hard stop: the licence texts of the libraries compiled into the MCP SDK's v2.** The published files of
+`@modelcontextprotocol/server` and `@modelcontextprotocol/core` have other libraries compiled in (ajv, fast-uri and
+others) without their licences. `scripts/licenses/mcp-sdk-<version>-bundled.md` holds them, for the SDK version in
+`pnpm-lock.yaml`, with its SHA-256 under `bundled` in `scripts/notices.json` for each of the two packages. If the
+SDK's version has changed, regenerate it first (`sh scripts/licenses/mcp-sdk-bundled.sh <version>`, which stops on a
+licence off the allowlist), review its diff, record its SHA-256, and record the new version's published files with
+`node scripts/notices.ts --record @modelcontextprotocol/server@<version>` and the same for `core`, through a PR. The
+notices check fails a package or bundle that holds any recorded file of the SDK, or an SDK v2 package, without it.
+
+**If a bundler that merges packages into one file is ever added** (esbuild, rolldown, ncc or the like, for the
+server or for anything else that ships), the merged packages' licence texts must be generated and carried by hand,
+as `scripts/licenses/mcp-sdk-bundled.sh` does for the SDK: the notices check knows packages by their folders and
+their published files' digests, and cannot see code inlined into another file.
+
 One bundle for each of these 8 platforms, which resvg-js ships prebuilt binaries for:
 
 | Bundle | resvg-js binary package |
@@ -113,9 +127,8 @@ For each platform:
    of the e-mail pattern is exempt (an author's address in a manifest or a licence). Every other hit fails, with the
    exemptions of step 3 and a resvg-js binary recorded as published (it holds its builder's paths); except that a
    hit in a verified file which is the upstream authors' own text may pass when read and named, file and line, in
-   the release report: at 1.32.3 of the SDK these are `jose`'s PEM headers (`-----BEGIN PRIVATE KEY-----` in
-   `dist/webapi/key/import.js` and `dist/webapi/lib/asn1.js`) and a path in `safer-buffer`'s `Readme.md` example
-   output. A hit in FigureFactory's own files, in a dot-folder or in a file not verified as published always fails.
+   the release report (with the SDK's v2 at 2.6.0 there are none: its files are recorded upstream files, and the
+   other hits are e-mail examples in `zod`'s tests). A hit in FigureFactory's own files, in a dot-folder or in a file not verified as published always fails.
 3. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`, list the
    archive (`tar -tzf` or `unzip -l`) and check the names hold no path of this machine.
 

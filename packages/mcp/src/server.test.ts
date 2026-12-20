@@ -2,9 +2,7 @@ import { spawn } from "node:child_process";
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { type CallToolResult, Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { FIGURES_BRIEF, HELP_KINDS, helpFor, LIMITS, renderFigure } from "figurefactory";
 import { defaultOutDir, type OutDir, prepareOutDir, prune, saveFigure } from "./out.ts";
@@ -552,7 +550,7 @@ describe("a cancelled draw", () => {
       },
     });
     const controller = new AbortController();
-    const asked = client.callTool({ name: "draw", arguments: { spec: FLOW } }, undefined, { signal: controller.signal });
+    const asked = client.callTool({ name: "draw", arguments: { spec: FLOW } }, { signal: controller.signal });
     await new Promise((resolve) => setTimeout(resolve, 100));
     controller.abort();
     await expect(asked).rejects.toThrow();

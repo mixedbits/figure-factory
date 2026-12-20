@@ -23,9 +23,11 @@
     "node": ">=24.11"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "figurefactory": "workspace:*",
-    "figurefactory-png": "workspace:*",
-    "zod": "4.6.7"
+    "figurefactory-png": "workspace:*"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
   }
 }

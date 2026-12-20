@@ -59,6 +59,19 @@ const RESVG_PKG = JSON.stringify({
 });
 const BINARY_PKG = JSON.stringify({ name: "@resvg/resvg-js-other-platform", version: "2.6.2", license: "MPL-2.0", repository: "git@github.com:yisibl/resvg-js.git" });
 const CRATES = "# Rust crates in the binary\n";
+const SDK_PKG = JSON.stringify({ name: "@modelcontextprotocol/server", version: "2.6.0", license: "Apache-2.0" });
+/** Code of the MCP SDK's v2 with other libraries compiled in, and the notice of those libraries. */
+const SDK_CODE = "//#region ../../node_modules/.pnpm/ajv@8.18.0/node_modules/ajv/dist/ajv.js\nexport const ajv = 1;\n";
+const SDK_BUNDLED = "# Libraries compiled into the MCP TypeScript SDK\n";
+
+/** Adds the MCP SDK's v2 server, as published, and the notice of the libraries compiled into it, to a manifest. */
+function recordSdk(path: string): void {
+  const recorded = JSON.parse(readFileSync(path, "utf8"));
+  recorded.packages["@modelcontextprotocol/server@2.6.0"] = { source: "test", integrity: "", files: { "package.json": hash(SDK_PKG), LICENSE: hash(APACHE), "dist/index.mjs": hash(SDK_CODE) } };
+  recorded.bundled = { "@modelcontextprotocol/server@2.6.0": { file: "sdk-bundled.md", sha256: hash(SDK_BUNDLED) } };
+  writeFileSync(path, JSON.stringify(recorded));
+  put(dirname(path), { "sdk-bundled.md": SDK_BUNDLED });
+}
 
 function hash(text: string): string {
   return createHash("sha256").update(text).digest("hex");
@@ -352,6 +365,49 @@ describe("a bundle, against evasions", () => {
     expect(check(root, "bundle", path, NOW).problems).toEqual(["licenses/wasm-crates.md, the notices of the Rust crates in @resvg/resvg-wasm@2.6.2's binary, is missing or differs"]);
   });
 
+  it("requires the licence texts of the libraries compiled into the MCP SDK's v2 files, under any name", () => {
+    const missing = "sdk-bundled.md, the notices of the libraries compiled into @modelcontextprotocol/server@2.6.0, does not ship in licenses/";
+    const root = bundle();
+    const path = manifest(root);
+    recordSdk(path);
+    put(root, { "node_modules/@modelcontextprotocol/server/package.json": SDK_PKG, "node_modules/@modelcontextprotocol/server/LICENSE": APACHE, "node_modules/@modelcontextprotocol/server/dist/index.mjs": SDK_CODE });
+    writeNotices(root, path);
+    expect(readFileSync(join(root, "licenses/sdk-bundled.md"), "utf8")).toBe(SDK_BUNDLED);
+    expect(readFileSync(join(root, "THIRD-PARTY-NOTICES.md"), "utf8")).toContain("listed with their licences in `licenses/sdk-bundled.md`");
+    expect(check(root, "bundle", path, NOW).problems).toEqual([]);
+    rmSync(join(root, "licenses/sdk-bundled.md"));
+    expect(check(root, "bundle", path, NOW).problems).toEqual([missing]);
+
+    const renamed = bundle();
+    const renamedPath = manifest(renamed);
+    recordSdk(renamedPath);
+    put(renamed, { "node_modules/small/vendor.mjs": SDK_CODE });
+    writeNotices(renamed, renamedPath);
+    expect(check(renamed, "bundle", renamedPath, NOW).problems).toEqual([]);
+    rmSync(join(renamed, "licenses/sdk-bundled.md"));
+    expect(check(renamed, "bundle", renamedPath, NOW).problems).toEqual([missing]);
+
+    const unrecorded = JSON.parse(readFileSync(path, "utf8"));
+    unrecorded.bundled = {};
+    writeFileSync(path, JSON.stringify(unrecorded));
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["@modelcontextprotocol/server@2.6.0 ships, but no notice of the libraries compiled into its files is recorded (scripts/licenses/mcp-sdk-bundled.sh)"]);
+  });
+
+  it("allows CC-BY-4.0 for a package's documentation only, named with its address in the notices", () => {
+    const docs = (cc: string) => `Code under the MIT licence; documentation is licensed under ${cc}.\n${MIT}`;
+    expect(problemsWith({ "node_modules/small/LICENSE": docs("CC-BY-4.0") })).toEqual([]);
+    expect(problemsWith({ "node_modules/small/LICENSE": docs("CC-BY-SA-4.0") })).toEqual(["small@1.0.0: its licence file names CC-BY-SA-4.0, which is not allowed, not even for documentation"]);
+    expect(problemsWith({ "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "CC-BY-4.0" }) })).toEqual(['small@1.0.0: licence "CC-BY-4.0" is not on the allowlist']);
+    const root = bundle();
+    const path = manifest(root);
+    put(root, { "node_modules/small/LICENSE": docs("CC-BY-4.0") });
+    writeNotices(root, path);
+    const notices = readFileSync(join(root, "THIRD-PARTY-NOTICES.md"), "utf8");
+    expect(notices).toContain("documentation (not its code) under CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)");
+    writeFileSync(join(root, "THIRD-PARTY-NOTICES.md"), notices.replace(/Its licence file puts its documentation.*\n/, ""));
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["small@1.0.0: its documentation is under CC-BY-4.0, and no shipped notice says so with the licence's address"]);
+  });
+
   it("finds an absolute path in any of its forms", () => {
     const paths = ["D:\\builds", "c:/users/x", "\\\\server\\share", "~/dev/x", "/var/folders/ab/T", "/Volumes/Work", "/root/x", "/mnt/c", "%2FUsers%2Fx", "file:%2F%2F%2Fx"];
     for (const where of paths) {
@@ -546,5 +602,16 @@ describe("a package", () => {
     const files = check(pkg, "package", path);
     expect(files.problems).toEqual([]);
     expect(files.files).toContain("THIRD-PARTY-NOTICES.md");
+  });
+
+  it("that ships the MCP SDK's v2 files ships the licence texts of the libraries compiled into them", () => {
+    const root = bundle();
+    const pkg = join(root, "node_modules/figurefactory-png");
+    const path = manifest(root);
+    recordSdk(path);
+    put(pkg, { NOTICE: "FigureFactory\n", "vendor/sdk.mjs": SDK_CODE, "package.json": JSON.stringify({ name: "figurefactory-png", version: "1.0.0", license: "Apache-2.0", files: ["vendor", "NOTICE", "licenses"] }) });
+    expect(check(pkg, "package", path).problems).toEqual(["sdk-bundled.md, the notices of the libraries compiled into @modelcontextprotocol/server@2.6.0, does not ship"]);
+    put(pkg, { "licenses/sdk-bundled.md": SDK_BUNDLED });
+    expect(check(pkg, "package", path).problems).toEqual([]);
   });
 });
