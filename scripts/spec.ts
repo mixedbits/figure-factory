@@ -46,6 +46,9 @@ const OBJECT_TITLES: Record<format.ObjectName, string> = {
   point: "A point (`points[]`)",
   angle: "An angle (`angles[]`)",
   dim: "A dimension (`dims[]`): a measure `of` a solid, or the distance `from` one place `to` another",
+  molecule: "A `molecule`",
+  atom: "A marked atom (`atoms[]`), by its number in the SMILES",
+  interaction: "An interaction (`interactions[]`) between two atoms, by their numbers",
   step: "A step (`steps[]`)",
 };
 

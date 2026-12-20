@@ -1187,6 +1187,247 @@
    }
   },
   {
+   "id": "example/molecule-01-caffeine",
+   "file": "examples/molecule-01-caffeine.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      222,
+      276
+     ],
+     "texts": 8,
+     "elements": 11,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-02-aspirin",
+   "file": "examples/molecule-02-aspirin.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ester": [
+        0.74,
+        0.4
+       ],
+       "Carboxylic acid": [
+        0.25,
+        0.38
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      286,
+      236
+     ],
+     "texts": 8,
+     "elements": 11,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-03-alanine",
+   "file": "examples/molecule-03-alanine.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "α carbon": [
+        0.26,
+        0.39
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      210,
+      271
+     ],
+     "texts": 11,
+     "elements": 15,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-04-glucose",
+   "file": "examples/molecule-04-glucose.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      222,
+      280
+     ],
+     "texts": 13,
+     "elements": 16,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-05-water-hydrogen-bond",
+   "file": "examples/molecule-05-water-hydrogen-bond.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 1,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Hydrogen bond": [
+        0.3,
+        0.58
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      426,
+      169
+     ],
+     "texts": 8,
+     "elements": 12,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "example/molecule-06-esterification",
+   "file": "examples/molecule-06-esterification.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       1,
+       0
+      ],
+      "where": {}
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      632,
+      185
+     ],
+     "texts": 15,
+     "elements": 19,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
    "id": "example/order-lifecycle",
    "file": "examples/order-lifecycle.json",
    "expect": {
@@ -9211,6 +9452,197 @@
      ],
      "texts": 18,
      "elements": 50,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/molecule-smiles-unread",
+   "about": "A molecule whose SMILES cannot be read is refused, saying where the reader stopped.",
+   "case": "molecule-smiles-unread",
+   "expect": {
+    "must": {
+     "outcome": "refused",
+     "validAsWritten": true,
+     "repairs": 0,
+     "errors": [
+      "smiles"
+     ]
+    },
+    "engine": {
+     "warnings": []
+    }
+   }
+  },
+  {
+   "id": "case/molecule-smiles-missing",
+   "about": "A molecule needs a SMILES.",
+   "case": "molecule-smiles-missing",
+   "expect": {
+    "must": {
+     "outcome": "refused",
+     "validAsWritten": false,
+     "repairs": 0,
+     "errors": [
+      "smiles"
+     ]
+    },
+    "engine": {
+     "warnings": []
+    }
+   }
+  },
+  {
+   "id": "case/molecule-no-type",
+   "about": "A spec with a SMILES and no type is read as a molecule, with a warning; text after a space in the SMILES is ignored, with a warning.",
+   "case": "molecule-no-type",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": false,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "molecule",
+      "smiles": "CCO",
+      "title": "Ethanol"
+     }
+    },
+    "engine": {
+     "warnings": [
+      "smiles",
+      "type"
+     ],
+     "advice": [],
+     "size": [
+      176,
+      124
+     ],
+     "texts": 3,
+     "elements": 6,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/molecule-atom-numbers",
+   "about": "Marks and interactions name atoms by number from 0 in the order the SMILES writes them; one that names no atom is left out, and that has to be fixed.",
+   "case": "molecule-atom-numbers",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "atoms[1].at",
+      "interactions[0]"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Hydroxyl": [
+        0.62,
+        0.5
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "molecule",
+      "smiles": "CCO",
+      "atoms": [
+       {
+        "at": 2,
+        "label": "Hydroxyl",
+        "color": "teal"
+       }
+      ]
+     }
+    },
+    "engine": {
+     "warnings": [
+      "atoms[1].at",
+      "interactions[0]"
+     ],
+     "advice": [],
+     "size": [
+      176,
+      108
+     ],
+     "texts": 3,
+     "elements": 7,
+     "normalise": "changed"
+    }
+   }
+  },
+  {
+   "id": "case/molecule-chemistry",
+   "about": "A carbon with five bonds and conditions on what is no reaction: drawn, the first to be fixed, the second ignored with a warning.",
+   "case": "molecule-chemistry",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [
+      "smiles"
+     ],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {},
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "molecule",
+      "smiles": "C(C)(C)(C)(C)C"
+     }
+    },
+    "engine": {
+     "warnings": [
+      "conditions"
+     ],
+     "advice": [],
+     "size": [
+      176,
+      132
+     ],
+     "texts": 0,
+     "elements": 3,
      "normalise": "changed"
     }
    }

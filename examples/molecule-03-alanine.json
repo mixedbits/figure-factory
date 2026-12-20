@@ -1,0 +1,2 @@
+{"type":"molecule","title":"Alanine","caption":"The α carbon carries the amino group, the carboxyl group and the side chain.",
+ "smiles":"C[C@@H](C(=O)O)N","atoms":[{"at":1,"label":"α carbon","color":"teal"}]}

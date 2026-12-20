@@ -33,7 +33,6 @@ few words (about 680 px wide). Ids: short, unique, of letters, digits, `_`, `-`.
 ```
 
 Message `kind`: `sync`, `reply`, `async`; `note`: small text under the label.
-Keep names and messages short.
 
 ## Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`
 
@@ -61,8 +60,7 @@ ground line. Later parts cover earlier ones.
 {"rect":[0,0,100,30],"material":"air"},
 {"band":[[[0,28],[50,30],[100,27]],[[0,70],[100,70]]],"material":"rock","cut":true,"label":"Rock"},
 {"ellipse":[50,60,24,7],"material":"magma","label":"Magma"},
-{"tube":[[50,56],[48,40],[50,29]],"width":[5,3],"material":"water"},
-{"ellipse":[0,0,2.4,1.6],"turn":20,"material":"vapour","repeat":{"along":[[50,24],[47,14],[52,4]],"count":4}}],
+{"tube":[[50,56],[48,40],[50,29]],"width":[5,3],"material":"water"}],
 "flows":[{"path":[[30,34],[34,50],[44,56]],"color":["blue","red"],"label":"Water sinks"}]}
 ```
 
@@ -95,11 +93,11 @@ indigo, purple, pink, grey, dark, white.
 **Panels:** `"panels": [{"title", "note", "parts", "flows"}, …]` draws stages as (a), (b), …; the figure's
 own `parts` appear in each.
 
-Label what matters (6–12). Maps are not a strength: use blobs, a flow.
+Label what matters (6–12).
 
 ## 3D: `solid`
 
-x comes toward the viewer, y runs right, z is up; the front view looks along x.
+x comes toward the viewer, y runs right, z is up.
 
 ```json
 {"type":"solid","solids":[{"id":"c","cylinder":[2,4],"ghost":true},{"cone":[2,4],"in":"c","label":"Cone"}],
@@ -115,14 +113,20 @@ x comes toward the viewer, y runs right, z is up; the front view looks along x.
 - A point: [x,y,z], `"id"`, or `"id.+-+"` (corner by sign of x, y, z; 0 = middle).
 - `vectors` {from, to | dir, length, color} (dir: [x,y,z], up, down, normal, uphill), `lines` {from, to, dashed},
   `points` {at}, `angles` {at, from, to}, `dims` {of, measure: r|d|h|w} or {from, to}: each with `label`, `id`.
-- `axes`, `hidden` (dash far edges), `net`: true; `"views": "three"`. Leave `view` (front, side, top, above,
-  low) out: the engine turns the camera.
+- `axes`, `hidden` (dash far edges), `net`: true; `"views": "three"`. Leave `view` out: the
+  engine turns the camera.
+
+## `molecule`
+
+`{"type":"molecule","smiles":"CC(=O)[O-]"}` is a skeletal formula. `.` parts molecules; `A>>B` is a
+reaction (`conditions` over the arrow). Atoms count from 0 (H only as `[H]`): `atoms` {at, label, color},
+`interactions` {from, to, label} (dashed).
 
 ## Steps (any type)
 
 `"steps":[{"caption":"Cache hit","run":["api>cache","cache>api"]}]` plays a figure in steps. A step names
 ids: `show` (hidden till then), `hide`, `focus` (the rest dims), `run` (travels an edge,
-message, flow or vector). An edge is `"from>to"`, a message its `id` or its number (notes not counted), a series its label. Parts and solids also
+message, flow or vector). An edge is `"from>to"`, a message its `id` or its number, a series its label. Parts and solids also
 `"move":{"id":[dx,dy]}` (from where drawn; a solid [dx,dy,dz]), `"turn":{"id":degrees}`, `"grow":{"id":factor}`;
 parts `"set":{"id":"material"}`; in 3D `"view":"top"` turns the camera. `"animate":true` alone reveals it in
 order. A `link` follows ends given by id, a part `in` another moves with it; move or turn the rest too. Down is

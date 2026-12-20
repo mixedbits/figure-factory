@@ -258,6 +258,9 @@ describe("the schema", () => {
     sameKeys(["dot"], OBJECTS.point.keys);
     sameKeys(["angle"], OBJECTS.angle.keys);
     sameKeys(["measureDim", "spanDim"], OBJECTS.dim.keys);
+    sameKeys(["moleculeFigure"], OBJECTS.molecule.keys);
+    sameKeys(["atom"], OBJECTS.atom.keys);
+    sameKeys(["interaction"], OBJECTS.interaction.keys);
     sameKeys(["step"], OBJECTS.step.keys);
     sameKeys(PART_SHAPES.map((shape) => `${shape}Part`), [...PART_SHAPES, ...PART_SHAPES.flatMap((shape) => PART_FORMATS[shape].keys)]);
     sameKeys(SOLID_SHAPES.map((shape) => `${shape}Solid`), [...SOLID_SHAPES, ...SOLID_COMMON, ...SOLID_SHAPES.flatMap((shape) => SOLID_SHAPE_OPTIONS[shape])]);
@@ -421,7 +424,7 @@ function leaves(wanted: (schema: Schema, value: unknown) => boolean, each = 2): 
  * Places where the reader holds a number tighter than a schema can say, because the limit hangs on another value
  * of the same shape: a sector's hole on its radius, a rectangle's corners on its sides, an ellipse's axes.
  */
-const TIGHTER_THAN_THE_SCHEMA = ["sectorPart.inner", "rectPart.r", "ringPart.ring[2]", "ringPart.ring[3]", "sectorPart.sector[3]", "sectorPart.sector[4]", "layer.r", "step.move.*[]", "step.move.*[][]"];
+const TIGHTER_THAN_THE_SCHEMA = ["atom.at", "interaction.from", "interaction.to", "sectorPart.inner", "rectPart.r", "ringPart.ring[2]", "ringPart.ring[3]", "sectorPart.sector[3]", "sectorPart.sector[4]", "layer.r", "step.move.*[]", "step.move.*[][]"];
 
 describe("the schema and the reader", () => {
   it("are tried on specs that are valid as written, and that hold an object of every definition", () => {
@@ -526,10 +529,10 @@ describe("the schema and the reader", () => {
     }
     const subscript = /\b[a-z][A-Za-z]*\["([A-Za-z]+)"\]/g;
     // The few keys read straight from a spec: what says which reader it goes to, and the other forms of a list.
-    const direct = new Set(["version", "type", "chart", "steps", "animate", "parts", "panels", "solids", "nodes", "states", "messages", "x", "y"]);
+    const direct = new Set(["version", "type", "chart", "steps", "animate", "parts", "panels", "solids", "smiles", "nodes", "states", "messages", "x", "y"]);
     // A point of a chart may be written { x, y }: the two keys of that other form of a pair.
     vocabulary.add("y");
-    for (const file of ["src/spec.ts", "src/figure/validate.ts", "src/solid/validate.ts", "src/motion/steps.ts"]) {
+    for (const file of ["src/spec.ts", "src/figure/validate.ts", "src/solid/validate.ts", "src/molecule/validate.ts", "src/motion/steps.ts"]) {
       const source = readFileSync(new URL(file, PACKAGE), "utf8");
       for (const match of source.matchAll(subscript)) {
         const key = match[1]!;

@@ -282,6 +282,8 @@ export function perceive(atoms: Atom[], bonds: Bond[], reaction: boolean): Molec
   markRings(molecule);
   // Two aromatic atoms joined outside a ring (the bond between two benzene rings of biphenyl) are joined by a single bond.
   for (const bond of bonds) if (bond.aromatic && !bond.ring) bond.aromatic = false;
+  const outside = atoms.flatMap((atom, k) => (atom.aromatic && !bondsOf[k]!.some((b) => bonds[b]!.ring) ? [k] : []));
+  if (outside.length > 0) molecule.problems.push(`atoms ${outside.slice(0, 6).join(", ")}: written aromatic (in lower case) but in no ring; write them in capitals`);
   const left = kekulise(molecule);
   if (left.length > 0) {
     molecule.problems.push(`atoms ${left.slice(0, 6).join(", ")}: an aromatic ring has no Kekulé form as written; give a pyrrole-type nitrogen its hydrogen ([nH]) or write the ring with = bonds`);

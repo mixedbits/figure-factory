@@ -3,7 +3,7 @@ import { FIGURES_HELP, HELP_KINDS, helpFor } from "./index.ts";
 
 /** One kind's instructions at a time: the part of the help a host gives for `figure_help` or `help <kind>`. */
 
-const TYPES = ["architecture", "state", "flow", "sequence", "bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot", "illustration", "solid"];
+const TYPES = ["architecture", "state", "flow", "sequence", "bar", "line", "area", "scatter", "pie", "donut", "histogram", "plot", "illustration", "solid", "molecule"];
 const length = (text: string): number => [...text].length;
 
 describe("helpFor", () => {
