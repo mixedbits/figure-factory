@@ -1,5 +1,15 @@
 # Changelog
 
+## figurefactory 0.1.5 (2026-12-20)
+
+- Physics: a part given a `mass` moves under forces from where it is drawn, starting at its `velocity` (m/s): it
+  falls under `gravity`, is slowed by `drag`, and bounces off other bodies and off parts that are `fixed` (a floor, a
+  wall), with `bounce` and `friction`. A `link` from a body is a rod that keeps its drawn length, or a spring with
+  `stiffness`, `damping` and `length`; `scale` says how many of the figure's units make a metre. Simulated by the
+  engine when it draws, the same on every platform, and played as numbers like any other motion; a figure moved by
+  physics plays once unless `loop` says otherwise, and a moving body's label goes with it. Format v1 only gains keys.
+- Help: physics in `helpFor("motion")`; the physics recipe says when to simulate and when a formula is enough.
+
 ## figurefactory 0.1.4 (2026-12-20)
 
 - Motion over time: an illustration's `motion` moves its parts on their own, again and again or once, each `move`,
