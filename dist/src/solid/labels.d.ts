@@ -39,6 +39,8 @@ export type Kept = {
     hold: boolean;
     turns: Map<string, number>;
     sides: Map<string, "left" | "right">;
+    /** Which of its usual spots a see-through solid's label last pointed at, or -1 for a spot on its outline. */
+    anchors: Map<string, number>;
 };
 /** A placed label; `under` is the colour of the solid it lies over, when it lies over one. */
 export type PlacedLabel = {

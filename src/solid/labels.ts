@@ -33,7 +33,13 @@ export type LabelRequest = {
  * Where labels were put the last time the scene was drawn, by their ids. While a figure is being turned by hand
  * (`hold`) each label keeps the side it had, so none hops from one frame to the next; let go, they are placed afresh.
  */
-export type Kept = { hold: boolean; turns: Map<string, number>; sides: Map<string, "left" | "right"> };
+export type Kept = {
+  hold: boolean;
+  turns: Map<string, number>;
+  sides: Map<string, "left" | "right">;
+  /** Which of its usual spots a see-through solid's label last pointed at, or -1 for a spot on its outline. */
+  anchors: Map<string, number>;
+};
 
 /** A placed label; `under` is the colour of the solid it lies over, when it lies over one. */
 export type PlacedLabel = { request: LabelRequest; box: Box; under?: string };

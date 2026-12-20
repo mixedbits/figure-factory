@@ -21,9 +21,13 @@ function at(values: number[], part: number): number {
 const examples = new URL("../examples/", import.meta.url).pathname;
 const rounds = Number(process.argv[2] ?? 200);
 console.log("example".padEnd(28), "solids".padStart(6), "draw ms".padStart(9), "bytes".padStart(8), "turn ms".padStart(9), "turn p95".padStart(9), "turn bytes".padStart(11));
-for (const file of readdirSync(examples).sort()) {
-  if (!file.startsWith("solid-") || !file.endsWith(".json")) continue;
-  const text = readFileSync(examples + file, "utf8");
+// Besides the examples: a see-through solid with labels, whose label looks for a spot clear of what is inside it.
+const seenThrough = JSON.stringify({ type: "solid", solids: [{ id: "c", cylinder: [2, 4], ghost: true, label: "Cylinder" }, { cone: [2, 4], in: "c", label: "Cone" }], dims: [{ of: "c", measure: "r", label: "r" }, { of: "c", measure: "h", label: "h" }] });
+const specs = readdirSync(examples)
+  .sort()
+  .filter((file) => file.startsWith("solid-") && file.endsWith(".json"))
+  .map((file) => [file.replace(".json", ""), readFileSync(examples + file, "utf8")] as const);
+for (const [name, text] of [...specs, ["labelled ghost cylinder", seenThrough] as const]) {
   for (let k = 0; k < 40; k++) renderFigure(text, { maxWidth: 680 });
   const draws: number[] = [];
   let bytes = 0;
@@ -46,7 +50,7 @@ for (const file of readdirSync(examples).sort()) {
     turnBytes = Math.max(turnBytes, figure.svg.length);
   }
   console.log(
-    file.replace(".json", "").padEnd(28),
+    name.padEnd(28),
     String(scene.solids.length).padStart(6),
     at(draws, 0.5).toFixed(2).padStart(9),
     String(bytes).padStart(8),

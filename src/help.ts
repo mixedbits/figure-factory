@@ -56,8 +56,8 @@ All take \`source\`, \`xLabel\`, \`yLabel\`, \`unit\` (\`"%"\`, \`"$"\`). At mos
 
 ## Illustrations: \`illustration\`
 
-A thing's parts and roughly where, in a 0–100 box: x right, **y grows downward**. Anything underground or below a
-surface goes below its ground line. Later parts cover earlier ones.
+A thing's parts and roughly where, in a 0–100 box: x right, y grows downward. Anything underground goes below its
+ground line. Later parts cover earlier ones.
 
 \`\`\`json
 {"type":"illustration","parts":[
@@ -102,7 +102,7 @@ Label what matters (6–12). Maps are not a strength: use blobs, a flow.
 
 ## 3D: \`solid\`
 
-x comes toward the viewer, y runs right, z is up.
+x comes toward the viewer, y runs right, z is up; the front view looks along x.
 
 \`\`\`json
 {"type":"solid","solids":[{"id":"c","cylinder":[2,4],"ghost":true},{"cone":[2,4],"in":"c","label":"Cone"}],
@@ -128,8 +128,8 @@ ids: \`show\` (hidden till then), \`hide\`, \`focus\` (the rest dims), \`run\` (
 message, flow or vector). An edge is \`"from>to"\`, a message its \`id\` or its number (notes not counted), a series its label. Parts and solids also
 \`"move":{"id":[dx,dy]}\` (from where drawn; a solid [dx,dy,dz]), \`"turn":{"id":degrees}\`, \`"grow":{"id":factor}\`;
 parts \`"set":{"id":"material"}\`; in 3D \`"view":"top"\` turns the camera. \`"animate":true\` alone reveals it in
-order. What is attached to a part that moves or turns moves with it (\`link\` rods, strings); y grows downward:
-down is +dy.`;
+order. A \`link\` follows ends given by id, a part \`in\` another moves with it; move or turn the rest too. Down is
++dy.`;
 
 /** A few lines for a prompt that only needs to say drawing is possible. */
 export const FIGURES_BRIEF = `You can draw. A figure is one JSON object with a \`type\`; you say what is in it and the engine lays it out, styles

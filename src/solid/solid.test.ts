@@ -7,6 +7,8 @@ import { paintOrder } from "./order.ts";
 import { renderSolid } from "./render.ts";
 import type { Scene3 } from "./types.ts";
 import { drawView } from "./scene.ts";
+import type { Kept } from "./labels.ts";
+import { beginWork, endWork, Work } from "./work.ts";
 import { add, cameraAt, dot, norm, project, scale, sub, unit, type View } from "./vec.ts";
 import { Defs } from "../figure/paint.ts";
 import { LIGHT } from "../theme.ts";
@@ -428,6 +430,40 @@ describe("the label of a solid seen through", () => {
       expect(inside(inner.at, cone, 0)).toBe(true);
     });
   }
+
+  const options = { hidden: false, shadow: false, marks: true, dimensions: "all", callouts: true } as const;
+
+  it("keeps off the solid inside it while the figure is dragged, with or without a spot from before", () => {
+    const scene = sceneOf(specs.written);
+    for (const fromBefore of [true, false]) {
+      const kept: Kept = { hold: false, turns: new Map(), sides: new Map(), anchors: new Map() };
+      for (let k = 0; k < 8; k++) {
+        const holding = !fromBefore || k > 0;
+        const view: View = { camera: cameraAt(28 + k * 40, 15 + k * 5), scale: 40, ox: 300, oy: 300 };
+        const work = new Work();
+        work.held = holding;
+        kept.hold = holding;
+        beginWork(work);
+        try {
+          const outer = drawView(scene, view, LIGHT, new Defs("t"), { ...options, kept }).spots.find((spot) => spot.key === "o0")!;
+          expect(inside(outer.at, outlineOnPage(scene, 1, view), -2), `frame ${k}, ${fromBefore ? "after a drawing let go" : "held throughout"}`).toBe(false);
+        } finally {
+          endWork();
+        }
+      }
+    }
+  });
+
+  it("finds a clear spot for a ghost inside a ghost, past the one round it", () => {
+    const scene = sceneOf({ type: "solid", solids: [{ id: "o", cylinder: [3, 6], ghost: true, label: "Outer" }, { id: "i", cylinder: [2, 4], in: "o", ghost: true, label: "Inner" }, { cone: [1.5, 3], in: "i", label: "Cone" }] });
+    const view: View = { camera: cameraAt(scene.camera.azimuth, scene.camera.elevation), scale: 30, ox: 300, oy: 300 };
+    const spots = drawView(scene, view, LIGHT, new Defs("t"), options).spots;
+    const outer = spots.find((spot) => spot.key === "o0")!;
+    const inner = spots.find((spot) => spot.key === "o1")!;
+    expect(inner.hidden).toBe(false);
+    expect(inside(inner.at, outlineOnPage(scene, 2, view), -2), "the inner ghost's spot is on the cone").toBe(false);
+    expect(inside(outer.at, outlineOnPage(scene, 1, view), -2), "the outer ghost's spot is on the inner one").toBe(false);
+  });
 
   it("takes the side of its outline whose leader runs clear of the labels in the picture", () => {
     const scene = sceneOf(specs.written);

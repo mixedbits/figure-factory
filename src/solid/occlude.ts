@@ -140,6 +140,19 @@ export function hides(solid: Solid, p: Vec3, toward: Vec3, size: number): boolea
   if (missesBall(solid, p, toward)) return false;
   // What is hidden by what is counted work: past its budget nothing more is found to be hidden.
   if (!work().mayAsk(solid)) return false;
+  return bodyHides(solid, p, toward, size);
+}
+
+/**
+ * Whether the line of sight through `p` passes through `solid` in front of `p`, however the solid is seen (glass and
+ * ghosts too), and without counting the work: for a caller that keeps its own count.
+ */
+export function bodyInSight(solid: Solid, p: Vec3, toward: Vec3, size: number): boolean {
+  if (solid.absent === true || missesBall(solid, p, toward)) return false;
+  return bodyHides(solid, p, toward, size);
+}
+
+function bodyHides(solid: Solid, p: Vec3, toward: Vec3, size: number): boolean {
   const skin = SKIN * size;
   switch (solid.body.kind) {
     case "poly":

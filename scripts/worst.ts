@@ -8,7 +8,9 @@ import { renderFigure, type RenderOptions } from "../src/index.ts";
 type Bag = Record<string, unknown>;
 const R = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));
 const words = (k: number): string => `lorem ipsum dolor ${k} `.repeat(8).slice(0, 80);
-const revolved = (extra: Bag = {}): Bag => ({ type: "solid", hidden: true, solids: R(40, (i) => ({ id: `s${i}`, revolve: R(32, (k) => [1 + Math.sin(k + i), k / 8]), at: [i * 0.1, 0, 0], label: `L${i}` })), ...extra });
+const revolved = (extra: Bag = {}, each: Bag = {}): Bag => ({ type: "solid", hidden: true, solids: R(40, (i) => ({ id: `s${i}`, revolve: R(32, (k) => [1 + Math.sin(k + i), k / 8]), at: [i * 0.1, 0, 0], label: `L${i}`, ...each })), ...extra });
+const star = (k: number): number[] => [Math.round(100 * (1 + 0.4 * (k % 2)) * Math.cos((k / 32) * 6.283)) / 100, Math.round(100 * (1 + 0.4 * (k % 2)) * Math.sin((k / 32) * 6.283)) / 100];
+const ghostExtrudes = { type: "solid", hidden: true, solids: R(40, (i) => ({ id: `s${i}`, extrude: R(32, star), height: 1, at: [(i % 8) * 1.5, Math.floor(i / 8) * 1.5, 0], label: `E${i}`, ghost: true })) };
 const turning = R(20, (s) => ({ caption: "c", view: ["top", "front", "side", "above", "low"][s % 5], move: { [`s${s % 5}`]: [1, 1, 1] } }));
 const shapes = (i: number): Bag => [{ box: [1, 1, 1] }, { sphere: 0.6 }, { cylinder: [0.5, 1] }, { cone: [0.5, 1] }, { prism: [12, 0.4, 1] }, { frustum: [0.5, 0.2, 1] }, { pyramid: [12, 0.4, 1] }][i % 7]!;
 const mixed = { type: "solid", hidden: true, solids: R(40, (i) => ({ id: `s${i}`, ...shapes(i), at: [(i % 8) * 1.5, Math.floor(i / 8) * 1.5, 0], label: `Solid ${i}` })), vectors: R(24, (i) => ({ from: `s${i}`, dir: "up", label: `v${i}` })), dims: R(24, (i) => ({ of: `s${i}`, measure: "h", label: "h" })), lines: R(24, (i) => ({ from: `s${i}`, to: `s${i + 8}` })) };
@@ -27,6 +29,8 @@ export const cases: [string, unknown, RenderOptions][] = [
   ["  with three views", revolved({ views: "three" }), {}],
   ["  with three views, 20 steps as panels", revolved({ views: "three", steps: turning }), PANELS],
   ["  with 20 steps as panels", revolved({ steps: turning }), PANELS],
+  ["40 turned profiles seen through", revolved({}, { ghost: true }), {}],
+  ["40 extruded stars of 32 points seen through", ghostExtrudes, {}],
   ["40 mixed solids, 72 marks", mixed, {}],
   ["  with 20 steps as panels", { ...mixed, steps: turning }, PANELS],
   ["40 cut spheres of 8 shells", cutSpheres, {}],
