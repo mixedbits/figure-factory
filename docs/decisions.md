@@ -403,7 +403,7 @@ of pegs.
 **Scale decides how fast it looks.** The simulation is exact in metres, but what a viewer judges is the drawn size:
 at the default 10 units a metre, a ball drawn 8 units across is 80 cm wide and takes 1.25 s to fall 7.6 m, which
 looks like slow motion. A scene sets `scale` to match what it draws (a ball 7 cm across drawn 7 units: 100); the
-help says so, and the scenes `loops/6` and `11` to `13` do (50 to 80, with periods to match).
+help says so, and the scenes `loops/6` and `11` to `13` do (30 to 45, with periods to match: at 50 to 80 the fall looked too fast).
 
 **What it still leaves out.** A box slides and falls but never tips: a stack does not topple. A moving or concave
 polygon collides as the box around it, said in a note. A part with no mass and no `fixed` is not in the world. A

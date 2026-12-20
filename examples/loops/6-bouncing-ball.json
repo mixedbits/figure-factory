@@ -37,7 +37,7 @@
   }
  ],
  "motion": {
-  "period": 4,
+  "period": 5.4,
   "parts": {
    "floor": {
     "fixed": true
@@ -48,7 +48,7 @@
    "ball": {
     "mass": 0.5,
     "velocity": [
-     0.3,
+     0.4,
      0
     ],
     "bounce": 0.75
@@ -64,6 +64,6 @@
     "caption": "Each bounce gives back three quarters of its speed: lower every time"
    }
   ],
-  "scale": 60
+  "scale": 35
  }
 }

@@ -87,7 +87,7 @@
   }
  ],
  "motion": {
-  "period": 3,
+  "period": 4,
   "parts": {
    "ramp": {
     "fixed": true
@@ -118,6 +118,6 @@
     "caption": "It carries its speed on the flat and hits the block"
    }
   ],
-  "scale": 50
+  "scale": 30
  }
 }
