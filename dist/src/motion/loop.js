@@ -54,10 +54,12 @@ class LoopBuilder {
                 // A body moved by physics only travels: its label goes along, text and leader, as drawn.
                 if (this.cycle.carry.has(key)) {
                     const text = follower.key.replace(/^l/, "c");
+                    // The label goes where the body goes but does not turn with it.
+                    const travel = poses.flatMap((pose) => flat({ ...pose, rot: 0, scale: 1 }));
                     for (const one of [follower.key, text]) {
                         if (!this.marks.infos.has(one))
                             continue;
-                        this.add(one, origin, poses.flatMap(flat));
+                        this.add(one, origin, travel);
                         this.fadeAsItLeaves(key, one);
                     }
                     continue;

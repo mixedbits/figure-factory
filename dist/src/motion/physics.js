@@ -7,7 +7,8 @@ import { bodyKey } from "./plan.js";
  * Physics: motion that comes from forces rather than from a formula or a mechanism. Parts with a `mass` are bodies
  * that fall under gravity, are pulled by springs, slowed by drag and friction, and bounce off each other and off
  * parts that are `fixed` (a floor, a wall); a `link` joined to a body is a rod that keeps its drawn length, or a
- * spring when it is given a `stiffness`. Bodies slide and fall but do not spin.
+ * spring when it is given a `stiffness`. Circles spin and roll (friction turns them); boxes slide and fall but do not
+ * turn. A fixed part drawn as a convex polygon is a slope bodies meet as it is drawn.
  *
  * The simulation runs when the figure is drawn, in fixed steps of a millisecond, and is sampled into the same poses
  * a formula gives: the player still receives only numbers. It uses only + − × ÷ and square roots, which every
@@ -37,6 +38,11 @@ function touch(a, b) {
     // Too far apart for their boxes to meet.
     if (Math.abs(dx) >= a.hw + b.hw || Math.abs(dy) >= a.hh + b.hh)
         return undefined;
+    if (a.poly !== undefined || b.poly !== undefined) {
+        const first = a.poly !== undefined;
+        const found = outlineTouch((first ? a : b).poly, first ? b : a);
+        return found === undefined || first ? found : { nx: -found.nx, ny: -found.ny, depth: found.depth };
+    }
     if (a.radius !== undefined && b.radius !== undefined) {
         const apart = Math.sqrt(dx * dx + dy * dy);
         const depth = a.radius + b.radius - apart;
@@ -72,6 +78,81 @@ function touch(a, b) {
         found = { nx: ex / apart, ny: ey / apart, depth: radius - apart };
     }
     return { nx: found.nx * sign, ny: found.ny * sign, depth: found.depth };
+}
+/** A circle or an upright box against a convex outline: the way from the outline out to it, and how far it is in. */
+function outlineTouch(poly, other) {
+    const count = poly.x.length;
+    if (other.radius !== undefined) {
+        const radius = other.radius;
+        let best = -Infinity;
+        let at = 0;
+        for (let i = 0; i < count; i++) {
+            const away = poly.nx[i] * (other.x - poly.x[i]) + poly.ny[i] * (other.y - poly.y[i]);
+            if (away > best) {
+                best = away;
+                at = i;
+            }
+        }
+        if (best >= radius)
+            return undefined;
+        if (best < 0)
+            return { nx: poly.nx[at], ny: poly.ny[at], depth: radius - best };
+        const next = (at + 1) % count;
+        const ex = poly.x[next] - poly.x[at];
+        const ey = poly.y[next] - poly.y[at];
+        const along = ((other.x - poly.x[at]) * ex + (other.y - poly.y[at]) * ey) / (ex * ex + ey * ey);
+        if (along >= 0 && along <= 1)
+            return { nx: poly.nx[at], ny: poly.ny[at], depth: radius - best };
+        const corner = along < 0 ? at : next;
+        const cx = other.x - poly.x[corner];
+        const cy = other.y - poly.y[corner];
+        const apart = Math.sqrt(cx * cx + cy * cy);
+        if (apart >= radius || apart < 1e-12)
+            return apart < 1e-12 ? { nx: poly.nx[at], ny: poly.ny[at], depth: radius } : undefined;
+        return { nx: cx / apart, ny: cy / apart, depth: radius - apart };
+    }
+    // An upright box: the way of least overlap among the outline's sides and the box's own two axes.
+    let depth = Infinity;
+    let nx = 0;
+    let ny = 0;
+    for (let i = 0; i < count; i++) {
+        const sideX = poly.nx[i];
+        const sideY = poly.ny[i];
+        const reach = other.hw * Math.abs(sideX) + other.hh * Math.abs(sideY);
+        const overlap = reach - (sideX * (other.x - poly.x[i]) + sideY * (other.y - poly.y[i]));
+        if (overlap <= 0)
+            return undefined;
+        if (overlap < depth) {
+            depth = overlap;
+            nx = sideX;
+            ny = sideY;
+        }
+    }
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (let i = 0; i < count; i++) {
+        left = Math.min(left, poly.x[i]);
+        right = Math.max(right, poly.x[i]);
+        top = Math.min(top, poly.y[i]);
+        bottom = Math.max(bottom, poly.y[i]);
+    }
+    const toRight = right - (other.x - other.hw);
+    const toLeft = other.x + other.hw - left;
+    const toDown = bottom - (other.y - other.hh);
+    const toUp = other.y + other.hh - top;
+    if (toRight <= 0 || toLeft <= 0 || toDown <= 0 || toUp <= 0)
+        return undefined;
+    if (toRight < depth && toRight <= toLeft)
+        return { nx: 1, ny: 0, depth: toRight };
+    if (toLeft < depth && toLeft < toRight)
+        return { nx: -1, ny: 0, depth: toLeft };
+    if (toDown < depth && toDown <= toUp)
+        return { nx: 0, ny: 1, depth: toDown };
+    if (toUp < depth && toUp < toDown)
+        return { nx: 0, ny: -1, depth: toUp };
+    return { nx, ny, depth };
 }
 function endWeight(end, bodies) {
     return "at" in end ? 0 : bodies[end.body].w;
@@ -133,6 +214,10 @@ class Run {
         this.my = bodies();
         this.px = bodies();
         this.py = bodies();
+        for (const body of world.bodies) {
+            body.a ??= 0;
+            body.spin ??= 0;
+        }
         this.tax = ties();
         this.tay = ties();
         this.tbx = ties();
@@ -229,6 +314,7 @@ function step(world, run, dt) {
             }
             body.x += body.vx * dt;
             body.y += body.vy * dt;
+            body.a += body.spin * dt;
         }
         run.mx[k] = body.vx;
         run.my[k] = body.vy;
@@ -344,6 +430,10 @@ function step(world, run, dt) {
         const depth = run.depth[c];
         const met = run.met[c];
         const weight = a.w + b.w;
+        // The two bodies' speeds, and the speed of what touches at the contact: a circle's edge also moves with its turn.
+        const turnA = a.radius !== undefined && a.w !== 0;
+        const turnB = b.radius !== undefined && b.w !== 0;
+        const rolling = (turnB ? b.spin * b.radius : 0) + (turnA ? a.spin * a.radius : 0);
         const rx = b.vx - a.vx;
         const ry = b.vy - a.vy;
         const normal = nx * rx + ny * ry;
@@ -362,17 +452,27 @@ function step(world, run, dt) {
         a.vy -= ny * change * (a.w / weight);
         b.vx += nx * change * (b.w / weight);
         b.vy += ny * change * (b.w / weight);
-        const tx = rx - nx * normal;
-        const ty = ry - ny * normal;
+        const tx = rx + ny * rolling - nx * normal;
+        const ty = ry - nx * rolling - ny * normal;
         const sliding = Math.sqrt(tx * tx + ty * ty);
         if (sliding < 1e-12)
             continue;
         const friction = Math.sqrt(a.friction * b.friction);
-        const slowed = Math.min(sliding, friction * (depth / dt + Math.abs(change)));
-        a.vx += (tx / sliding) * slowed * (a.w / weight);
-        a.vy += (ty / sliding) * slowed * (a.w / weight);
-        b.vx -= (tx / sliding) * slowed * (b.w / weight);
-        b.vy -= (ty / sliding) * slowed * (b.w / weight);
+        // A circle's turn adds to what a push at its edge moves: a disk has three times the mass it has when it only slides.
+        const stiff = a.w * (turnA ? 3 : 1) + b.w * (turnB ? 3 : 1);
+        const press = (depth / dt + Math.abs(change)) / weight;
+        const push = Math.min(sliding / stiff, friction * press);
+        const ux = tx / sliding;
+        const uy = ty / sliding;
+        a.vx += ux * push * a.w;
+        a.vy += uy * push * a.w;
+        b.vx -= ux * push * b.w;
+        b.vy -= uy * push * b.w;
+        const twist = nx * uy - ny * ux;
+        if (turnA)
+            a.spin += (2 * a.w * push * twist) / a.radius;
+        if (turnB)
+            b.spin += (2 * b.w * push * twist) / b.radius;
     }
 }
 /**
@@ -408,7 +508,7 @@ export function simulate(world, seconds, samples, seen = {}) {
     const perSample = Math.max(1, Math.ceil(seconds / samples / STEP - 1e-9));
     const dt = seconds / samples / perSample;
     const run = new Run(world);
-    const track = world.bodies.map((body) => [{ x: body.x, y: body.y }]);
+    const track = world.bodies.map((body) => [{ x: body.x, y: body.y, a: body.a ?? 0 }]);
     // Steps a fast body is cut into, beyond the ordinary ones: at most this many over the whole run, to bound the work.
     let spare = Math.max(2 * samples * perSample, 60_000);
     for (let sample = 1; sample <= samples; sample++) {
@@ -423,7 +523,7 @@ export function simulate(world, seconds, samples, seen = {}) {
             for (let piece = 0; piece < pieces; piece++)
                 step(world, run, dt / pieces);
         }
-        world.bodies.forEach((body, index) => track[index].push({ x: body.x, y: body.y }));
+        world.bodies.forEach((body, index) => track[index].push({ x: body.x, y: body.y, a: body.a ?? 0 }));
     }
     return track;
 }
@@ -432,7 +532,7 @@ export function isPhysical(draft, part) {
     return part.link === undefined && (draft.body?.mass !== undefined || draft.body?.fixed === true);
 }
 /** Its shape for collisions, in the figure's units: a circle for a round ellipse, its bounding box for the rest. */
-function shapeOf(part, where, out) {
+function shapeOf(part, fixed, where, out) {
     const shape = part.shape;
     if (shape.kind === "ellipse" && Math.abs(shape.rx - shape.ry) <= 1e-6 * Math.max(shape.rx, shape.ry)) {
         return { middle: { x: shape.cx, y: shape.cy }, radius: shape.rx, hw: shape.rx, hh: shape.rx };
@@ -440,9 +540,57 @@ function shapeOf(part, where, out) {
     const box = buildParts({ parts: [part], flows: [] }, { scale: 1, dx: 0, dy: 0 }, false)[0]?.box;
     if (box === undefined)
         return undefined;
-    if (shape.kind !== "rect")
-        out.note(where, "is not a circle or an upright rectangle: it collides as the box around it");
-    return { middle: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, hw: box.w / 2, hh: box.h / 2 };
+    const found = { middle: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, hw: box.w / 2, hh: box.h / 2 };
+    if (shape.kind === "rect")
+        return found;
+    if (shape.kind === "poly" && fixed && shape.points.length <= MOST_CORNERS && isConvex(shape.points))
+        return { ...found, poly: shape.points };
+    out.note(where, "is not a circle or an upright rectangle: it collides as the box around it (only a fixed, convex polygon, such as a ramp, collides as drawn)");
+    return found;
+}
+/** Degrees in a radian. */
+const DEGREES = 57.29577951308232;
+/** The most corners a polygon may have to collide as drawn. */
+const MOST_CORNERS = 32;
+/** Whether the points are a convex polygon with an area, whichever way round they go. */
+function isConvex(points) {
+    const count = points.length;
+    if (count < 3)
+        return false;
+    let turn = 0;
+    let area = 0;
+    for (let i = 0; i < count; i++) {
+        const p = points[i];
+        const q = points[(i + 1) % count];
+        const r = points[(i + 2) % count];
+        area += p.x * q.y - q.x * p.y;
+        const cross = (q.x - p.x) * (r.y - q.y) - (q.y - p.y) * (r.x - q.x);
+        if (cross !== 0) {
+            if (turn !== 0 && cross * turn < 0)
+                return false;
+            turn = cross;
+        }
+    }
+    return turn !== 0 && Math.abs(area) > 1e-9;
+}
+/** A convex polygon's outline in metres, with each side's outward normal. */
+export function outlineOf(points, scale) {
+    const count = points.length;
+    const x = points.map((p) => p.x / scale);
+    const y = points.map((p) => p.y / scale);
+    let area = 0;
+    for (let i = 0; i < count; i++)
+        area += x[i] * y[(i + 1) % count] - x[(i + 1) % count] * y[i];
+    const nx = [];
+    const ny = [];
+    for (let i = 0; i < count; i++) {
+        const ex = x[(i + 1) % count] - x[i];
+        const ey = y[(i + 1) % count] - y[i];
+        const length = Math.sqrt(ex * ex + ey * ey) || 1;
+        nx.push((area > 0 ? ey : -ey) / length);
+        ny.push((area > 0 ? -ex : ex) / length);
+    }
+    return { x, y, nx, ny };
 }
 const IGNORED_ON_BODY = "moves under forces: its move, turn, grow, slide and swing are ignored";
 /**
@@ -515,7 +663,7 @@ export function planPhysics(drive, scene, lookup, frames, poses, joints, carry, 
     /** The entry each body is from, in the bodies' order. */
     const owners = [];
     for (const one of physical) {
-        const shape = shapeOf(one.part, one.draft.where, out);
+        const shape = shapeOf(one.part, one.draft.body?.fixed === true, one.draft.where, out);
         if (shape === undefined)
             continue;
         const body = one.draft.body;
@@ -527,6 +675,7 @@ export function planPhysics(drive, scene, lookup, frames, poses, joints, carry, 
             vy: fixed ? 0 : (body.velocity?.y ?? 0),
             w: fixed ? 0 : 1 / body.mass,
             ...(shape.radius === undefined ? {} : { radius: shape.radius / scale }),
+            ...(shape.poly === undefined ? {} : { poly: outlineOf(shape.poly, scale) }),
             hw: shape.hw / scale,
             hh: shape.hh / scale,
             bounce: body.bounce ?? (fixed ? 0 : BOUNCE),
@@ -559,7 +708,7 @@ export function planPhysics(drive, scene, lookup, frames, poses, joints, carry, 
             return;
         const path = track[index];
         const start = path[0];
-        const list = path.map((at) => ({ dx: within((at.x - start.x) * scale), dy: within((at.y - start.y) * scale), rot: 0, scale: 1 }));
+        const list = path.map((at) => ({ dx: within((at.x - start.x) * scale), dy: within((at.y - start.y) * scale), rot: body.radius === undefined ? 0 : at.a * DEGREES, scale: 1 }));
         let last = list.length - 1;
         while (last > 0 && !held[index] && !inside(picture, { x: middles[index].x + list[last].dx, y: middles[index].y + list[last].dy }))
             last--;

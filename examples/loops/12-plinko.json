@@ -1,0 +1,436 @@
+{
+ "type": "illustration",
+ "title": "Five balls through pegs",
+ "caption": "Each ball starts almost the same, and a few bounces off the pegs send it somewhere else: a tiny change at the start becomes a different bin.",
+ "parts": [
+  {
+   "id": "peg00",
+   "ellipse": [
+    20,
+    28,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg01",
+   "ellipse": [
+    40,
+    28,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg02",
+   "ellipse": [
+    60,
+    28,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg03",
+   "ellipse": [
+    80,
+    28,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg10",
+   "ellipse": [
+    30,
+    42,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg11",
+   "ellipse": [
+    50,
+    42,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg12",
+   "ellipse": [
+    70,
+    42,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg20",
+   "ellipse": [
+    20,
+    56,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg21",
+   "ellipse": [
+    40,
+    56,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg22",
+   "ellipse": [
+    60,
+    56,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "peg23",
+   "ellipse": [
+    80,
+    56,
+    1.6
+   ],
+   "material": "metal"
+  },
+  {
+   "id": "divider1",
+   "rect": [
+    19,
+    70,
+    2,
+    16
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "divider2",
+   "rect": [
+    39,
+    70,
+    2,
+    16
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "divider3",
+   "rect": [
+    59,
+    70,
+    2,
+    16
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "divider4",
+   "rect": [
+    79,
+    70,
+    2,
+    16
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "floor",
+   "rect": [
+    0,
+    86,
+    100,
+    4
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "left",
+   "rect": [
+    -2,
+    0,
+    2,
+    86
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "right",
+   "rect": [
+    100,
+    0,
+    2,
+    86
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "ball0",
+   "ellipse": [
+    31,
+    6,
+    2.8
+   ],
+   "material": "red"
+  },
+  {
+   "id": "ball0-bar",
+   "capsule": [
+    28.82,
+    6,
+    33.18,
+    6
+   ],
+   "width": 0.9,
+   "material": "dark",
+   "fuse": "ball0"
+  },
+  {
+   "id": "ball0-dot",
+   "ellipse": [
+    32.4,
+    6,
+    0.56
+   ],
+   "material": "white",
+   "fuse": "ball0"
+  },
+  {
+   "id": "ball1",
+   "ellipse": [
+    40.5,
+    6,
+    2.8
+   ],
+   "material": "blue"
+  },
+  {
+   "id": "ball1-bar",
+   "capsule": [
+    38.32,
+    6,
+    42.68,
+    6
+   ],
+   "width": 0.9,
+   "material": "dark",
+   "fuse": "ball1"
+  },
+  {
+   "id": "ball1-dot",
+   "ellipse": [
+    41.9,
+    6,
+    0.56
+   ],
+   "material": "white",
+   "fuse": "ball1"
+  },
+  {
+   "id": "ball2",
+   "ellipse": [
+    51.3,
+    6,
+    2.8
+   ],
+   "material": "leaf"
+  },
+  {
+   "id": "ball2-bar",
+   "capsule": [
+    49.12,
+    6,
+    53.48,
+    6
+   ],
+   "width": 0.9,
+   "material": "dark",
+   "fuse": "ball2"
+  },
+  {
+   "id": "ball2-dot",
+   "ellipse": [
+    52.7,
+    6,
+    0.56
+   ],
+   "material": "white",
+   "fuse": "ball2"
+  },
+  {
+   "id": "ball3",
+   "ellipse": [
+    59.5,
+    6,
+    2.8
+   ],
+   "material": "orange"
+  },
+  {
+   "id": "ball3-bar",
+   "capsule": [
+    57.32,
+    6,
+    61.68,
+    6
+   ],
+   "width": 0.9,
+   "material": "dark",
+   "fuse": "ball3"
+  },
+  {
+   "id": "ball3-dot",
+   "ellipse": [
+    60.9,
+    6,
+    0.56
+   ],
+   "material": "white",
+   "fuse": "ball3"
+  },
+  {
+   "id": "ball4",
+   "ellipse": [
+    69.2,
+    6,
+    2.8
+   ],
+   "material": "purple"
+  },
+  {
+   "id": "ball4-bar",
+   "capsule": [
+    67.02,
+    6,
+    71.38,
+    6
+   ],
+   "width": 0.9,
+   "material": "dark",
+   "fuse": "ball4"
+  },
+  {
+   "id": "ball4-dot",
+   "ellipse": [
+    70.6,
+    6,
+    0.56
+   ],
+   "material": "white",
+   "fuse": "ball4"
+  }
+ ],
+ "motion": {
+  "period": 8,
+  "gravity": 9.81,
+  "parts": {
+   "peg00": {
+    "fixed": true
+   },
+   "peg01": {
+    "fixed": true
+   },
+   "peg02": {
+    "fixed": true
+   },
+   "peg03": {
+    "fixed": true
+   },
+   "peg10": {
+    "fixed": true
+   },
+   "peg11": {
+    "fixed": true
+   },
+   "peg12": {
+    "fixed": true
+   },
+   "peg20": {
+    "fixed": true
+   },
+   "peg21": {
+    "fixed": true
+   },
+   "peg22": {
+    "fixed": true
+   },
+   "peg23": {
+    "fixed": true
+   },
+   "divider1": {
+    "fixed": true
+   },
+   "divider2": {
+    "fixed": true
+   },
+   "divider3": {
+    "fixed": true
+   },
+   "divider4": {
+    "fixed": true
+   },
+   "floor": {
+    "fixed": true
+   },
+   "left": {
+    "fixed": true
+   },
+   "right": {
+    "fixed": true
+   },
+   "ball0": {
+    "mass": 0.2,
+    "bounce": 0.45,
+    "friction": 0.3,
+    "velocity": [
+     -1.2,
+     0
+    ]
+   },
+   "ball1": {
+    "mass": 0.2,
+    "bounce": 0.45,
+    "friction": 0.3,
+    "velocity": [
+     -0.6,
+     0
+    ]
+   },
+   "ball2": {
+    "mass": 0.2,
+    "bounce": 0.45,
+    "friction": 0.3,
+    "velocity": [
+     0.0,
+     0
+    ]
+   },
+   "ball3": {
+    "mass": 0.2,
+    "bounce": 0.45,
+    "friction": 0.3,
+    "velocity": [
+     0.6,
+     0
+    ]
+   },
+   "ball4": {
+    "mass": 0.2,
+    "bounce": 0.45,
+    "friction": 0.3,
+    "velocity": [
+     1.2,
+     0
+    ]
+   }
+  }
+ }
+}

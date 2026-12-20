@@ -1,0 +1,122 @@
+{
+ "type": "illustration",
+ "title": "A ball rolling down a ramp",
+ "caption": "Friction at the ramp turns the ball as it goes: it rolls without slipping, so it speeds up at only two thirds of what a sliding block would, and the bar on it turns at the rate it travels. At the bottom it rolls on and shoves the block.",
+ "parts": [
+  {
+   "id": "ramp",
+   "poly": [
+    [
+     0,
+     36
+    ],
+    [
+     62,
+     84
+    ],
+    [
+     0,
+     84
+    ]
+   ],
+   "material": "rock",
+   "label": "Ramp"
+  },
+  {
+   "id": "floor",
+   "rect": [
+    0,
+    84,
+    100,
+    6
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "wall",
+   "rect": [
+    96,
+    60,
+    4,
+    24
+   ],
+   "material": "rock"
+  },
+  {
+   "id": "block",
+   "rect": [
+    80,
+    72,
+    10,
+    12
+   ],
+   "material": "blue",
+   "label": "Block"
+  },
+  {
+   "id": "ball",
+   "ellipse": [
+    9,
+    37.51,
+    4
+   ],
+   "material": "red",
+   "label": "Ball"
+  },
+  {
+   "id": "ball-bar",
+   "capsule": [
+    5.88,
+    37.51,
+    12.120000000000001,
+    37.51
+   ],
+   "width": 1.28,
+   "material": "dark",
+   "fuse": "ball"
+  },
+  {
+   "id": "ball-dot",
+   "ellipse": [
+    11.0,
+    37.51,
+    0.8
+   ],
+   "material": "white",
+   "fuse": "ball"
+  }
+ ],
+ "motion": {
+  "period": 7,
+  "parts": {
+   "ramp": {
+    "fixed": true
+   },
+   "floor": {
+    "fixed": true
+   },
+   "wall": {
+    "fixed": true
+   },
+   "block": {
+    "mass": 3,
+    "friction": 0.4
+   },
+   "ball": {
+    "mass": 1,
+    "friction": 0.7,
+    "bounce": 0.2
+   }
+  },
+  "phases": [
+   {
+    "to": 0.3,
+    "caption": "It rolls, not slides: the ball turns as it moves"
+   },
+   {
+    "to": 1,
+    "caption": "It carries its speed on the flat and hits the block"
+   }
+  ]
+ }
+}

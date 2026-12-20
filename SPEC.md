@@ -123,7 +123,12 @@ write them, and a later build of version 1 may give one of them a meaning of its
     out), is slowed by `drag` (a force of drag·|v|·v, kg/m), and bounces off other bodies and off parts that are
     `fixed`, keeping a `bounce` share of the speed they met at (the larger of the two's; 0.5, or 0 for a fixed part,
     when left out) and sliding with `friction` (the square root of the two's product; 0.3 when left out). A body is
-    a circle when it is a round ellipse and the box around it otherwise; it does not spin. `scale` is how many of the
+    a circle when it is a round ellipse and the box around it otherwise. A circle spins: friction at a touch turns
+    it (a disk, so it rolls without slipping at two thirds of the pace a block slides down a slope), its turn is
+    the pose's rotation about its middle, and what is fused to it turns with it; a box slides and never turns. A
+    `fixed` part drawn as a convex `poly` (at most 32 corners), such as a ramp, collides as drawn, with circles and
+    boxes alike; a moving or concave polygon collides as the box around it, with a note. A body's label goes with
+    it and does not turn. `scale` is how many of the
     figure's units make a metre (10 when left out). A `link` with a body at one end keeps its drawn length (a rod),
     or, given a `stiffness` (N/m), is a spring of that natural `length` (in the figure's units; its drawn length
     when left out) with `damping` (N·s/m). A body's move, turn, grow, slide and swing are ignored; a part with
@@ -403,7 +408,7 @@ Other words read as a solid's shape: `cuboid` → `box`, `cube` → `box`, `ball
 | `driven` | 24 |
 | `phases` | 8 |
 | `cycleEntries` | 8 |
-| `bodies` | 16 |
+| `bodies` | 24 |
 | `ties` | 24 |
 | `solids` | 40 |
 | `shells` | 8 |

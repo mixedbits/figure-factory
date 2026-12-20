@@ -74,11 +74,12 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Machines (\`illustration\`, \`motion\`): pendulum bob \`"turn":"25*cos(2*pi*t)","about":"pivot"\`, string a \`link\`;
   crank \`"turn":"-720*t"\`, rod a \`link\` pin to piston, piston \`"slide":[0,1]\`; rocker \`"swing":"pivot"\`; valves by
   \`step\`; \`phases\` per stroke; gas \`set\` \`sky\`, \`air\`, \`fire\`, \`ash\`.
-- Forces, when no formula gives the motion (bounce, collision, damped spring, wide swing, drag): bodies \`"mass"\`,
-  \`"velocity"\`, \`bounce\`; floor \`"fixed":true\`; a spring a \`link\` with \`"stiffness"\`.
+- Forces, when no formula gives the motion (bounce, roll, collision, spring, wide swing, drag): bodies
+  \`"mass"\`, \`"velocity"\`, \`bounce\`, \`friction\`; floor \`"fixed":true\`, a ramp a fixed \`poly\`; balls roll (\`fuse\` a bar
+  to show it); a spring a \`link\` with \`"stiffness"\`.
 - Colours: one per quantity (forces \`dark\`, velocity \`teal\`); \`red\` and \`blue\` only with a + or − sign beside.
 - Mistakes: forces the object exerts; a "force of motion"; equal arrows for unequal forces.
-- Not yet: circuit schematics, ray diagrams, field lines. Describe a circuit in words or a table.
+- Not yet: circuits, ray diagrams, field lines: use words.
 
 \`\`\`json
 {"type":"solid","title":"Forces on a resting crate","solids":[{"id":"b","box":[1,1,1],"material":"wood","label":"Crate"}],

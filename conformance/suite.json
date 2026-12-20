@@ -3122,11 +3122,69 @@
       "where": {
        "Without air": [
         0.15,
-        0.39
+        0.4
        ],
        "With air": [
         0.85,
-        0.79
+        0.74
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "part \"With air\"",
+      "part \"Without air\""
+     ],
+     "size": [
+      680,
+      379
+     ],
+     "texts": 6,
+     "elements": 62,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/11-rolling-down-a-ramp",
+   "file": "examples/loops/11-rolling-down-a-ramp.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.poly": 1,
+       "parts.rect": 3,
+       "parts.ellipse": 2,
+       "parts.capsule": 1
+      },
+      "labels": [
+       3,
+       3
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ramp": [
+        0.1,
+        0.28
+       ],
+       "Block": [
+        0.9,
+        0.63
+       ],
+       "Ball": [
+        0.1,
+        0.19
        ]
       }
      }
@@ -3136,10 +3194,97 @@
      "advice": [],
      "size": [
       680,
-      466
+      438
      ],
-     "texts": 6,
-     "elements": 62,
+     "texts": 7,
+     "elements": 135,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/12-plinko",
+   "file": "examples/loops/12-plinko.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.ellipse": 21,
+       "parts.rect": 7,
+       "parts.capsule": 5
+      },
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      686
+     ],
+     "texts": 3,
+     "elements": 374,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "loops/13-down-the-stairs",
+   "file": "examples/loops/13-down-the-stairs.json",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.rect": 6,
+       "parts.ellipse": 2,
+       "parts.capsule": 1
+      },
+      "labels": [
+       1,
+       1
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ball": [
+        0.08,
+        0.14
+       ]
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [],
+     "size": [
+      680,
+      576
+     ],
+     "texts": 4,
+     "elements": 129,
      "normalise": "unchanged"
     }
    }
@@ -11739,6 +11884,227 @@
      ],
      "texts": 3,
      "elements": 21,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/physics-ramp-roll",
+   "about": "A circle spins and rolls: friction at a fixed convex polygon (a ramp) turns it, a part fused to it turns with it, its label does not turn.",
+   "case": "physics-ramp-roll",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.poly": 1,
+       "parts.rect": 1,
+       "parts.ellipse": 1,
+       "parts.capsule": 1
+      },
+      "labels": [
+       2,
+       2
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {
+       "Ramp": [
+        0.1,
+        0.33
+       ],
+       "Ball": [
+        0.1,
+        0.15
+       ]
+      }
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "poly": [
+         [
+          0,
+          36
+         ],
+         [
+          62,
+          84
+         ],
+         [
+          0,
+          84
+         ]
+        ],
+        "material": "rock",
+        "label": "Ramp",
+        "id": "ramp"
+       },
+       {
+        "rect": [
+         0,
+         84,
+         100,
+         6
+        ],
+        "material": "wood",
+        "id": "floor"
+       },
+       {
+        "ellipse": [
+         9,
+         37.5,
+         4
+        ],
+        "material": "red",
+        "label": "Ball",
+        "id": "ball"
+       },
+       {
+        "width": 1.3,
+        "capsule": [
+         5.9,
+         37.5,
+         12.1,
+         37.5
+        ],
+        "material": "dark",
+        "id": "bar",
+        "fuse": "ball"
+       }
+      ],
+      "motion": {
+       "period": 3,
+       "parts": {
+        "ramp": {
+         "fixed": true
+        },
+        "floor": {
+         "fixed": true
+        },
+        "ball": {
+         "mass": 1,
+         "friction": 0.7
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "motion.parts.ball"
+     ],
+     "size": [
+      680,
+      277
+     ],
+     "texts": 2,
+     "elements": 93,
+     "normalise": "unchanged"
+    }
+   }
+  },
+  {
+   "id": "case/physics-concave-ramp",
+   "about": "A fixed polygon that is not convex collides as the box around it, with a note.",
+   "case": "physics-concave-ramp",
+   "expect": {
+    "must": {
+     "outcome": "drawn",
+     "validAsWritten": true,
+     "repairs": 0,
+     "mustFix": [],
+     "strictFormDrawsTheSame": true,
+     "probes": {
+      "read": {
+       "parts.poly": 1,
+       "parts.ellipse": 1
+      },
+      "labels": [
+       0,
+       0
+      ],
+      "dashed": 0,
+      "arrowheads": [
+       0,
+       0
+      ],
+      "where": {}
+     },
+     "normalised": {
+      "version": 1,
+      "type": "illustration",
+      "parts": [
+       {
+        "poly": [
+         [
+          0,
+          40
+         ],
+         [
+          30,
+          70
+         ],
+         [
+          60,
+          40
+         ],
+         [
+          60,
+          80
+         ],
+         [
+          0,
+          80
+         ]
+        ],
+        "material": "rock",
+        "id": "dent"
+       },
+       {
+        "ellipse": [
+         20,
+         10,
+         3
+        ],
+        "material": "red",
+        "id": "ball"
+       }
+      ],
+      "motion": {
+       "period": 2,
+       "parts": {
+        "dent": {
+         "fixed": true
+        },
+        "ball": {
+         "mass": 1
+        }
+       }
+      }
+     }
+    },
+    "engine": {
+     "warnings": [],
+     "advice": [
+      "motion.parts.dent"
+     ],
+     "size": [
+      680,
+      596
+     ],
+     "texts": 0,
+     "elements": 31,
      "normalise": "unchanged"
     }
    }

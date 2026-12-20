@@ -1,14 +1,14 @@
 {
  "type": "illustration",
  "title": "A ball thrown, with air and without",
- "caption": "Both thrown at 14 m/s, 45° up. Without air it lands 20 m away. With air pushing back on it, harder the faster it goes, it slows all the way, peaks lower and lands short, coming down more steeply than it went up.",
+ "caption": "Both thrown at 14 m/s, 45\u00b0 up. Without air it lands 20 m away. With air pushing back on it, harder the faster it goes, it slows all the way, peaks lower and lands short, coming down more steeply than it went up. Landed, each rolls on.",
  "parts": [
   {
    "id": "ground1",
    "rect": [
     0,
     40,
-    100,
+    140,
     4
    ],
    "material": "leaf",
@@ -19,7 +19,7 @@
    "rect": [
     0,
     84,
-    100,
+    140,
     4
    ],
    "material": "leaf",

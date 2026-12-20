@@ -49,7 +49,7 @@ export const LIMITS = {
   phases: 8,
   cycleEntries: 8,
   /** Physics: bodies that move or stand fixed, and the rods and springs joining them. */
-  bodies: 16,
+  bodies: 24,
   ties: 24,
   /** A 3D scene: its solids, the shells of one ball, each kind of mark, the points of an outline or a profile. */
   solids: 40,

@@ -8,7 +8,8 @@ import { type Lookup } from "./plan.ts";
  * Physics: motion that comes from forces rather than from a formula or a mechanism. Parts with a `mass` are bodies
  * that fall under gravity, are pulled by springs, slowed by drag and friction, and bounce off each other and off
  * parts that are `fixed` (a floor, a wall); a `link` joined to a body is a rod that keeps its drawn length, or a
- * spring when it is given a `stiffness`. Bodies slide and fall but do not spin.
+ * spring when it is given a `stiffness`. Circles spin and roll (friction turns them); boxes slide and fall but do not
+ * turn. A fixed part drawn as a convex polygon is a slope bodies meet as it is drawn.
  *
  * The simulation runs when the figure is drawn, in fixed steps of a millisecond, and is sampled into the same poses
  * a formula gives: the player still receives only numbers. It uses only + − × ÷ and square roots, which every
@@ -37,7 +38,22 @@ export interface SimBody {
     bounce: number;
     friction: number;
     drag: number;
+    /** A fixed body drawn as a convex polygon: its corners and the outward unit normal of each side, in metres. */
+    poly?: Outline;
+    /** A circle's angle (radians, clockwise on the page) and its turning speed (radians a second). */
+    a?: number;
+    spin?: number;
 }
+export interface Outline {
+    x: number[];
+    y: number[];
+    nx: number[];
+    ny: number[];
+}
+/** Where a body was at a time of the run: its middle and, for a circle, the angle it has turned to. */
+export type Sample = Pt & {
+    a: number;
+};
 /** One end of a tie: a point on a body (offset from its middle), or a point that stays where it is. */
 export type TieEnd = {
     body: number;
@@ -67,9 +83,11 @@ export interface World {
  */
 export declare function simulate(world: World, seconds: number, samples: number, seen?: {
     tooFast?: boolean;
-}): Pt[][];
+}): Sample[][];
 /** Whether a part's entry makes it a body (it has a mass or is fixed), rather than something driven by formulas. */
 export declare function isPhysical(draft: DrivenDraft, part: Part): boolean;
+/** A convex polygon's outline in metres, with each side's outward normal. */
+export declare function outlineOf(points: readonly Pt[], scale: number): Outline;
 /**
  * Plans the physics of an illustration's motion: the bodies, the fixed parts and the ties between them, simulated
  * through one period and sampled into `poses` (by body key) at `frames` + 1 times, each moving body's key added to

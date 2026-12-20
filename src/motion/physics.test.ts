@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderFigure, type RenderResult } from "../index.ts";
-import { STEP, simulate, type SimBody, type World } from "./physics.ts";
+import { outlineOf, STEP, simulate, type SimBody, type World } from "./physics.ts";
 
 /** Physics: motion from forces, simulated when the figure is drawn, checked against solutions worked out apart. */
 
@@ -182,6 +182,102 @@ describe("the simulator, against solutions worked out apart", () => {
     const track = simulate(world, 1, 7)[0]!;
     expect(track).toHaveLength(8);
     track.forEach((at, k) => expect(at.x).toBeCloseTo(k / 7, 9));
+  });
+});
+
+/** A fixed slope falling to the right at `degrees`, from the corner at the origin: its surface and a way to stand on it. */
+function slope(degrees: number, friction: number) {
+  const angle = (degrees * Math.PI) / 180;
+  const run = 40 * Math.cos(angle);
+  const drop = 40 * Math.sin(angle);
+  const corners = [{ x: 0, y: 0 }, { x: run, y: drop }, { x: 0, y: drop }];
+  const ramp: SimBody = { x: run / 2, y: drop / 2, vx: 0, vy: 0, w: 0, hw: run / 2, hh: drop / 2, bounce: 0, friction, drag: 0, poly: outlineOf(corners, 1) };
+  /** The middle of a body of half-size `reach` (its box's, or a circle's radius) resting `along` metres down the surface. */
+  const rest = (along: number, reach: number, lift = reach) => ({
+    x: along * Math.cos(angle) + Math.sin(angle) * lift,
+    y: along * Math.sin(angle) - Math.cos(angle) * lift,
+    reach,
+  });
+  return { ramp, rest, angle, along: (at: { x: number; y: number }, from: { x: number; y: number }) => Math.hypot(at.x - from.x, at.y - from.y) };
+}
+
+describe("spin and slopes, against solutions worked out apart", () => {
+  it("a disk rolls down a slope at two thirds of what a block would slide, turning exactly as fast as it travels", () => {
+    for (const degrees of [15, 30]) {
+      const { ramp, rest, angle, along } = slope(degrees, 0.9);
+      const start = rest(2, 0.2);
+      const ball = body({ x: start.x, y: start.y, radius: 0.2, hw: 0.2, hh: 0.2, friction: 0.9 });
+      const track = simulate({ bodies: [ball, ramp], ties: [], gravity: G }, 1.5, 150)[0]!;
+      const end = track[150]!;
+      within(along(end, track[0]!), 0.5 * (2 / 3) * G * Math.sin(angle) * 1.5 * 1.5);
+      within(end.a * 0.2, along(end, track[0]!));
+    }
+  });
+
+  it("a disk that skids onto rough ground ends up rolling at two thirds of the speed it came with", () => {
+    const ball = body({ x: 0, y: -0.2, vx: 3, radius: 0.2, hw: 0.2, hh: 0.2, friction: 0.5 });
+    const ground: SimBody = { ...floor(0), friction: 0.5 };
+    const track = simulate({ bodies: [ball, ground], ties: [], gravity: G }, 3, 300)[0]!;
+    const speed = (track[300]!.x - track[290]!.x) / (3 / 300) / 10;
+    within(speed, 2, 0.02);
+    within(track[300]!.a * 0.2 - track[290]!.a * 0.2, track[300]!.x - track[290]!.x, 0.02);
+  });
+
+  it("turns a rolling ball in the poses, and keeps its label upright", () => {
+    const result = drawn(JSON.parse(readFileSync("examples/loops/11-rolling-down-a-ramp.json", "utf8")));
+    const poses = result.timeline!.loop!.a.filter((action) => action[0] === 1);
+    const turns = (action: (string | number)[]): number[] => action.slice(7).filter((_, k) => k % 5 === 2).map((value) => Math.abs(Number(value)));
+    const turning = poses.filter((action) => Math.max(...turns(action)) > 90);
+    expect(turning.length, "the ball and the bar and dot fused to it").toBeGreaterThan(0);
+    const labels = poses.filter((action) => /^[lc]\d+$/.test(String(action[1])));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const action of labels) expect(Math.max(...turns(action)), String(action[1])).toBe(0);
+  });
+
+  it("says that only a fixed convex polygon collides as drawn", () => {
+    const spec = (fixed: boolean, points: number[][]) => ({
+      type: "illustration",
+      parts: [{ id: "wedge", poly: points, material: "rock" }, { id: "ball", ellipse: [20, 10, 3], material: "red" }],
+      motion: { period: 2, parts: { wedge: fixed ? { fixed: true } : { mass: 1 }, ball: { mass: 1 }, ...(fixed ? {} : {}) } },
+    });
+    const convex = [[0, 40], [60, 80], [0, 80]];
+    const dented = [[0, 40], [30, 70], [60, 40], [60, 80], [0, 80]];
+    expect(drawn(spec(true, convex)).notes.join("\n")).not.toMatch(/collides as the box around it/);
+    expect(drawn(spec(false, convex)).notes.join("\n")).toMatch(/wedge.*collides as the box around it/);
+    expect(drawn(spec(true, dented)).notes.join("\n")).toMatch(/wedge.*collides as the box around it/);
+  });
+
+  it("a ball with no friction under it slides and does not turn", () => {
+    const ball = body({ x: 0, y: -0.2, vx: 3, radius: 0.2, hw: 0.2, hh: 0.2 });
+    const track = simulate({ bodies: [ball, { ...floor(0), friction: 0 }], ties: [], gravity: G }, 1, 100)[0]!;
+    expect(track[100]!.a).toBe(0);
+    within(track[100]!.x, 3);
+  });
+
+  it("a block slides down a slope at g (sin θ − μ cos θ)", () => {
+    for (const [degrees, friction] of [[30, 0.2], [40, 0.35]] as const) {
+      const { ramp, rest, angle, along } = slope(degrees, friction);
+      const start = rest(2, 0.1);
+      const block = body({ x: start.x, y: start.y, hw: 0.1, hh: 0.1, friction });
+      delete block.radius;
+      const track = simulate({ bodies: [block, ramp], ties: [], gravity: G }, 1.2, 120)[0]!;
+      within((2 * along(track[120]!, track[0]!)) / (1.2 * 1.2), G * (Math.sin(angle) - friction * Math.cos(angle)), 0.03);
+    }
+  });
+
+  it("a ball dropped on a slope bounces off it as light does off a mirror: sideways at v·sin 2θ, up at v·cos 2θ", () => {
+    const { ramp, rest, angle } = slope(20, 0);
+    const above = rest(8, 0.1);
+    // Dropped 2 m straight down onto the surface it would rest on at the same place.
+    const ball = body({ x: above.x, y: above.y - 2, bounce: 1 });
+    const track = simulate({ bodies: [ball, ramp], ties: [], gravity: G }, 0.9, 900)[0]!;
+    const hit = track.findIndex((point, k) => k > 0 && point.y < track[k - 1]!.y);
+    expect(hit).toBeGreaterThan(0);
+    const speed = Math.sqrt(2 * G * 2);
+    const pace = 1 / 1000;
+    within((track[hit + 40]!.x - track[hit + 20]!.x) / (20 * pace), speed * Math.sin(2 * angle));
+    // Straight after the bounce it goes up at v·cos 2θ (gravity has taken a hundredth of that in the few steps between).
+    within(-(track[hit + 12]!.y - track[hit + 2]!.y) / (10 * pace), speed * Math.cos(2 * angle), 0.03);
   });
 });
 
@@ -421,12 +517,13 @@ describe("physics, hostile and at the limits", () => {
     expect(slider.warnings.join("\n")).toMatch(/spring.*fastened to a part that slides or swings/);
   });
 
-  it("takes at most 16 bodies and 24 rods and springs, saying which are left out", () => {
-    const balls = R(18, (k) => ({ id: `b${k}`, ellipse: [10 + k * 4.5, 20, 1.5], material: "red" }));
+  it("takes at most 24 bodies and 24 rods and springs, saying which are left out", () => {
+    const balls = R(27, (k) => ({ id: `b${k}`, ellipse: [10 + k * 4.5, 20, 1.5], material: "red" }));
     const rods = R(26, (k) => ({ id: `r${k}`, link: [`b${k % 15}`, [10 + k * 3, 2]], material: "steel" }));
     const result = drawn({ type: "illustration", parts: [...balls, ...rods], motion: { parts: Object.fromEntries(balls.map((ball) => [ball.id, { mass: 1 }])) } });
     const must = result.mustFix.join("\n");
-    expect(must).toMatch(/b16.*one body too many: at most 16/);
+    // A motion names at most 24 parts, which is also the most bodies: the caps meet, and the first to be hit speaks.
+    expect(must).toMatch(/names 27 parts; only the first 24 move/);
     expect(must).toMatch(/one rod or spring too many: at most 24/);
     finite(result);
   });

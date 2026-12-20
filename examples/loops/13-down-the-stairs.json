@@ -1,0 +1,131 @@
+{
+ "type": "illustration",
+ "title": "A ball down some stairs",
+ "caption": "The ball drops from one step to the next, bouncing lower each time; its turn comes from friction at each landing.",
+ "parts": [
+  {
+   "id": "step0",
+   "rect": [
+    10,
+    38,
+    16,
+    62
+   ],
+   "material": "rock"
+  },
+  {
+   "id": "step1",
+   "rect": [
+    26,
+    48,
+    16,
+    52
+   ],
+   "material": "rock"
+  },
+  {
+   "id": "step2",
+   "rect": [
+    42,
+    58,
+    16,
+    42
+   ],
+   "material": "rock"
+  },
+  {
+   "id": "step3",
+   "rect": [
+    58,
+    68,
+    16,
+    32
+   ],
+   "material": "rock"
+  },
+  {
+   "id": "step4",
+   "rect": [
+    74,
+    78,
+    26,
+    22
+   ],
+   "material": "rock"
+  },
+  {
+   "id": "wall",
+   "rect": [
+    96,
+    52,
+    4,
+    26
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "ball",
+   "ellipse": [
+    14,
+    28,
+    3.5
+   ],
+   "material": "red",
+   "label": "Ball"
+  },
+  {
+   "id": "ball-bar",
+   "capsule": [
+    11.27,
+    28,
+    16.73,
+    28
+   ],
+   "width": 1.12,
+   "material": "dark",
+   "fuse": "ball"
+  },
+  {
+   "id": "ball-dot",
+   "ellipse": [
+    15.75,
+    28.0,
+    0.7
+   ],
+   "material": "white",
+   "fuse": "ball"
+  }
+ ],
+ "motion": {
+  "period": 6,
+  "parts": {
+   "step0": {
+    "fixed": true
+   },
+   "step1": {
+    "fixed": true
+   },
+   "step2": {
+    "fixed": true
+   },
+   "step3": {
+    "fixed": true
+   },
+   "step4": {
+    "fixed": true
+   },
+   "ball": {
+    "mass": 0.3,
+    "bounce": 0.6,
+    "friction": 0.5,
+    "velocity": [
+     1.6,
+     0
+    ]
+   },
+   "wall": {
+    "fixed": true
+   }
+  }
+ }
+}

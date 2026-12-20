@@ -372,7 +372,7 @@ arithmetic–geometric mean; it keeps its swing), and a projectile with drag (fo
 in one fixed order; the same spec gives the same frames on every run and platform. The frames are sampled into the
 poses formulas give, so the player and the format of the timeline do not change: they still receive only numbers.
 
-**Bounded.** At most 16 bodies (moving and fixed) and 24 rods and springs; a period of at most 60 s, so at most
+**Bounded.** At most 24 bodies (moving and fixed: also the most parts a motion names) and 24 rods and springs; a period of at most 60 s, so at most
 60,000 steps; every pose held within reach. The worst case at the limits (15 balls and a floor, 8 springs and 16
 rods, 60 s) draws in about 200 ms. A body that leaves the picture is said, with the time.
 The figure is not framed to follow it: a body that ends the period more than 30 units outside the drawing (the canvas,
@@ -388,7 +388,19 @@ be framed with empty canvas beside it.
 leader stretching across the picture. A figure moved by physics plays once unless `loop` says otherwise: what forces
 do does not come back to where it began.
 
-**What it leaves out.** Bodies do not spin: a box slides and falls but never tips, and a ball slides rather than
-rolls. Shapes are circles (a round ellipse) and the boxes around everything else; a part with no mass and no
-`fixed` is not in the world. A rod or spring fastened to a part moved by formulas holds that end where it is drawn.
-Planck.js or Rapier would add spinning and polygon shapes; they are not needed for what the plan's cases ask.
+**Spin and slopes (after 0.1.6).** A first version had no spin: it read as lifeless, a ball sliding where it
+should roll, nothing on a slope. A circle now has an angle and a turning speed. A touch's friction is an impulse
+at the circle's edge, so it changes both the circle's speed and its turn; a circle counts as a disk, three times
+as heavy against a push at its edge as against one through its middle, so a disk rolls down a slope at two thirds
+of the pace a block slides, and one that skids onto rough ground ends up rolling at two thirds of its speed (both
+checked against the exact answers, within 2%). The angle is the pose's rotation, so the player is unchanged;
+what is fused to the ball turns with it (a bar across it shows the turn), and its label goes with it upright.
+A `fixed` part drawn as a convex `poly` collides as drawn, with circles (the nearest side or corner) and boxes
+(the way of least overlap among its sides and the box's own axes); only + − × ÷ and square roots, as before, and
+a turn is kept as an angle, never as a sine and cosine. Up to 24 bodies, as many as a motion may name, for a board
+of pegs.
+
+**What it still leaves out.** A box slides and falls but never tips: a stack does not topple. A moving or concave
+polygon collides as the box around it, said in a note. A part with no mass and no `fixed` is not in the world. A
+rod or spring fastened to a part moved by formulas holds that end where it is drawn. Planck.js or Rapier would add
+tumbling boxes; they are not needed for what the plan's cases ask.

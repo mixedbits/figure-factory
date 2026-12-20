@@ -293,7 +293,8 @@ or a formula of t), \`about\`:
 - Physics, when forces make the motion (a bounce, a collision, a damped spring, a wide swing, drag): \`"mass"\` (kg)
   and \`"velocity"\` [vx,vy] (m/s, down +vy) on a part; \`"fixed":true\` on a floor or wall (each its own part);
   \`bounce\` 0–1, \`friction\`, \`drag\`; a \`link\` from a body is a rod, with \`"stiffness"\` (N/m) and \`damping\` a spring.
-  On \`motion\`: \`gravity\` (9.81), \`scale\` (figure units a metre, 10). Plays once. A formula is enough when the
+  A ball (round \`ellipse\`) rolls and spins with friction: \`fuse\` a bar to it to show it; a fixed convex \`poly\` is a
+  ramp; a box slides, never turns. On \`motion\`: \`gravity\` (9.81), \`scale\` (figure units a metre, 10). Plays once. A formula is enough when the
   motion has one (a small swing, a wave).`;
 
 /** A few lines for a prompt that only needs to say drawing is possible. */
