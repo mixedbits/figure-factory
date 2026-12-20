@@ -114,7 +114,7 @@ write them, and a later build of version 1 may give one of them a meaning of its
     | `direction` | the engine chooses |
     | a node's, a group's or a series' `color` | the engine chooses, by its kind or its place |
     | a part's `material` | `grey` |
-    | a solid's or a layer's `material` | `sky` |
+    | a solid's or a layer's `material` | `sky`; when solids of several shapes name none, the engine gives each shape its own, the first `sky` |
     | a flow's or a vector's `color` | `dark` |
     | `labels` | `both` |
     | an ellipse's fourth number | the third: a circle |

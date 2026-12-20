@@ -3,9 +3,9 @@
 /** How to write a spec for every kind of figure: what a model is given before it draws. */
 export const FIGURES_HELP = `# Figures
 
-Draw a figure as one JSON object with a \`type\`. Say **what** is in it; never give colours, fonts or sizes.
-Every type takes \`title\`, \`subtitle\`, \`caption\`. Labels: plain text, a few words (shown about 680 px wide). Ids:
-short, unique, of letters, digits, \`_\`, \`-\`. Angles: degrees, anticlockwise.
+Draw a figure as one JSON object with a \`type\`. Say **what** is in it, never fonts or sizes: a \`material\` for
+real things, a \`color\` only for a meaning. Every type takes \`title\`, \`subtitle\`, \`caption\`. Labels: plain text, a
+few words (about 680 px wide). Ids: short, unique, of letters, digits, \`_\`, \`-\`. Angles: degrees, anticlockwise.
 
 ## Diagrams: \`architecture\`, \`state\`, \`flow\`
 
@@ -31,7 +31,7 @@ short, unique, of letters, digits, \`_\`, \`-\`. Angles: degrees, anticlockwise.
 
 \`\`\`json
 {"type":"sequence","participants":[{"id":"u","label":"User","kind":"user"},{"id":"api","label":"API"}],
- "messages":[{"from":"u","to":"api","label":"POST /login"},{"note":"Checks password","over":["api"]},
+ "messages":[{"from":"u","to":"api","label":"POST /login"},{"note":"Checks","over":["api"]},
              {"from":"api","to":"u","label":"200 OK","kind":"reply"}]}
 \`\`\`
 
@@ -64,8 +64,8 @@ ground line. Later parts cover earlier ones.
 {"rect":[0,0,100,30],"material":"air"},
 {"band":[[[0,28],[50,30],[100,27]],[[0,70],[100,70]]],"material":"rock","cut":true,"label":"Rock"},
 {"ellipse":[50,60,24,7],"material":"magma","label":"Magma"},
-{"tube":[[50,56],[48,40],[50,29]],"width":[5,3],"material":"water","label":"Vent"},
-{"ellipse":[0,0,2.4,1.6],"turn":20,"material":"vapour","repeat":{"along":[[50,24],[47,14],[52,4]],"count":4},"label":"Steam"}],
+{"tube":[[50,56],[48,40],[50,29]],"width":[5,3],"material":"water"},
+{"ellipse":[0,0,2.4,1.6],"turn":20,"material":"vapour","repeat":{"along":[[50,24],[47,14],[52,4]],"count":4}}],
 "flows":[{"path":[[30,34],[34,50],[44,56]],"color":["blue","red"],"label":"Water sinks"}]}
 \`\`\`
 
@@ -133,7 +133,8 @@ order. A \`link\` follows ends given by id, a part \`in\` another moves with it;
 
 /** A few lines for a prompt that only needs to say drawing is possible. */
 export const FIGURES_BRIEF = `You can draw. A figure is one JSON object with a \`type\`; you say what is in it and the engine lays it out, styles
-it and places every label (never give colours, fonts or sizes). Every type takes \`title\`, \`subtitle\`, \`caption\`.
+it and places every label (never fonts or sizes; a colour only for a meaning). Every type takes \`title\`,
+\`subtitle\`, \`caption\`.
 - Diagrams: \`architecture\`, \`state\`, \`flow\` (\`nodes\`, \`edges\`, optional \`groups\`) and \`sequence\` (\`participants\`,
   \`messages\`).
 - Charts: \`bar\`, \`line\`, \`area\`, \`scatter\`, \`pie\`, \`donut\`, \`histogram\`, and \`plot\` for functions of x.

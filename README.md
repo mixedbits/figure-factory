@@ -131,11 +131,13 @@ core first: the PNG package needs the core beside it and does not fetch it.
 
 For a model in a harness that speaks MCP, `figurefactory-mcp` (in [`packages/mcp`](packages/mcp)) is a local
 server over stdio with two tools: `draw` takes a spec and gives back the picture as a PNG, the engine's notes and the
-paths of the saved SVG and PNG; `figure_help` gives one kind's instructions. It listens on nothing, makes no network
-request and writes only into the directory it is given. Setup for each harness is in its
-[README](packages/mcp/README.md).
+paths of the saved SVG and PNG; `figure_help` gives one kind's instructions and, with a `subject`, how textbooks
+draw that subject's figures. It listens on nothing, makes no network request and writes only into the directory it
+is given. Setup for each harness is in its [README](packages/mcp/README.md).
 
-`helpFor(kind)` in the core gives the same one-kind instructions (`HELP_KINDS` lists the kinds), for any host.
+`helpFor(kind)` in the core gives the same one-kind instructions (`HELP_KINDS` lists the kinds), for any host, and
+`recipeFor(subject)` the same recipes ([`RECIPES.md`](RECIPES.md); `RECIPE_SUBJECTS` lists the subjects: chemistry,
+biochemistry, biology, physics, earth science, math, computing). They are not part of `FIGURES_HELP`.
 
 ## The format, and what may change
 

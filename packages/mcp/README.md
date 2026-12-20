@@ -16,7 +16,8 @@ locally over stdio: it listens on nothing, makes no network request and writes o
   returns the SVG's name and a note.
 - **`figure_help`**: `kind` (`architecture`, `state`, `flow`, `sequence`, `bar`, `line`, `area`, `scatter`, `pie`,
   `donut`, `histogram`, `plot`, `illustration`, `solid`, `steps`). It returns that kind's instructions, with an
-  example; for anything else, the list of kinds.
+  example; for anything else, the list of kinds. With `subject` (`chemistry`, `biochemistry`, `biology`, `physics`,
+  `earth-science`, `math`, `computing`) the subject's recipe comes first: how textbooks draw its figures.
 
 The description of `draw` is the engine's short brief, so the tools cost few tokens on each turn; the model asks
 `figure_help` for a kind's details when it needs them.

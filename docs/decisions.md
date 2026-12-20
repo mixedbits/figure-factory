@@ -160,3 +160,33 @@ release does not ship while it fails. Runtime dependencies are limited to MIT, I
 Apache-2.0, 0BSD and MPL-2.0 (with its notice); GPL, LGPL, AGPL, UNLICENSED and unknown licences fail. The Rust crates built into resvg-js's binary are held to a list of their own, the licences they actually
 carry (`scripts/licenses/about.toml`): MIT, Apache-2.0, MPL-2.0, BSD-2-Clause, BSD-3-Clause, ISC, and also
 Unicode-3.0 and Zlib, two permissive licences that only ask for their notice, which the crates file carries.
+
+## Subject recipes, and the colours nothing names (2026-12-19)
+
+**Recipes.** A model draws a subject's figures better when it knows how textbooks draw them: the heart seen from
+the front with its right side on the viewer's left, blood coloured by oxygen, forces drawn from the object they act
+on. That knowledge is per subject, and most figures need one subject, so it is kept out of `FIGURES_HELP` (which
+every figure pays for) and given one subject at a time: `recipeFor(subject)`, and `figure_help` with a `subject`.
+Each recipe is a pattern (which kind, which materials, which conventions, which mistakes), never a picture to copy,
+and says what the engine cannot draw yet so a model does not fake it.
+
+The recipes restate, in their own words, conventions that are common to textbooks and standards: IUPAC's
+recommendations for drawing structures and curved arrows, SBGN's process notation, NOAA's weather-map symbols,
+USGS's material on plate boundaries and the water cycle, the FGDC standard for geologic maps, CPK atom colours,
+the Okabe–Ito colour-blind-safe palette, and common practice in introductory physics, anatomy, statistics and
+computing texts. No sentence is copied from any source.
+
+**Colours.** A spec that named no colour came out mostly blue: services and APIs were blue cards, every state a
+blue pill, every solid `sky`. Worse, a cache was red beside a blue service, and red with blue means something in
+science (blood rich and poor in oxygen, warm and cold fronts, + and −, hot and cold, oxygen and nitrogen atoms),
+so a reader looks for a meaning that isn't there. Now, when nothing is named:
+
+- an architecture or sequence role keeps its own hue, but none is red or blue, and roles that often sit side by side
+  stay apart to a colour-blind eye (services teal, databases indigo, caches pink, gateways violet);
+- states share one calm accent, teal, or take their group's hue, so states that belong together match;
+- solids take one calm material per shape, in the order sky, yellow, teal, pink, purple, green, orange, grey,
+  skipping any another solid names. Sky stays first, so a figure of one solid looks as before.
+
+Named colours and materials are untouched, and nothing in the format changes. Charts keep their series order: it is
+already checked for colour-blindness, and red comes fifth. An illustration's part with no material stays `grey`: a
+picture of a thing should be in that thing's materials, which the help now asks for.

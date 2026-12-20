@@ -12,7 +12,11 @@ interface Role {
     icon: IconName;
     hue: HueName;
 }
-/** How each role the format has is drawn: its icon and its hue. */
+/**
+ * How each role the format has is drawn: its icon and its hue. Roles that often sit side by side (a service and its
+ * database, cache or queue) get hues that stay apart to a colour-blind eye, and no role is red: red beside blue
+ * reads as a meaning (hot and cold, + and −) that a role does not have.
+ */
 export declare const ROLES: Readonly<Record<RoleKind, Role>>;
 /** The role of an architecture node: the kind it names, else one a word of its label gives away, else a service. */
 export declare function roleOf(kind: string, label: string): Role;

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { type CallToolResult, Server, type Tool } from "@modelcontextprotocol/server";
-import { FIGURES_BRIEF, HELP_KINDS, helpFor, renderFigure, type RenderOptions } from "figurefactory";
+import { FIGURES_BRIEF, HELP_KINDS, helpFor, RECIPE_SUBJECTS, recipeFor, renderFigure, type RenderOptions } from "figurefactory";
 import type { toPng } from "figurefactory-png";
 import { QUOTED_IS_DATA, placesOf, safeMessage } from "./notes.ts";
 import { type OutDir, prune, saveFigure } from "./out.ts";
@@ -10,7 +10,7 @@ import { Turns } from "./turns.ts";
 
 /**
  * The MCP server's tools: `draw` (a spec in; the picture, the engine's notes and the saved files out) and
- * `figure_help` (one kind's instructions). Everything a tool is given is data: the spec goes to the engine, which
+ * `figure_help` (one kind's instructions, and a subject's recipe). Everything a tool is given is data: the spec goes to the engine, which
  * never throws on it; nothing in a tool's input chooses a path, a time limit or a process.
  */
 
@@ -76,10 +76,10 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "figure_help",
-    description: "How to write one kind of figure, with an example.",
+    description: "How to write one kind of figure, with an example; with a subject, how textbooks draw its figures.",
     inputSchema: {
       type: "object",
-      properties: { kind: { type: "string", enum: [...HELP_KINDS] } },
+      properties: { kind: { type: "string", enum: [...HELP_KINDS] }, subject: { type: "string", enum: [...RECIPE_SUBJECTS] } },
       required: ["kind"],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -274,7 +274,10 @@ export function createFigureServer(given: FigureServerOptions): Server {
   }
 
   function help(args: Bag): CallToolResult {
-    return { content: [text(helpFor(args["kind"]))] };
+    const kindHelp = helpFor(args["kind"]);
+    if (args["subject"] === undefined) return { content: [text(kindHelp)] };
+    const recipe = recipeFor(args["subject"]) ?? `No recipe for that subject. Subjects: ${RECIPE_SUBJECTS.join(", ")}.`;
+    return { content: [text(`${recipe}\n\n${kindHelp}`)] };
   }
 
   const server = new Server({ name: "figurefactory", version: VERSION }, { capabilities: { tools: {} } });

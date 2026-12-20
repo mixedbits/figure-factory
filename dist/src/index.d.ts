@@ -6,6 +6,7 @@ import { type Timeline } from "./motion/timeline.ts";
  */
 export { FIGURES_BRIEF, FIGURES_HELP } from "./help.ts";
 export { HELP_KINDS, helpFor } from "./help-for.ts";
+export { RECIPE_SUBJECTS, recipeFor } from "./recipe-for.ts";
 export { FORMAT_VERSION, VERSIONS_READ } from "./format.ts";
 export { LIMITS } from "./limits.ts";
 export { checkSpec, normalise } from "./normalise.ts";
