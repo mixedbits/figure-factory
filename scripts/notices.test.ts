@@ -1,14 +1,41 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir, userInfo } from "node:os";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { bundle as buildBundle } from "./bundle.ts";
-import { check, judgeExpression, recordPackage, writeNotices } from "./notices.ts";
+import { check, judgeExpression, type Published, recordPackage, registryPublished, writeNotices } from "./notices.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+/** The files of a package folder by SHA-256, as a published tarball would list them (not its node_modules). */
+function filesOf(dir: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  const visit = (sub: string) => {
+    for (const entry of readdirSync(join(dir, sub), { withFileTypes: true })) {
+      const path = sub === "" ? entry.name : `${sub}/${entry.name}`;
+      if (entry.isDirectory() && entry.name !== "node_modules") visit(path);
+      else if (entry.isFile()) files[path] = createHash("sha256").update(readFileSync(join(dir, path))).digest("hex");
+    }
+  };
+  visit("");
+  return files;
+}
+
+/** Each third-party package of a bundle as published exactly as it is at the check. */
+const asItIs: Published = (packages) => new Map(packages.map((one) => [`${one.name}@${one.version}`, filesOf(one.dir)]));
+const NOW = { published: asItIs };
+
+/** Each third-party package as published as it was when this was called. */
+function asPublishedNow(root: string): Published {
+  const then = new Map<string, Record<string, string>>();
+  for (const name of readdirSync(join(root, "node_modules"))) {
+    if (name.startsWith(".") || name.startsWith("@")) continue;
+    const pkg = JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8")) as { name: string; version: string };
+    then.set(`${pkg.name}@${pkg.version}`, filesOf(join(root, "node_modules", name)));
+  }
+  return (packages) => new Map(packages.map((one) => [`${one.name}@${one.version}`, then.get(`${one.name}@${one.version}`) ?? "not published"]));
+}
 
 /**
  * The notices check, on bundles and packages built here in a temporary directory: a clean set passes; a GPL
@@ -89,14 +116,14 @@ describe("a bundle", () => {
   it("fails without its notices, and passes once they are written", () => {
     const root = bundle();
     const path = manifest(root);
-    const before = check(root, "bundle", path).problems.join("\n");
+    const before = check(root, "bundle", path, NOW).problems.join("\n");
     expect(before).toContain("@resvg/resvg-js@2.6.2 is MPL-2.0: no shipped notice names its source");
     expect(before).toContain("the full MPL-2.0 text does not (in licenses/)");
     expect(before).toContain("no THIRD-PARTY-NOTICES.md ships");
     expect(before).toContain("the full SIL OFL 1.1 text does not (in licenses/)");
 
     writeNotices(root, path);
-    const after = check(root, "bundle", path);
+    const after = check(root, "bundle", path, NOW);
     expect(after.problems).toEqual([]);
     expect(after.dependencies.map((one) => `${one.name} ${one.license}`)).toEqual(["@resvg/resvg-js MPL-2.0", "figurefactory-png Apache-2.0", "small MIT"]);
     const notices = readFileSync(join(root, "THIRD-PARTY-NOTICES.md"), "utf8");
@@ -114,7 +141,7 @@ describe("a bundle", () => {
     });
     const path = manifest(root);
     writeNotices(root, path);
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       'lesser@1.0.0: licence "(LGPL-3.0-or-later)" is not on the allowlist',
       "nameless@1.0.0: no licence found",
       'small@1.0.0: licence "GPL-3.0-only" is not on the allowlist',
@@ -126,7 +153,7 @@ describe("a bundle", () => {
     put(root, { "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "(GPL-2.0 OR MIT)" }) });
     const path = manifest(root);
     writeNotices(root, path);
-    expect(check(root, "bundle", path).problems).toEqual([]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual([]);
   });
 
   it("fails when the MPL-2.0 text is missing", () => {
@@ -134,7 +161,7 @@ describe("a bundle", () => {
     const path = manifest(root);
     writeNotices(root, path);
     rmSync(join(root, "licenses/resvg__resvg-js.txt"));
-    expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js@2.6.2: its LICENSE is not copied into licenses/", "@resvg/resvg-js@2.6.2 ships, but the full MPL-2.0 text does not (in licenses/)"]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["@resvg/resvg-js@2.6.2: its LICENSE is not copied into licenses/", "@resvg/resvg-js@2.6.2 ships, but the full MPL-2.0 text does not (in licenses/)"]);
   });
 
   it("fails on a modified font, and on a font with no recorded checksum", () => {
@@ -142,7 +169,7 @@ describe("a bundle", () => {
     const path = manifest(root, "the upstream bytes");
     writeNotices(root, path);
     put(root, { "node_modules/figurefactory-png/fonts/Other": "wOF2 a font with no extension" });
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       "node_modules/figurefactory-png/fonts/Other: a font with no upstream checksum in scripts/notices.json",
       "node_modules/figurefactory-png/fonts/Sans-Regular.ttf differs from its upstream release (upstream): ship it unmodified",
     ]);
@@ -155,7 +182,7 @@ describe("a bundle", () => {
     rmSync(join(root, "NOTICE"));
     put(root, { LICENSE: MIT });
     rmSync(join(root, "node_modules/small"), { recursive: true });
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       "small (needed by server) is not installed in the bundle",
       "LICENSE is not the Apache-2.0 licence",
       "no NOTICE ships",
@@ -167,7 +194,7 @@ describe("a bundle", () => {
     const path = manifest(root);
     writeNotices(root, path);
     put(root, { "pnpm-workspace.yaml": "patchedDependencies:\n  '@resvg/resvg-js@2.6.2': patches/resvg.patch\n" });
-    expect(check(root, "bundle", path).problems).toEqual(["@resvg/resvg-js@2.6.2 is MPL-2.0 and patched: ship it unmodified"]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["@resvg/resvg-js@2.6.2 is MPL-2.0 and patched: ship it unmodified"]);
   });
 
   it("fails on an MPL-2.0 file that is not as published, and on an MPL-2.0 package with nothing recorded", () => {
@@ -178,7 +205,7 @@ describe("a bundle", () => {
       "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "(MIT OR GPL-3.0-only) AND MPL-2.0", repository: "github:someone/small" }),
     });
     writeNotices(root, path);
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       "node_modules/@resvg/resvg-js/index.js is not @resvg/resvg-js@2.6.2 as published: ship it unmodified",
       "small@1.0.0 is MPL-2.0 and its published files are not recorded (node scripts/notices.ts --record small@1.0.0)",
     ]);
@@ -195,7 +222,7 @@ describe("a bundle", () => {
       "node_modules/ghost/index.js": "code",
     });
     writeNotices(root, path);
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       "node_modules/ghost is a package folder with no package.json",
       'stray@1.0.0: licence "LGPL-2.1-only" is not on the allowlist',
       'peer@1.0.0: licence "AGPL-3.0-only" is not on the allowlist',
@@ -213,7 +240,7 @@ describe("a bundle", () => {
       "node_modules/pointer/TERMS": MIT,
     });
     writeNotices(root, path);
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       'closed@1.0.0: licence "UNLICENSED" is not on the allowlist',
       "pointer@1.0.0: no licence found",
       "small@1.0.0: its licence file holds GPL-family text",
@@ -226,9 +253,9 @@ describe("a bundle", () => {
     put(root, { "node_modules/@resvg/resvg-js-other-platform/package.json": BINARY_PKG, "node_modules/@resvg/resvg-js-other-platform/resvgjs.node": "binary /home/builder/path" });
     writeNotices(root, path);
     expect(readFileSync(join(root, "licenses/crates.md"), "utf8")).toBe(CRATES);
-    expect(check(root, "bundle", path).problems).toEqual([]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual([]);
     rmSync(join(root, "licenses/crates.md"));
-    expect(check(root, "bundle", path).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
   });
 
   it("fails on a link out of the bundle and on an absolute path in a file or a name", () => {
@@ -238,7 +265,7 @@ describe("a bundle", () => {
     writeFileSync(join(root, "..", "outside"), "x");
     symlinkSync(join(root, "..", "outside"), join(root, "linked"));
     put(root, { "config.json": '{"root": "/home/someone/work"}', "node_modules/.cache/file+..+..+tmp+x/a.txt": "a" });
-    expect(check(root, "bundle", path).problems).toEqual([
+    expect(check(root, "bundle", path, NOW).problems).toEqual([
       "linked links outside the bundle",
       "config.json holds an absolute path",
       "node_modules/.cache/file+..+..+tmp+x/a.txt: an absolute path in a file or folder name",
@@ -256,7 +283,7 @@ describe("a bundle, against evasions", () => {
       writeFileSync(join(root, file), content);
     }
     writeNotices(root, path);
-    return check(root, "bundle", path).problems;
+    return check(root, "bundle", path, NOW).problems;
   }
 
   it("finds GPL-family text however it is written, and wherever the licence file is", () => {
@@ -304,7 +331,7 @@ describe("a bundle, against evasions", () => {
     put(root, { ...renamed, "node_modules/bin/x.node": "binary /home/builder/path" });
     writeNotices(root, path);
     rmSync(join(root, "licenses/crates.md"));
-    expect(check(root, "bundle", path).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["licenses/crates.md, the notices of the Rust crates in @resvg/resvg-js@2.6.2's binary, is missing or differs"]);
   });
 
   it("requires the notices of the crates in resvg-wasm's WebAssembly binary", () => {
@@ -320,28 +347,62 @@ describe("a bundle, against evasions", () => {
     put(root, { "node_modules/@resvg/resvg-wasm/package.json": wasmPkg, "node_modules/@resvg/resvg-wasm/index_bg.wasm": wasm });
     writeNotices(root, path);
     expect(readFileSync(join(root, "licenses/wasm-crates.md"), "utf8")).toBe("# wasm crates\n");
-    expect(check(root, "bundle", path).problems).toEqual([]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual([]);
     rmSync(join(root, "licenses/wasm-crates.md"));
-    expect(check(root, "bundle", path).problems).toEqual(["licenses/wasm-crates.md, the notices of the Rust crates in @resvg/resvg-wasm@2.6.2's binary, is missing or differs"]);
+    expect(check(root, "bundle", path, NOW).problems).toEqual(["licenses/wasm-crates.md, the notices of the Rust crates in @resvg/resvg-wasm@2.6.2's binary, is missing or differs"]);
   });
 
   it("finds an absolute path in any of its forms", () => {
     const paths = ["D:\\builds", "c:/users/x", "\\\\server\\share", "~/dev/x", "/var/folders/ab/T", "/Volumes/Work", "/root/x", "/mnt/c", "%2FUsers%2Fx", "file:%2F%2F%2Fx"];
     for (const where of paths) {
       expect(problemsWith({ "node_modules/figurefactory-png/index.js": `const where = "${where}";\n` }), where).toEqual(["node_modules/figurefactory-png/index.js holds an absolute path"]);
-      expect(problemsWith({ "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "MIT", where }) }), where).toEqual(["node_modules/small/package.json holds an absolute path"]);
     }
     expect(problemsWith({ "data.bin": Buffer.concat([Buffer.from([0]), Buffer.from("C:\\Users\\x", "utf16le")]) })).toEqual(["data.bin holds an absolute path"]);
     expect(problemsWith({ "node_modules/small/index.js": 'fetch("https://example.org/a"); const t = a ? b : c; const fonts = "C:\\\\Windows\\\\Fonts";\n' })).toEqual([]);
   });
 
-  it("lets a published package's code hold path-like text, but not a path of this machine", () => {
-    const patterns = 'const drive = /^[A-Za-z]:[\\\\/]/; const url = "file:///"; const home = "/home/"; const dir = "/tmp/";\n';
-    expect(problemsWith({ "node_modules/small/index.js": patterns })).toEqual([]);
-    const name = userInfo().username;
-    for (const where of [`${userInfo().homedir}/x`, realpathSync(tmpdir()) + "/x/y/z", `/Users/${name}/x`, `/home/${name}`, `C:\\Users\\${name}\\x`, `${ROOT}scripts`]) {
-      expect(problemsWith({ "node_modules/small/index.js": `const where = ${JSON.stringify(where)};\n` }), where).toEqual(["node_modules/small/index.js holds an absolute path"]);
+  it("holds every third-party package to its files as published: a changed file, an extra one or a missing one fails", () => {
+    const user = "someone";
+    const home = `/Users/${user}`;
+    const enc = (text: string) => text.replace(/\//g, "%2F");
+    const sneaky = [`${home}/dev/x.ts`, `file://${home}/x`, enc(`${home}/dev`), enc(`${home}/x`).toLowerCase(), `\\u002fUsers\\u002f${user}`, `\\/Users\\/${user}\\/x`,
+      "~/dev/figurefactory/src/index.ts", "/tmp/ff-build-123/x", `"/Us" + "ers/${user}"`, `C:\\Users\\${user}\\x`, `C:/Users/${user}/x`, `//Users//${user}//x`,
+      `/Volumes/Work/${user}-src`, `${user}@example.com`, `&#47;Users&#47;${user}&#47;x`, `\\Users\\${user}`, `%2fUsers%2f${user}`, Buffer.from(`${home}/dev`).toString("base64")];
+    for (const where of sneaky) {
+      const root = bundle();
+      const path = manifest(root);
+      writeNotices(root, path);
+      const published = asPublishedNow(root);
+      put(root, { "node_modules/small/index.js": `const where = ${JSON.stringify(where)};\n` });
+      expect(check(root, "bundle", path, { published }).problems, where).toContain("node_modules/small/index.js is not in small@1.0.0 as published");
     }
+    const root = bundle();
+    const path = manifest(root);
+    put(root, { "node_modules/small/index.js": "module.exports = 1;\n" });
+    writeNotices(root, path);
+    const published = asPublishedNow(root);
+    expect(check(root, "bundle", path, { published }).problems).toEqual([]);
+    put(root, { "node_modules/small/index.js": "module.exports = 2;\n", "node_modules/small/.npmrc": "//registry/:_authToken=x\n", "node_modules/small/lib/package-lock.json": "{}" });
+    expect(check(root, "bundle", path, { published }).problems).toEqual([
+      "node_modules/small/.npmrc is not in small@1.0.0 as published",
+      "node_modules/small/lib/package-lock.json is not in small@1.0.0 as published",
+      "node_modules/small/index.js differs from small@1.0.0 as published",
+    ]);
+    rmSync(join(root, "node_modules/small/index.js"));
+    rmSync(join(root, "node_modules/small/.npmrc"));
+    rmSync(join(root, "node_modules/small/lib"), { recursive: true });
+    expect(check(root, "bundle", path, { published }).problems).toEqual(["node_modules/small/index.js is missing from small@1.0.0 as published"]);
+    expect(check(root, "bundle", path, { published: (packages) => new Map(packages.map((one) => [`${one.name}@${one.version}`, "not in the lockfile, so what was published cannot be checked"])) }).problems).toEqual([
+      "small@1.0.0: not in the lockfile, so what was published cannot be checked",
+    ]);
+  });
+
+  it("takes from the registry only a package whose integrity the lockfile records", () => {
+    const work = mkdtempSync(join(tmpdir(), "notices-lock-"));
+    made.push(work);
+    writeFileSync(join(work, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n\npackages:\n");
+    const found = registryPublished(join(work, "pnpm-lock.yaml"), join(work, "cache"))([{ name: "small", version: "1.0.0", dir: work }]);
+    expect(found.get("small@1.0.0")).toBe("not in the lockfile, so what was published cannot be checked");
   });
 
   it("checks the bundle's own files for SPDX headers and GPL text", () => {

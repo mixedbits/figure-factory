@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { join } from "node:path";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { FIGURES_BRIEF, HELP_KINDS, helpFor, renderFigure } from "figurefactory";
-import { saveFigure } from "./out.js";
+import { QUOTED_IS_DATA, placesOf, safeMessage } from "./notes.js";
+import { prune, saveFigure } from "./out.js";
 import { Turns } from "./turns.js";
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const DEFAULT_TIMEOUT = 10_000;
@@ -13,8 +16,15 @@ const MOST_WIDTH = 1600;
 const SCALE = 2;
 /** The most draws waiting or in progress at once; more are turned away until some finish. */
 const MOST_PENDING = 16;
-/** An SVG longer than this is drawn as a PNG one at a time, so a small figure never waits behind several large ones. */
-const LARGE_SVG = 100_000;
+/** The most pixels the PNG package makes an image of. */
+const MOST_PIXELS = 8_000_000;
+/**
+ * A PNG estimated to take longer than this many milliseconds is costly: costly ones are drawn a few at a time, the
+ * cheapest first, leaving a drawing process for cheap ones, so a small figure never waits behind them.
+ */
+const COSTLY_MS = 300;
+/** The drawing processes the PNG package keeps (its own rule), less one kept for cheap figures. */
+const COSTLY_AT_ONCE = Math.max(1, Math.min(4, availableParallelism() - 1) - 1);
 const KINDS = HELP_KINDS.join(", ");
 export const TOOLS = [
     {
@@ -84,50 +94,68 @@ function sizeOf(spec) {
         return Number.MAX_SAFE_INTEGER;
     }
 }
+/**
+ * About how many milliseconds the PNG of a figure takes: its pixels times its elements, several times more where a
+ * soft shadow (a filter) is drawn, which is what costs resvg most. Measured on the examples and the worst cases.
+ */
+export function pngCost(svg, width, height) {
+    const pixels = Math.min(width * height * SCALE * SCALE, MOST_PIXELS);
+    let elements = 0;
+    for (let at = svg.indexOf("<"); at >= 0; at = svg.indexOf("<", at + 1))
+        elements++;
+    return (pixels * elements) / (svg.includes("filter=") ? 1_200_000 : 6_000_000);
+}
 function list(title, items) {
     return items.length === 0 ? [] : [title, ...items.map((item) => `- ${item}`)];
 }
 /**
- * The notes as a model should read them: what must be fixed first, then advice, then what the engine read
- * differently. Only a must-fix asks for another draw.
+ * The notes as a model should read them: must-fix first, then advice, then what the engine read differently, under
+ * the line that says quoted text is data. Only a must-fix note calls for another draw.
  */
-export function notesText(made) {
+export function notesText(made, places) {
     const named = new Set([...made.mustFix, ...made.advice]);
     const warnings = made.warnings.filter((warning) => !named.has(warning));
     const others = made.notes.filter((note) => !named.has(note) && !made.warnings.includes(note));
+    const safe = (items) => items.map((item) => safeMessage(item, places));
     const lines = [
-        ...list("Must fix (revise the spec once and draw again):", made.mustFix),
-        ...list("Advice (optional):", made.advice),
-        ...list("Read differently (no revision needed):", warnings),
-        ...list("Notes:", others),
+        ...list("Must fix:", safe(made.mustFix)),
+        ...list("Advice:", safe(made.advice)),
+        ...list("Read differently:", safe(warnings)),
+        ...list("Notes:", safe(others)),
     ];
-    return lines.length === 0 ? "No notes: the figure can be shown as it is." : lines.join("\n");
+    if (lines.length === 0)
+        return "No notes: the figure can be shown as it is.";
+    return [QUOTED_IS_DATA, ...lines, "Only a must-fix note calls for another draw; advice and what was read differently do not."].join("\n");
 }
 /** Creates the server; connect it to a transport (`StdioServerTransport`) to serve. */
 export function createFigureServer(given) {
     const outDir = given.outDir;
+    const keep = within(given.keep ?? 200, 0, 1_000_000);
+    const maxBytes = within(given.maxMb ?? 500, 0, 1_000_000) * 1024 * 1024;
     const timeout = within(given.timeout ?? DEFAULT_TIMEOUT, 100, 30_000);
     const loadPng = given.loadPng ?? (() => import("figurefactory-png"));
     let png;
     const pngModule = () => (png ??= loadPng().catch(() => undefined));
     const renders = new Turns();
-    const largePngs = new Turns();
+    const costlyPngs = new Turns(COSTLY_AT_ONCE);
     let pending = 0;
-    async function draw(args) {
+    async function draw(args, signal) {
         if (!("spec" in args))
             return { isError: true, content: [text("draw needs a `spec`: the figure as a JSON object.")] };
         if (pending >= MOST_PENDING)
             return { isError: true, content: [text(`Busy: ${MOST_PENDING} figures are being drawn. Try again when they are done.`)] };
         pending++;
         try {
-            return await drawPending(args);
+            return await drawPending(args, signal);
         }
         finally {
             pending--;
         }
     }
-    async function drawPending(args) {
+    async function drawPending(args, signal) {
         const { options, ignored } = optionsOf(args);
+        let index;
+        const places = (word, quotation) => (index ??= placesOf(args["spec"]))(word, quotation);
         // The engine's work is bounded but runs on this thread: one figure at a time, the smallest waiting first, and
         // the turn passed on only after waiting input has been read, so a small figure never waits behind a queue.
         const end = await renders.take(sizeOf(args["spec"]));
@@ -139,9 +167,12 @@ export function createFigureServer(given) {
             setImmediate(end);
         }
         if (!result.ok) {
-            const lines = ["The spec was refused, so nothing was drawn. Fix these and draw again:", ...result.errors.map((error) => `- ${error}`)];
-            return { isError: true, content: [text([...lines, ...list("Read differently:", [...result.warnings, ...ignored])].join("\n"))] };
+            const safe = (items) => items.map((item) => safeMessage(item, places));
+            const lines = ["Refused: the spec could not be drawn, so nothing was drawn or saved.", QUOTED_IS_DATA, ...list("Errors:", safe(result.errors)), ...list("Read differently:", safe([...result.warnings, ...ignored]))];
+            return { isError: true, content: [text(lines.join("\n"))] };
         }
+        if (signal?.aborted)
+            return cancelled();
         let made = { ...result, warnings: [...result.warnings, ...ignored] };
         let image;
         let noPng = "";
@@ -150,8 +181,11 @@ export function createFigureServer(given) {
             noPng = "No PNG: figurefactory-png could not be loaded beside the server (install it to see the picture).";
         }
         else {
-            const endLarge = result.svg.length > LARGE_SVG ? await largePngs.take(0) : undefined;
+            const cost = pngCost(result.svg, result.width, result.height);
+            const endCostly = cost > COSTLY_MS ? await costlyPngs.take(cost) : undefined;
             try {
+                if (signal?.aborted)
+                    return cancelled();
                 const drawn = await module.toPng(result, { scale: SCALE, timeout });
                 if (drawn.ok) {
                     made = { ...made, mustFix: drawn.mustFix, advice: drawn.advice, notes: drawn.notes };
@@ -164,13 +198,22 @@ export function createFigureServer(given) {
                 }
             }
             finally {
-                endLarge?.();
+                endCostly?.();
             }
         }
+        if (signal?.aborted)
+            return cancelled();
         let where;
         try {
             const saved = await saveFigure(outDir, result.svg, image);
-            where = `Saved: ${saved.svg}${saved.png ? ` and ${saved.png}` : ""}`;
+            const shown = given.showPaths === true ? saved.map((name) => join(outDir.path, name)) : saved;
+            where = `Saved: ${shown.join(" and ")}`;
+            try {
+                prune(outDir, keep, maxBytes, saved[0].slice(0, -4));
+            }
+            catch {
+                // A figure that could not be removed is left; the next save tries again.
+            }
         }
         catch {
             where = "Not saved: the output directory could not be written.";
@@ -179,19 +222,22 @@ export function createFigureServer(given) {
         const content = [];
         if (image !== undefined)
             content.push({ type: "image", data: Buffer.from(image).toString("base64"), mimeType: "image/png" });
-        content.push(text(`${head}\n${notesText(made)}`));
+        content.push(text(`${head}\n${notesText(made, places)}`));
         return { content };
+    }
+    function cancelled() {
+        return { isError: true, content: [text("Cancelled: nothing was saved.")] };
     }
     function help(args) {
         return { content: [text(helpFor(args["kind"]))] };
     }
     const server = new Server({ name: "figurefactory", version: VERSION }, { capabilities: { tools: {} } });
     server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: TOOLS }));
-    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
         const args = request.params.arguments ?? {};
         try {
             if (request.params.name === "draw")
-                return await draw(args);
+                return await draw(args, extra.signal);
             if (request.params.name === "figure_help")
                 return help(args);
             return { isError: true, content: [text(`No such tool. The tools: draw, figure_help (kinds: ${KINDS}).`)] };

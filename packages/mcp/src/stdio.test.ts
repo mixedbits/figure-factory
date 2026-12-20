@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,21 +10,57 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The server as a harness starts it: `node dist/main.js` over stdio, as built. It runs under Node's permission model
- * with writing allowed only in a temporary directory, so a file written anywhere else would fail the test, and with
- * a module loaded first that refuses every way of listening or reaching the network, in the drawing processes too.
+ * with writing allowed only in a temporary directory, so a file written anywhere else fails, and with a module loaded
+ * first, in the server, its drawing processes and their threads, that records every way of listening or reaching
+ * the network in a file, which must stay empty.
+ *
+ * The permission model is given `--allow-child-process` and `--allow-worker`, since the PNG is made in processes
+ * apart, with a thread, so it can be stopped; and `--allow-addons`, since resvg is a native addon. Native code is not
+ * held by the permission model, so these runs show what the server does, not what a native library could do.
  */
 
 const MAIN = fileURLToPath(new URL("../dist/main.js", import.meta.url));
 const NO_NETWORK = fileURLToPath(new URL("../test/no-network.mjs", import.meta.url));
 const FLOW = { type: "flow", nodes: [{ id: "a", label: "Start" }, { id: "b", label: "Done" }], edges: [{ from: "a", to: "b" }] };
+/** Text the bundled font lacks: the PNG package looks through the system's fonts for it. */
+const CJK = { type: "flow", nodes: [{ id: "a", label: "开始" }, { id: "b", label: "完成" }], edges: [{ from: "a", to: "b" }] };
+const R = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));
+const words = (k: number): string => `lorem ipsum dolor ${k} `.repeat(8).slice(0, 80);
+const DENSE = {
+  type: "flow",
+  nodes: R(60, (i) => ({ id: `n${i}`, label: words(i), note: words(i), group: `g${i % 16}` })),
+  groups: R(16, (i) => ({ id: `g${i}`, label: words(i) })),
+  edges: R(120, (i) => ({ from: `n${(i * 7) % 60}`, to: `n${(i * 13 + 5) % 60}`, label: words(i) })),
+};
 
 function scratch(): string {
   return realpathSync(mkdtempSync(join(tmpdir(), "ff-mcp-stdio-")));
 }
 
-function run(args: string[], home: string): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync(process.execPath, [MAIN, ...args], { env: { PATH: process.env["PATH"] ?? "", HOME: home }, encoding: "utf8", input: "" });
+function run(args: string[], home: string, input = ""): { status: number | null; stdout: string; stderr: string } {
+  const result = spawnSync(process.execPath, [MAIN, ...args], { env: { PATH: process.env["PATH"] ?? "", HOME: home }, encoding: "utf8", input, maxBuffer: 64 * 1024 * 1024 });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+/** Starts the server under the permission model with the network refused, and gives a client for it. */
+async function serve(base: string, args: string[]): Promise<{ client: Client; stderr: () => string }> {
+  const logs = join(base, "logs");
+  const options = ["--permission", "--allow-fs-read=*", `--allow-fs-write=${join(base, "out")}/`, `--allow-fs-write=${logs}/`, "--allow-child-process", "--allow-addons", "--allow-worker", `--import=${NO_NETWORK}`];
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [MAIN, "--out", join(base, "out"), ...args],
+    env: { PATH: process.env["PATH"] ?? "", HOME: base, NODE_OPTIONS: options.join(" "), FF_NETWORK_LOG: join(logs, "network.log"), FF_PRELOAD_LOG: join(logs, "preload.log") },
+    stderr: "pipe",
+  });
+  let stderr = "";
+  transport.stderr?.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+  const client = new Client({ name: "test", version: "0" });
+  await client.connect(transport);
+  return { client, stderr: () => stderr };
+}
+
+async function draw(client: Client, spec: unknown): Promise<CallToolResult> {
+  return (await client.callTool({ name: "draw", arguments: { spec } })) as CallToolResult;
 }
 
 describe("figurefactory-mcp over stdio", () => {
@@ -32,8 +68,8 @@ describe("figurefactory-mcp over stdio", () => {
     const base = scratch();
     const help = run(["--help"], base);
     expect(help.status).toBe(0);
-    expect(help.stdout).toContain("Usage: figurefactory-mcp [--out <dir>] [--timeout <ms>]");
-    for (const args of [["--port", "80"], ["--out"], ["--timeout", "5"], ["--timeout=999999"], ["--out="]]) {
+    expect(help.stdout).toContain("Usage: figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--show-paths]");
+    for (const args of [["--port", "80"], ["--out"], ["--timeout", "5"], ["--timeout=999999"], ["--out="], ["--keep", "-1"], ["--max-mb", "1.5"], ["--show-paths=1"]]) {
       expect(run(args, base).status, args.join(" ")).toBe(2);
     }
     mkdirSync(join(base, "real"));
@@ -43,36 +79,48 @@ describe("figurefactory-mcp over stdio", () => {
     expect(linked.stderr).toContain("is a symbolic link");
   });
 
-  it("draws for a client, writing only into its directory and using no network", async () => {
+  it("says on stderr why it closed when a message is over the transport's limit", () => {
     const base = scratch();
-    const out = join(base, "out");
-    const options = ["--permission", "--allow-fs-read=*", `--allow-fs-write=${base}/`, "--allow-child-process", "--allow-addons", "--allow-worker", `--import=${NO_NETWORK}`];
-    const transport = new StdioClientTransport({
-      command: process.execPath,
-      args: [MAIN, "--out", out, "--timeout", "20000"],
-      env: { PATH: process.env["PATH"] ?? "", HOME: base, NODE_OPTIONS: options.join(" ") },
-      stderr: "pipe",
-    });
-    let stderr = "";
-    transport.stderr?.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-    const client = new Client({ name: "test", version: "0" });
-    await client.connect(transport);
+    const huge = `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"draw","arguments":{"spec":"${"x".repeat(11 * 1024 * 1024)}"}}}\n`;
+    const result = run(["--out", join(base, "out")], base, huge);
+    expect(result.stderr).toContain("figurefactory-mcp: ReadBuffer exceeded maximum size");
+    expect(result.stderr).toContain("figurefactory-mcp: the connection closed");
+  });
+
+  it("draws for a client, writing only into its directory and using no network, in the drawing processes too", async () => {
+    const base = scratch();
+    mkdirSync(join(base, "logs"));
+    // Node's permission model takes the paths it allows as they are at start: the directory is made first.
+    mkdirSync(join(base, "out"), { mode: 0o700 });
+    writeFileSync(join(base, "logs", "network.log"), "");
+    const { client, stderr } = await serve(base, ["--timeout", "20000"]);
     try {
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name)).toEqual(["draw", "figure_help"]);
-      const drawn = (await client.callTool({ name: "draw", arguments: { spec: FLOW } })) as CallToolResult;
-      expect(drawn.content.map((block) => block.type)).toEqual(["image", "text"]);
+      expect((await draw(client, FLOW)).content.map((block) => block.type)).toEqual(["image", "text"]);
+      expect((await draw(client, CJK)).content.map((block) => block.type)).toEqual(["image", "text"]);
       const inherited = JSON.parse('{"spec":{"type":"flow","__proto__":{"nodes":[]},"nodes":[{"id":"a","label":"A"}],"edges":[]},"__proto__":{"theme":"dark"}}') as Record<string, unknown>;
-      const odd = (await client.callTool({ name: "draw", arguments: inherited })) as CallToolResult;
-      expect(odd.isError).toBeFalsy();
+      expect(((await client.callTool({ name: "draw", arguments: inherited })) as CallToolResult).isError).toBeFalsy();
       const help = (await client.callTool({ name: "figure_help", arguments: { kind: "sequence" } })) as CallToolResult;
       expect(JSON.stringify(help.content)).toContain("## `sequence`");
     } finally {
       await client.close();
     }
-    expect(stderr).not.toContain("NETWORK");
-    expect(stderr).toContain(`figures are saved in ${out}`);
-    expect(readdirSync(base)).toEqual(["out"]);
-    expect(readdirSync(out)).toHaveLength(4);
-  }, 60_000);
+    const late = await serve(base, ["--timeout", "100"]);
+    try {
+      const result = await draw(late.client, DENSE);
+      expect(result.content.map((block) => block.type)).toEqual(["text"]);
+      expect(JSON.stringify(result.content)).toContain("png: took more than 100 ms");
+    } finally {
+      await late.client.close();
+    }
+    expect(readFileSync(join(base, "logs", "network.log"), "utf8")).toBe("");
+    const loaded = readFileSync(join(base, "logs", "preload.log"), "utf8");
+    expect(loaded).toMatch(/^loaded main /m);
+    expect(loaded).toMatch(/^loaded child /m);
+    expect(loaded).toMatch(/^loaded thread /m);
+    expect(stderr()).toContain(`figures are saved in ${join(base, "out")}`);
+    expect(readdirSync(base).sort()).toEqual(["logs", "out"]);
+    expect(readdirSync(join(base, "out"))).toHaveLength(7);
+  }, 120_000);
 });

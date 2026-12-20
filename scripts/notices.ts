@@ -23,15 +23,16 @@
  *   holds THIRD-PARTY-NOTICES.md and a copy of each package's licence files in licenses/; a package whose name is
  *   recorded is exactly a recorded version as published, and an MPL-2.0 package must be recorded; every native
  *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; files
- *   outside the packages declare no licence off the allowlist; no link points outside the bundle; no file name or
- *   folder name holds an absolute path; no file of FigureFactory's own and no manifest holds one (in a binary, as
- *   UTF-16 too); and no other file of a published package holds a path of the machine running the check.
+ *   outside the packages declare no licence off the allowlist; no link points outside the bundle; every package
+ *   that is not the workspace's own holds exactly its files as published (its tarball fetched and checked against
+ *   the lockfile's integrity), no more and no other; and no file name or folder name, and no file but one verified as
+ *   published, holds an absolute path (in a binary, as UTF-16 too).
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { homedir, tmpdir, userInfo } from "node:os";
-import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, dirname, isAbsolute, join, parse, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -116,38 +117,96 @@ function isNative(path: string): boolean {
 }
 
 /** Whether a file holds an absolute path, read as text and, for a binary, as UTF-16 at both alignments. */
-function holdsAbsolutePath(path: string, pattern: RegExp = ABSOLUTE_PATH): boolean {
+function holdsAbsolutePath(path: string): boolean {
   const bytes = readFileSync(path);
-  const found = (text: string) => pattern.test(text.replace(SYSTEM_PATH, ""));
+  const found = (text: string) => ABSOLUTE_PATH.test(text.replace(SYSTEM_PATH, ""));
   if (found(bytes.toString("latin1"))) return true;
   if (!bytes.includes(0)) return false;
   return found(bytes.toString("utf16le")) || found(bytes.subarray(1).toString("utf16le"));
 }
 
-function escaped(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The names of a workspace's own packages: its root's and each one in its packages/ folder. */
+export function workspacePackageNames(root: string = ROOT): Set<string> {
+  const names = new Set<string>();
+  const packages = existsSync(join(root, "packages")) ? readdirSync(join(root, "packages")).map((name) => join(root, "packages", name, "package.json")) : [];
+  for (const path of [join(root, "package.json"), ...packages]) if (existsSync(path)) names.add(String(readJson(path)["name"]));
+  return names;
+}
+
+/** A package of a bundle that is not one of the workspace's own: where it is, and what it says it is. */
+export interface ThirdParty {
+  name: string;
+  version: string;
+  dir: string;
 }
 
 /**
- * The paths of the machine running the check, which a published package's own code cannot hold: its user's home
- * (by name too), this repository, the temporary folder and the bundle, each as written and as its real path. A path
- * with fewer than three parts (`/tmp`) names no machine and is left out.
+ * The files of each package as published, by path and SHA-256, or why they could not be had. The registry's, by
+ * default (`registryPublished`); a test gives its own.
  */
-function machinePaths(dir: string): RegExp {
-  const real = (path: string) => (existsSync(path) ? realpathSync(path) : path);
-  const paths = [homedir(), userInfo().homedir, tmpdir(), ROOT, resolve(dir)].flatMap((path) => [path, real(path)]).map((path) => path.replace(/[\\/]+$/, ""));
-  const parts = paths.filter((path) => path.split(/[\\/]/).filter(Boolean).length >= 3).map(escaped);
-  const name = escaped(userInfo().username);
-  parts.push(`[\\\\/]+(Users|home)[\\\\/]+${name}(?![A-Za-z0-9._-])`);
-  return new RegExp(parts.join("|"), "i");
+export type Published = (packages: ThirdParty[]) => Map<string, Record<string, string> | string>;
+
+/**
+ * The files of packages as published on npm: each tarball fetched with `npm pack`, checked against the integrity
+ * the lockfile records (a package the lockfile lacks is not taken), and listed by SHA-256. What was listed is kept
+ * in `cache`, under the integrity it was checked against.
+ */
+export function registryPublished(lockfile = join(ROOT, "pnpm-lock.yaml"), cache = join(ROOT, "out", "published")): Published {
+  return (packages) => {
+    const found = new Map<string, Record<string, string> | string>();
+    const wanted: { id: string; integrity: string; file: string }[] = [];
+    for (const { name, version } of packages) {
+      const id = `${name}@${version}`;
+      if (found.has(id) || wanted.some((one) => one.id === id)) continue;
+      const integrity = lockfileIntegrity(lockfile, name, version);
+      if (integrity === undefined) {
+        found.set(id, "not in the lockfile, so what was published cannot be checked");
+        continue;
+      }
+      const file = join(cache, `${id.replace("/", "__")}.json`);
+      const kept = existsSync(file) ? (readJson(file) as { integrity?: string; files?: Record<string, string> }) : undefined;
+      if (kept?.integrity === integrity && kept.files) found.set(id, kept.files);
+      else wanted.push({ id, integrity, file });
+    }
+    if (wanted.length === 0) return found;
+    mkdirSync(cache, { recursive: true });
+    const work = mkdtempSync(join(tmpdir(), "notices-published-"));
+    try {
+      const packed = JSON.parse(execFileSync("npm", ["pack", ...wanted.map((one) => one.id), "--json", "--pack-destination", work], { cwd: work, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 * 1024 * 1024 })) as { id: string; filename: string }[];
+      for (const one of wanted) {
+        const tarball = packed.find((each) => each.id === one.id);
+        if (!tarball) {
+          found.set(one.id, "its tarball could not be fetched");
+          continue;
+        }
+        const bytes = readFileSync(join(work, tarball.filename));
+        const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+        if (integrity !== one.integrity) {
+          found.set(one.id, `its tarball's integrity is not the lockfile's (${one.integrity})`);
+          continue;
+        }
+        const into = join(work, one.id.replace("/", "__"));
+        mkdirSync(into);
+        execFileSync("tar", ["-xzf", join(work, tarball.filename), "-C", into]);
+        const [top] = readdirSync(into);
+        const root = join(into, top!);
+        const files: Record<string, string> = {};
+        for (const file of listBundle(root).files) files[file] = sha256(join(root, file));
+        writeFileSync(one.file, JSON.stringify({ integrity, files }, null, 2) + "\n");
+        found.set(one.id, files);
+      }
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+    return found;
+  };
 }
 
-/** The names of this repository's own packages: the core and each package in packages/. */
-function ownPackageNames(): Set<string> {
-  const names = new Set<string>();
-  const manifests = [join(ROOT, "package.json"), ...readdirSync(join(ROOT, "packages")).map((name) => join(ROOT, "packages", name, "package.json"))];
-  for (const path of manifests) if (existsSync(path)) names.add(String(readJson(path)["name"]));
-  return names;
+export interface CheckOptions {
+  /** Where third-party packages' published files come from; the registry by default. */
+  published?: Published;
+  /** The names of the workspace's own packages, held to every rule; this repository's by default. */
+  own?: Set<string>;
 }
 
 /** Files under `dir` with licence-like names, in subfolders too, but not in a nested node_modules. */
@@ -424,7 +483,7 @@ function spdxHeaders(text: string): string[] {
 }
 
 /** Checks a package or a bundle directory; `problems` is empty when it may ship. */
-export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result {
+export function check(dir: string, kind: Kind, manifestPath = MANIFEST, options: CheckOptions = {}): Result {
   const manifest = readManifest(manifestPath);
   const problems: string[] = [];
   let files: string[];
@@ -476,6 +535,12 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
   const copied = new Set(files.filter((file) => file.startsWith("licenses/")).map((file) => digests.get(file)));
 
   const patched = patchedNames(dir);
+  // A bundle's third-party packages are held to their files as published: every file one of them holds must be in
+  // its published tarball, byte for byte, so nothing of this machine's (a path, a stray .npmrc) can hide in them.
+  const own = options.own ?? workspacePackageNames();
+  const thirdParty = kind === "bundle" ? dependencies.filter((dependency) => !own.has(dependency.name) && !recordedNames.has(dependency.name)) : [];
+  const publishedFiles = thirdParty.length > 0 ? (options.published ?? registryPublished())(thirdParty.map(({ name, version, dir: where }) => ({ name, version, dir: where }))) : new Map<string, Record<string, string> | string>();
+  const verified = new Set<string>();
   for (const dependency of dependencies) {
     const id = `${dependency.name}@${dependency.version}`;
     const folder = relative(dir, dependency.dir).split(sep).join("/");
@@ -494,6 +559,22 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
       for (const file of changed) problems.push(`${file} is not ${id} as published: ship it unmodified`);
       for (const file of missing) problems.push(`${folder}/${file} is missing from ${id} as published`);
       if (changed.length + missing.length > 0) continue;
+      for (const file of inFolder) verified.add(file);
+    } else if (thirdParty.includes(dependency)) {
+      const published = publishedFiles.get(id);
+      if (published === undefined || typeof published === "string") {
+        problems.push(`${id}: ${published ?? "its published files could not be had"}`);
+        continue;
+      }
+      const shipped = new Set(inFolder.map((file) => file.slice(folder.length + 1)));
+      const extra = inFolder.filter((file) => published[file.slice(folder.length + 1)] === undefined);
+      const changed = inFolder.filter((file) => published[file.slice(folder.length + 1)] !== undefined && published[file.slice(folder.length + 1)] !== digests.get(file));
+      const missing = Object.keys(published).filter((file) => !shipped.has(file));
+      for (const file of extra) problems.push(`${file} is not in ${id} as published`);
+      for (const file of changed) problems.push(`${file} differs from ${id} as published`);
+      for (const file of missing) problems.push(`${folder}/${file} is missing from ${id} as published`);
+      if (extra.length + changed.length + missing.length > 0) continue;
+      for (const file of inFolder) verified.add(file);
     }
 
     const licenceLike = kind === "bundle" ? inFolder.filter((file) => isLicenceLike(basename(file))).map((file) => join(dir, file)) : licenceLikeFiles(dependency.dir);
@@ -568,17 +649,11 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
       if (holdsGplText(text)) problems.push(`${file} holds GPL-family licence text`);
     }
 
-    // FigureFactory's own files (the bundle's, its notices, this repository's packages) and every manifest, where a
-    // package manager writes local paths, may hold no absolute path at all. A published package's other files may
-    // hold path-like text of their own (a pattern for drive letters, `file://` in a URL parser), so they are searched
-    // for the paths of this machine instead.
-    const own = ownPackageNames();
-    const thirdParty = folders.filter((folder) => digests.has(`${folder}/package.json`) && !own.has(String(readJson(join(dir, folder, "package.json"))["name"])));
-    const machine = machinePaths(dir);
+    // A file verified as its package published it holds what its authors wrote (a pattern for drive letters,
+    // `file://` in a URL parser), not anything of this machine's. Every other file may hold no absolute path.
     for (const file of files) {
-      const strict = basename(file) === "package.json" || !thirdParty.some((folder) => file.startsWith(`${folder}/`));
       if (ABSOLUTE_IN_NAME.test(file) || ABSOLUTE_PATH.test(file)) problems.push(`${file}: an absolute path in a file or folder name`);
-      else if (!recordedDigests.has(digests.get(file)!) && holdsAbsolutePath(join(dir, file), strict ? ABSOLUTE_PATH : machine)) problems.push(`${file} holds an absolute path`);
+      else if (!recordedDigests.has(digests.get(file)!) && !verified.has(file) && holdsAbsolutePath(join(dir, file))) problems.push(`${file} holds an absolute path`);
     }
   }
   return { dependencies, files, problems };

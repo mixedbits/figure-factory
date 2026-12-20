@@ -1,27 +1,33 @@
-import { lstatSync, mkdirSync, realpathSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { lstatSync, mkdirSync, readdirSync, realpathSync, statSync, unlinkSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 /**
- * The one directory the server writes into. It is chosen by whoever starts the server (`--out`, or the environment),
- * never by a tool's input; file names are made here and hold nothing from a spec.
+ * Where figures go when the server is not told: a folder of this user's own, in `$XDG_RUNTIME_DIR` when it is set,
+ * or in the system's temporary directory, named with the user's id so users of one machine never share it.
  */
-/** Where figures go when the server is not told: a folder of the system's temporary directory. */
 export function defaultOutDir() {
-    return join(tmpdir(), "figurefactory-mcp");
+    const base = process.env["XDG_RUNTIME_DIR"] || tmpdir();
+    const uid = typeof process.getuid === "function" ? `-${process.getuid()}` : "";
+    return join(base, `figurefactory-mcp${uid}`);
 }
 /**
- * Makes the directory if it is missing and returns its real path. Refuses (throws, with a message for the person
+ * Makes the directory if it is missing and returns it as checked. Refuses (throws, with a message for the person
  * starting the server) a directory that is a symbolic link itself, is not a directory, or, where the system has
- * owners, belongs to someone else or may be written by everyone: another user could otherwise choose where figures
- * go, or swap them.
+ * owners, belongs to someone else or may be written by others; and one whose parent another user could change
+ * (another's, or writable by others without the sticky bit), since whoever can rename the directory can swap it.
  */
 export function prepareOutDir(given) {
     const path = resolve(given);
     mkdirSync(path, { recursive: true, mode: 0o700 });
     refuseUnsafe(path, lstatSync(path));
-    return realpathSync(path);
+    const real = realpathSync(path);
+    refuseUnsafeParent(dirname(real));
+    const stats = statSync(real);
+    return { path: real, dev: stats.dev, ino: stats.ino };
 }
+const owned = (stats) => typeof process.getuid !== "function" || stats.uid === process.getuid();
 function refuseUnsafe(path, stats) {
     if (stats.isSymbolicLink())
         throw new Error(`${path} is a symbolic link; give the directory it points to, or another`);
@@ -29,38 +35,150 @@ function refuseUnsafe(path, stats) {
         throw new Error(`${path} is not a directory`);
     if (typeof process.getuid !== "function")
         return;
-    if (stats.uid !== process.getuid())
+    if (!owned(stats))
         throw new Error(`${path} belongs to another user; give a directory of your own`);
-    if ((stats.mode & 0o002) !== 0)
-        throw new Error(`${path} may be written by everyone; give a directory only you can write`);
+    if ((stats.mode & 0o022) !== 0)
+        throw new Error(`${path} may be written by others; give a directory only you can write`);
 }
-let made = 0;
-/** A name of this server's own: the time and a count, so names sort by when they were drawn. */
-function nameOf(now, count) {
+function refuseUnsafeParent(parent) {
+    if (typeof process.getuid !== "function")
+        return;
+    const stats = statSync(parent);
+    const byRoot = stats.uid === 0;
+    const sticky = (stats.mode & 0o1000) !== 0;
+    if ((!owned(stats) && !byRoot) || ((stats.mode & 0o022) !== 0 && !sticky)) {
+        throw new Error(`${parent}, the directory around the output directory, may be changed by others; give a directory inside one of your own`);
+    }
+}
+/** The files the server names: `figure-<UTC time>-<8 random hex digits>.svg` or `.png`. */
+export const OWN_NAME = /^figure-\d{8}-\d{6}-[0-9a-f]{8}\.(svg|png)$/;
+function nameOf(now) {
     const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-    return `figure-${stamp}-${count}`;
+    return `figure-${stamp}-${randomBytes(4).toString("hex")}`;
+}
+function sameFile(a, b) {
+    return a.dev === b.dev && a.ino === b.ino;
+}
+/** Whether `path` is still the file the handle holds, in the directory as checked at start. */
+function inPlace(out, path, file) {
+    try {
+        const dir = lstatSync(out.path);
+        if (dir.isSymbolicLink() || !sameFile(dir, out))
+            return false;
+        if (realpathSync(dirname(path)) !== out.path)
+            return false;
+        const here = lstatSync(path);
+        return here.isFile() && sameFile(here, file);
+    }
+    catch {
+        return false;
+    }
+}
+/** Gives up a file the server created: emptied through its handle, and removed when it is still where it was made. */
+async function discard(handle, path, out) {
+    const file = await handle.stat();
+    await handle.truncate(0).catch(() => { });
+    await handle.close().catch(() => { });
+    // Where the file is now: where it was made, or, when the directory was swapped for a link, wherever that leads.
+    const candidates = [path];
+    try {
+        candidates.push(join(realpathSync(dirname(path)), basename(path)));
+    }
+    catch {
+        // The directory is gone.
+    }
+    for (const candidate of candidates) {
+        try {
+            const here = lstatSync(candidate);
+            if (here.isFile() && sameFile(here, file))
+                unlinkSync(candidate);
+        }
+        catch {
+            // Not there, or already gone.
+        }
+    }
 }
 /**
- * Saves a figure's SVG, and its PNG when there is one, as new files in `dir`. A file is only ever created, never
- * overwritten or followed through a link (`wx`); the directory is checked again first, in case it was replaced.
+ * Saves a figure's SVG, and its PNG when there is one, as new files under one name that is free for both, and
+ * returns the names saved. Each file is created (`wx`, never over another or through a link), then checked to be in
+ * the directory as it was at start before anything is written to it; if the directory was swapped, the files are
+ * emptied and removed where they can be, and the save fails.
  */
-export async function saveFigure(dir, svg, png) {
-    refuseUnsafe(dir, lstatSync(dir));
-    if (realpathSync(dir) !== dir)
-        throw new Error("the output directory has moved");
-    for (let tries = 0;; tries++) {
-        const base = join(dir, nameOf(new Date(), ++made));
-        try {
-            await writeFile(`${base}.svg`, svg, { flag: "wx", mode: 0o600 });
+export async function saveFigure(out, svg, png) {
+    const contents = png === undefined ? [svg] : [svg, png];
+    for (let tries = 0; tries < 20; tries++) {
+        const base = nameOf(new Date());
+        const names = png === undefined ? [`${base}.svg`] : [`${base}.svg`, `${base}.png`];
+        const handles = [];
+        let taken = false;
+        for (const name of names) {
+            const path = join(out.path, name);
+            try {
+                handles.push({ handle: await open(path, "wx", 0o600), path });
+            }
+            catch (error) {
+                if (error.code !== "EEXIST") {
+                    for (const each of handles)
+                        await discard(each.handle, each.path, out);
+                    throw error;
+                }
+                taken = true;
+                break;
+            }
         }
-        catch (error) {
-            if (error.code === "EEXIST" && tries < 100)
+        if (taken) {
+            for (const each of handles)
+                await discard(each.handle, each.path, out);
+            continue;
+        }
+        for (const each of handles) {
+            if (inPlace(out, each.path, await each.handle.stat()))
                 continue;
-            throw error;
+            for (const one of handles)
+                await discard(one.handle, one.path, out);
+            throw new Error("the output directory changed while saving");
         }
-        if (png === undefined)
-            return { svg: `${base}.svg`, png: undefined };
-        await writeFile(`${base}.png`, png, { flag: "wx", mode: 0o600 });
-        return { svg: `${base}.svg`, png: `${base}.png` };
+        for (const [at, each] of handles.entries()) {
+            await each.handle.writeFile(contents[at]);
+            await each.handle.close();
+        }
+        return names;
+    }
+    throw new Error("no free name for the figure");
+}
+/**
+ * Keeps the output directory within `keep` figures and `maxBytes`, by removing the server's own oldest figures
+ * (only regular files named as the server names them; never `except`). A limit of 0 is no limit.
+ */
+export function prune(out, keep, maxBytes, except) {
+    if (keep === 0 && maxBytes === 0)
+        return;
+    const figures = new Map();
+    for (const name of readdirSync(out.path)) {
+        if (!OWN_NAME.test(name))
+            continue;
+        const stats = lstatSync(join(out.path, name));
+        if (!stats.isFile())
+            continue;
+        const base = name.slice(0, -4);
+        const figure = figures.get(base) ?? { files: [], bytes: 0, time: stats.mtimeMs };
+        figure.files.push(name);
+        figure.bytes += stats.size;
+        figure.time = Math.min(figure.time, stats.mtimeMs);
+        figures.set(base, figure);
+    }
+    const oldestFirst = [...figures.entries()].sort(([a, x], [b, y]) => x.time - y.time || a.localeCompare(b));
+    let count = oldestFirst.length;
+    let bytes = oldestFirst.reduce((sum, [, figure]) => sum + figure.bytes, 0);
+    for (const [base, figure] of oldestFirst) {
+        const over = (keep > 0 && count > keep) || (maxBytes > 0 && bytes > maxBytes);
+        if (!over)
+            break;
+        if (base === except)
+            continue;
+        for (const name of figure.files)
+            unlinkSync(join(out.path, name));
+        count--;
+        bytes -= figure.bytes;
     }
 }
