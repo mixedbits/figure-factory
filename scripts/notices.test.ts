@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { bundle as buildBundle } from "./bundle.ts";
 import { check, judgeExpression, recordPackage, writeNotices } from "./notices.ts";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 /**
  * The notices check, on bundles and packages built here in a temporary directory: a clean set passes; a GPL
@@ -326,10 +328,20 @@ describe("a bundle, against evasions", () => {
   it("finds an absolute path in any of its forms", () => {
     const paths = ["D:\\builds", "c:/users/x", "\\\\server\\share", "~/dev/x", "/var/folders/ab/T", "/Volumes/Work", "/root/x", "/mnt/c", "%2FUsers%2Fx", "file:%2F%2F%2Fx"];
     for (const where of paths) {
-      expect(problemsWith({ "node_modules/small/index.js": `const where = "${where}";\n` }), where).toEqual(["node_modules/small/index.js holds an absolute path"]);
+      expect(problemsWith({ "node_modules/figurefactory-png/index.js": `const where = "${where}";\n` }), where).toEqual(["node_modules/figurefactory-png/index.js holds an absolute path"]);
+      expect(problemsWith({ "node_modules/small/package.json": JSON.stringify({ name: "small", version: "1.0.0", license: "MIT", where }) }), where).toEqual(["node_modules/small/package.json holds an absolute path"]);
     }
     expect(problemsWith({ "data.bin": Buffer.concat([Buffer.from([0]), Buffer.from("C:\\Users\\x", "utf16le")]) })).toEqual(["data.bin holds an absolute path"]);
     expect(problemsWith({ "node_modules/small/index.js": 'fetch("https://example.org/a"); const t = a ? b : c; const fonts = "C:\\\\Windows\\\\Fonts";\n' })).toEqual([]);
+  });
+
+  it("lets a published package's code hold path-like text, but not a path of this machine", () => {
+    const patterns = 'const drive = /^[A-Za-z]:[\\\\/]/; const url = "file:///"; const home = "/home/"; const dir = "/tmp/";\n';
+    expect(problemsWith({ "node_modules/small/index.js": patterns })).toEqual([]);
+    const name = userInfo().username;
+    for (const where of [`${userInfo().homedir}/x`, realpathSync(tmpdir()) + "/x/y/z", `/Users/${name}/x`, `/home/${name}`, `C:\\Users\\${name}\\x`, `${ROOT}scripts`]) {
+      expect(problemsWith({ "node_modules/small/index.js": `const where = ${JSON.stringify(where)};\n` }), where).toEqual(["node_modules/small/index.js holds an absolute path"]);
+    }
   });
 
   it("checks the bundle's own files for SPDX headers and GPL text", () => {

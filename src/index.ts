@@ -25,6 +25,7 @@ import { READABLE, SPACE, type Theme, themeOf, TYPE } from "./theme.ts";
  * text as a string for a prompt.
  */
 export { FIGURES_BRIEF, FIGURES_HELP } from "./help.ts";
+export { HELP_KINDS, helpFor } from "./help-for.ts";
 export { FORMAT_VERSION, VERSIONS_READ } from "./format.ts";
 export { LIMITS } from "./limits.ts";
 export { checkSpec, normalise } from "./normalise.ts";

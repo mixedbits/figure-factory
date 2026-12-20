@@ -1,0 +1,26 @@
+import { FIGURES_HELP } from "./help.js";
+function sectionsOf(help) {
+    const [opening, ...rest] = help.split(/\n(?=## )/);
+    const sections = rest.map((text) => {
+        const heading = text.slice(0, text.indexOf("\n"));
+        const named = [...heading.matchAll(/`([a-z]+)`/g)].map((match) => match[1]);
+        const kinds = named.length > 0 ? named : [heading.slice(3).split(/\W/)[0].toLowerCase()];
+        return { kinds, text: text.trim() };
+    });
+    return { opening: opening.trim(), sections };
+}
+const { opening, sections } = sectionsOf(FIGURES_HELP);
+/** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
+export const HELP_KINDS = sections.flatMap((section) => section.kinds);
+const KIND_LIST = `Kinds: ${HELP_KINDS.join(", ")}.`;
+/**
+ * The instructions for one kind (a type such as `flow` or `bar`, or `steps`): what every figure needs, that kind's
+ * section of the help, and the list of kinds. For anything that is not a kind, only the list.
+ */
+export function helpFor(kind) {
+    const name = typeof kind === "string" ? kind.trim().toLowerCase() : "";
+    const section = sections.find((each) => each.kinds.includes(name));
+    if (section === undefined)
+        return `No help for that kind. ${KIND_LIST}`;
+    return `${opening}\n\n${section.text}\n\n${KIND_LIST}`;
+}

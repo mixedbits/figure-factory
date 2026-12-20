@@ -103,9 +103,11 @@ For each platform:
    `THIRD-PARTY-NOTICES.md` and `licenses/` (each package's licence text, the MPL-2.0 text and resvg-js's source,
    the notices of the Rust crates, the fonts' OFL text), and runs the notices check on the bundle. It must print no
    `FAIL`. **A bundle without its notices is not released.** Never rebuild, patch or replace a binary.
-2. Run the public-readiness scan of step 3 over every file in `out/bundle/<platform>`, not only what `npm pack`
-   lists, with the same exemptions (a resvg-js binary, recorded as published, holds its builder's paths); every
-   other hit fails.
+2. Run the public-readiness scan of step 3 over the bundle's own files in `out/bundle/<platform>` (everything
+   outside `node_modules`, and `node_modules/figurefactory*`), not only what `npm pack` lists, with the same
+   exemptions; every other hit fails. The other packages under `node_modules` are as their authors published them
+   (their addresses in manifests and licences are theirs): the notices check has searched them for this machine's
+   paths, and a resvg-js binary, recorded as published, holds its builder's paths.
 3. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`, list the
    archive (`tar -tzf` or `unzip -l`) and check the names hold no path of this machine.
 

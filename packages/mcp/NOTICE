@@ -1,0 +1,7 @@
+FigureFactory MCP server
+Copyright 2026 MixedBits, LLC
+
+This product includes software developed by MixedBits, LLC.
+
+It depends on figurefactory, figurefactory-png and the Model Context Protocol TypeScript SDK; a downloadable bundle
+lists every package it holds, with its licence, in THIRD-PARTY-NOTICES.md; see that file here too.

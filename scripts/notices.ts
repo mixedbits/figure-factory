@@ -23,14 +23,15 @@
  *   holds THIRD-PARTY-NOTICES.md and a copy of each package's licence files in licenses/; a package whose name is
  *   recorded is exactly a recorded version as published, and an MPL-2.0 package must be recorded; every native
  *   binary is a recorded one, and a resvg-js binary comes with the notices of the Rust crates built into it; files
- *   outside the packages declare no licence off the allowlist; no link points outside the bundle; and no file, file
- *   name or folder name holds an absolute path (in a binary, as UTF-16 too).
+ *   outside the packages declare no licence off the allowlist; no link points outside the bundle; no file name or
+ *   folder name holds an absolute path; no file of FigureFactory's own and no manifest holds one (in a binary, as
+ *   UTF-16 too); and no other file of a published package holds a path of the machine running the check.
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, parse, relative, sep } from "node:path";
+import { homedir, tmpdir, userInfo } from "node:os";
+import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -115,12 +116,38 @@ function isNative(path: string): boolean {
 }
 
 /** Whether a file holds an absolute path, read as text and, for a binary, as UTF-16 at both alignments. */
-function holdsAbsolutePath(path: string): boolean {
+function holdsAbsolutePath(path: string, pattern: RegExp = ABSOLUTE_PATH): boolean {
   const bytes = readFileSync(path);
-  const found = (text: string) => ABSOLUTE_PATH.test(text.replace(SYSTEM_PATH, ""));
+  const found = (text: string) => pattern.test(text.replace(SYSTEM_PATH, ""));
   if (found(bytes.toString("latin1"))) return true;
   if (!bytes.includes(0)) return false;
   return found(bytes.toString("utf16le")) || found(bytes.subarray(1).toString("utf16le"));
+}
+
+function escaped(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * The paths of the machine running the check, which a published package's own code cannot hold: its user's home
+ * (by name too), this repository, the temporary folder and the bundle, each as written and as its real path. A path
+ * with fewer than three parts (`/tmp`) names no machine and is left out.
+ */
+function machinePaths(dir: string): RegExp {
+  const real = (path: string) => (existsSync(path) ? realpathSync(path) : path);
+  const paths = [homedir(), userInfo().homedir, tmpdir(), ROOT, resolve(dir)].flatMap((path) => [path, real(path)]).map((path) => path.replace(/[\\/]+$/, ""));
+  const parts = paths.filter((path) => path.split(/[\\/]/).filter(Boolean).length >= 3).map(escaped);
+  const name = escaped(userInfo().username);
+  parts.push(`[\\\\/]+(Users|home)[\\\\/]+${name}(?![A-Za-z0-9._-])`);
+  return new RegExp(parts.join("|"), "i");
+}
+
+/** The names of this repository's own packages: the core and each package in packages/. */
+function ownPackageNames(): Set<string> {
+  const names = new Set<string>();
+  const manifests = [join(ROOT, "package.json"), ...readdirSync(join(ROOT, "packages")).map((name) => join(ROOT, "packages", name, "package.json"))];
+  for (const path of manifests) if (existsSync(path)) names.add(String(readJson(path)["name"]));
+  return names;
 }
 
 /** Files under `dir` with licence-like names, in subfolders too, but not in a nested node_modules. */
@@ -541,9 +568,17 @@ export function check(dir: string, kind: Kind, manifestPath = MANIFEST): Result 
       if (holdsGplText(text)) problems.push(`${file} holds GPL-family licence text`);
     }
 
+    // FigureFactory's own files (the bundle's, its notices, this repository's packages) and every manifest, where a
+    // package manager writes local paths, may hold no absolute path at all. A published package's other files may
+    // hold path-like text of their own (a pattern for drive letters, `file://` in a URL parser), so they are searched
+    // for the paths of this machine instead.
+    const own = ownPackageNames();
+    const thirdParty = folders.filter((folder) => digests.has(`${folder}/package.json`) && !own.has(String(readJson(join(dir, folder, "package.json"))["name"])));
+    const machine = machinePaths(dir);
     for (const file of files) {
+      const strict = basename(file) === "package.json" || !thirdParty.some((folder) => file.startsWith(`${folder}/`));
       if (ABSOLUTE_IN_NAME.test(file) || ABSOLUTE_PATH.test(file)) problems.push(`${file}: an absolute path in a file or folder name`);
-      else if (!recordedDigests.has(digests.get(file)!) && holdsAbsolutePath(join(dir, file))) problems.push(`${file} holds an absolute path`);
+      else if (!recordedDigests.has(digests.get(file)!) && holdsAbsolutePath(join(dir, file), strict ? ABSOLUTE_PATH : machine)) problems.push(`${file} holds an absolute path`);
     }
   }
   return { dependencies, files, problems };
