@@ -1,5 +1,17 @@
 # Changelog
 
+## figurefactory 0.1.7 (2026-12-21)
+
+- Physics: circles spin and roll. Friction at a touch turns a ball as well as slowing it, so it rolls down a slope
+  instead of sliding, and what is fused to it turns with it; its label stays upright. A rod or spring fastened to a
+  turning circle stays where it was fastened.
+- Physics: a `fixed` part drawn as a convex `poly` (at most 32 corners) is a slope, collided with as drawn. A moving or
+  concave polygon collides as its box, with a note.
+- Physics: up to 24 bodies, for a board of pegs. The help says to set `scale` so sizes look real.
+- Examples: a ball rolling down a ramp into a block, five balls through pegs, and a ball down some stairs.
+- Schema: its `$id` is now `https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json`,
+  after the repository's rename. The old address still serves.
+
 ## figurefactory 0.1.6 (2026-12-20)
 
 - Physics: a body that falls away with nothing to stop it no longer grows the layout. One that ends the period more
