@@ -6,7 +6,7 @@ locally over stdio: it listens on nothing, makes no network request and writes o
 
 ## Learning FigureScript
 
-FigureScript is a drawing language for LLMs designed to use fewer tokens. The server teaches it on demand.
+[FigureScript](../../docs/figurescript.md) is a drawing language for LLMs designed to use fewer tokens. The server teaches it on demand.
 
 1. Call `figure_help` with `{"kind":"figurescript"}` for the grammar.
 2. Ask for a figure type, for example `{"kind":"architecture","subject":"computing"}`. The response includes

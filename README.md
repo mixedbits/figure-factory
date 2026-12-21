@@ -4,7 +4,7 @@
 It works with any model and any host. Connect the [MCP server](packages/mcp/README.md) to a chat app to draw
 figures in a conversation, or embed the player directly so readers can step through a process and rotate 3D models.
 
-**FigureScript is a drawing language for LLMs designed to use fewer tokens.** A model describes the figure in
+**[FigureScript](docs/figurescript.md) is a drawing language for LLMs designed to use fewer tokens.** A model describes the figure in
 short rows. FigureFactory lays it out and returns an SVG
 with notes on what to check. The core runs locally with no runtime dependencies or network requests.
 
@@ -19,6 +19,13 @@ with notes on what to check. The core runs locally with no runtime dependencies 
 **Status: pre-release.** Nothing is published yet. The first release waits for PNG output and the MCP server, so it
 will hold the engine, the player, the PNG option and the MCP server; the command-line tool's other commands, the
 skill, the tool definitions and the Markdown renderers follow. See [`PLAN.md`](PLAN.md).
+
+## FigureScript demos
+
+Explore the [API cache](docs/figurescript.md#walk-through-a-cache-hit),
+[chart](docs/figurescript.md#plot-two-series), [seesaw](docs/figurescript.md#balance-a-seesaw),
+[rocking beam](docs/figurescript.md#animate-a-beam) and [3D molecule](docs/figurescript.md#rotate-a-molecule)
+in the [FigureScript guide](docs/figurescript.md).
 
 ## An example
 
