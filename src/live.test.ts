@@ -402,7 +402,7 @@ describe("the help a model is given", () => {
 
   it("says what the live run showed a model needs to be told", () => {
     expect(FIGURES_HELP).toContain("A shape's array holds numbers only");
-    expect(FIGURES_HELP).toContain('{"ellipse":[40,30,6,3],"turn":30}');
+    expect(FIGURES_HELP).toContain('ellipse water [40,30,6,3] turn=30');
     expect(FIGURES_HELP).toContain("Leave `direction`");
     expect(FIGURES_HELP).toContain("680 px wide");
     expect(FIGURES_HELP).toContain("Keep names and messages short");
@@ -416,8 +416,8 @@ describe("the help a model is given", () => {
   });
 
   it("has a worked example that draws clean, the turn beside the array", () => {
-    const example = /```json\n(\{"type":"illustration"[\s\S]*?)\n```/.exec(FIGURES_HELP)?.[1] ?? "";
-    expect(example).toContain('"ellipse":[0,0,2.4,1.6],"turn":20');
+    const example = /```figurescript\n(illustration[\s\S]*?)\n```/.exec(FIGURES_HELP)?.[1] ?? "";
+    expect(example).toContain('ellipse vapour [0,0,2.4,1.6] turn=20');
     const result = onCard(example);
     expect(result.warnings).toEqual([]);
     expect(result.mustFix).toEqual([]);

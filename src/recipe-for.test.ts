@@ -9,7 +9,7 @@ const SUBJECTS = ["chemistry", "biochemistry", "biology", "physics", "earth-scie
 const length = (text: string): number => [...text].length;
 
 function specsIn(text: string): string[] {
-  return [...text.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1]!);
+  return [...text.matchAll(/```figurescript\n([\s\S]*?)```/g)].map((match) => match[1]!);
 }
 
 describe("recipeFor", () => {

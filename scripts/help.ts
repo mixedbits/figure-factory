@@ -7,18 +7,18 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 /** For a prompt that only needs to say drawing is possible; the full instructions follow when a figure is wanted. */
 const BRIEF = [
-  "You can draw. A figure is one JSON object with a `type`; you say what is in it and the engine lays it out, styles",
-  "it and places every label (never fonts or sizes; a colour only for a meaning). Every type takes `title`,",
-  "`subtitle`, `caption`.",
-  "- Diagrams: `architecture`, `state`, `flow` (`nodes`, `edges`, optional `groups`) and `sequence` (`participants`,",
-  "  `messages`).",
-  "- Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, and `plot` for functions of x.",
-  "- Illustrations: `illustration`, a labelled picture of a thing (a cell, an engine) built from `parts`, each a rough",
-  "  shape on a 0–100 canvas with a `material`, plus `flows` (bold arrows), `panels` (stages) and `motion` (a loop).",
-  "- 3D: `solid`, shaded solids placed by size and relation, with dimensions, vectors, cut-aways, three views, nets.",
-  "- Chemistry: `molecule` from SMILES, skeletal or 3D ball-and-stick.",
-  "Prefer a figure when structure, change over time, quantities or anatomy are easier to see than to read. The full",
-  "instructions say how to write each type.",
+  "Draw with FigureScript, a drawing language for LLMs designed to use fewer tokens. Start with the type,",
+  "then one row per line. The engine handles layout, colours and labels.",
+  "- Diagrams: `architecture`, `state`, `flow` (node, edge), `sequence` (participant, message).",
+  "- Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot` for functions of x.",
+  "- `illustration`: shapes with materials on a 0–100 canvas, arrows, panels and motion.",
+  "- `solid`: shaded 3D shapes, dimensions, vectors, cut-aways, nets.",
+  "- `molecule`: SMILES, skeletal or 3D.",
+  "Example:",
+  "flow",
+  "node a Start",
+  "node b Done",
+  "edge a b",
 ].join("\n");
 
 function asTemplate(text: string): string {

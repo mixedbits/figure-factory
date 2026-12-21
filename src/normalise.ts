@@ -1,3 +1,5 @@
+import { writeScript } from "./figurescript.ts";
+import { LIMITS } from "./limits.ts";
 import { Report } from "./report.ts";
 import { FIGURE_SCHEMA } from "./schema.ts";
 import { checkAgainst } from "./schema-check.ts";
@@ -41,4 +43,19 @@ export function checkSpec(value: unknown): string[] {
   } catch {
     return ["spec: could not be checked"];
   }
+}
+
+export type Formatted =
+  | { ok: true; text: string; warnings: string[] }
+  | { ok: false; errors: string[]; warnings: string[] };
+
+/** Write validated data as FigureScript for a model or indented JSON for inspection. */
+export function formatSpec(input: unknown, format: "figurescript" | "json" = "figurescript"): Formatted {
+  const result = normalise(input);
+  if (!result.ok) return result;
+  const text = format === "json" ? JSON.stringify(result.spec, null, 2) : writeScript(result.spec);
+  if (text.length > LIMITS.input) {
+    return { ok: false, errors: [`spec: formatted text exceeds ${LIMITS.input} characters`], warnings: result.warnings };
+  }
+  return { ok: true, text, warnings: result.warnings };
 }

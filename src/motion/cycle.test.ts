@@ -287,9 +287,8 @@ describe("motion over time", () => {
   it("is in the help, one section of its own within the bounds, whose example draws as it is", () => {
     expect(FIGURES_HELP).toContain("## Motion");
     expect([...helpFor("motion")].length).toBeLessThan(3500);
-    const example = /`(\{"period"[^`]*\})`/.exec(FIGURES_HELP)![1]!;
-    const pendulum = JSON.parse(readFileSync(new URL("../../examples/loops/1-pendulum.json", import.meta.url), "utf8")) as Record<string, unknown>;
-    const result = drawn({ ...pendulum, motion: JSON.parse(example) });
+    const example = /```figurescript\n([\s\S]*?)\n```/.exec(helpFor("motion"))![1]!;
+    const result = drawn(example);
     expect(result.warnings).toEqual([]);
     expect(result.notes).toEqual([]);
     expect(loopOf(result).ph).toHaveLength(2);

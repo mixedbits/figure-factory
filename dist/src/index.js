@@ -20,7 +20,7 @@ import { esc, hashId, isPlainId } from "./svg.js";
 import { wellFormed } from "./text.js";
 import { READABLE, SPACE, themeOf, TYPE } from "./theme.js";
 /**
- * Figures from a JSON spec: diagrams (architecture, state, flow, sequence), charts, and illustrations, all drawn
+ * Figures from FigureScript or JSON: diagrams (architecture, state, flow, sequence), charts, and illustrations, all drawn
  * from one theme as one SVG string. `HELP.md` is the spec as a model is told to write it; `help.ts` has the same
  * text as a string for a prompt.
  */
@@ -29,7 +29,7 @@ export { HELP_KINDS, helpFor } from "./help-for.js";
 export { RECIPE_SUBJECTS, recipeFor } from "./recipe-for.js";
 export { FORMAT_VERSION, VERSIONS_READ } from "./format.js";
 export { LIMITS } from "./limits.js";
-export { checkSpec, normalise } from "./normalise.js";
+export { checkSpec, formatSpec, normalise } from "./normalise.js";
 export { Entry } from "./reading.js";
 export { FIGURE_SCHEMA } from "./schema.js";
 export { WRITTEN_SVG } from "./written.js";

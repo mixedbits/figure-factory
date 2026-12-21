@@ -1,12 +1,28 @@
 # figurefactory-mcp
 
 FigureFactory's MCP server. It lets any model that speaks MCP draw diagrams, charts, illustrations and 3D figures:
-the model writes a small JSON spec, and gets back the picture, the engine's notes and the saved files. It runs
+the model writes FigureScript and gets back the picture, the engine’s notes and the saved files. It runs
 locally over stdio: it listens on nothing, makes no network request and writes only into its output directory.
+
+## Learning FigureScript
+
+FigureScript is a drawing language for LLMs designed to use fewer tokens. The server teaches it on demand.
+
+1. Call `figure_help` with `{"kind":"figurescript"}` for the grammar.
+2. Ask for a figure type, for example `{"kind":"architecture","subject":"computing"}`. The response includes
+   a runnable example and guidance on how to adapt it. Use `steps` or `motion` for playback.
+3. Pass the lines as one string to `draw`. The JSON below is the MCP argument envelope.
+
+```json
+{"spec":"architecture \"API cache\"\nnode api API kind=service\nnode c Cache kind=cache\nedge api c GET"}
+```
+
+If a line fails to parse, the server reports its number and suggests the relevant help topic.
+For a rendered figure, act on must-fix notes before showing it.
 
 ## Tools
 
-- **`draw`**: `spec` (the figure, as a JSON object or its text), and optionally `theme` (`light`, `dark`), `width`
+- **`draw`**: `spec` (multiline FigureScript, also accepts JSON text or an object), and optionally `theme` (`light`, `dark`), `width`
   (the width it is shown at, 320–1600 px, 860 by default), `step` and `stepsAsPanels` (for a figure with steps).
   It returns the figure as a PNG image, so the model sees what it drew, and a text: the size, the names of the saved
   SVG and PNG, and the notes, what must be fixed first, then advice, then what the engine read differently. Only a
@@ -15,7 +31,7 @@ locally over stdio: it listens on nothing, makes no network request and writes o
   instruction. A spec that is refused returns the reasons and no image. A PNG that could not be made in time
   returns the SVG's name and a note.
 - **`figure_help`**: `kind` (`architecture`, `state`, `flow`, `sequence`, `bar`, `line`, `area`, `scatter`, `pie`,
-  `donut`, `histogram`, `plot`, `illustration`, `solid`, `steps`). It returns that kind's instructions, with an
+  `donut`, `histogram`, `plot`, `illustration`, `solid`, `molecule`, `steps`, `motion`, `figurescript`). It returns that kind's instructions, with an
   example; for anything else, the list of kinds. With `subject` (`chemistry`, `biochemistry`, `biology`, `physics`,
   `earth-science`, `math`, `computing`) the subject's recipe comes first: how textbooks draw its figures.
 

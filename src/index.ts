@@ -25,7 +25,7 @@ import { wellFormed } from "./text.ts";
 import { READABLE, SPACE, type Theme, themeOf, TYPE } from "./theme.ts";
 
 /**
- * Figures from a JSON spec: diagrams (architecture, state, flow, sequence), charts, and illustrations, all drawn
+ * Figures from FigureScript or JSON: diagrams (architecture, state, flow, sequence), charts, and illustrations, all drawn
  * from one theme as one SVG string. `HELP.md` is the spec as a model is told to write it; `help.ts` has the same
  * text as a string for a prompt.
  */
@@ -34,9 +34,9 @@ export { HELP_KINDS, helpFor } from "./help-for.ts";
 export { RECIPE_SUBJECTS, recipeFor } from "./recipe-for.ts";
 export { FORMAT_VERSION, VERSIONS_READ } from "./format.ts";
 export { LIMITS } from "./limits.ts";
-export { checkSpec, normalise } from "./normalise.ts";
+export { checkSpec, formatSpec, normalise } from "./normalise.ts";
 export { Entry } from "./reading.ts";
-export type { Normalised } from "./normalise.ts";
+export type { Formatted, Normalised } from "./normalise.ts";
 export { FIGURE_SCHEMA } from "./schema.ts";
 export { WRITTEN_SVG } from "./written.ts";
 export { parseSpec } from "./spec.ts";

@@ -4,7 +4,8 @@
 It works with any model and any host. Connect the [MCP server](packages/mcp/README.md) to a chat app to draw
 figures in a conversation, or embed the player directly so readers can step through a process and rotate 3D models.
 
-A model writes a small JSON spec describing **what** is in a figure. The engine lays it out and returns an SVG
+**FigureScript is a drawing language for LLMs designed to use fewer tokens.** A model describes the figure in
+short rows. FigureFactory lays it out and returns an SVG
 with notes on what to check. The core runs locally with no runtime dependencies or network requests.
 
 - Diagrams: `architecture`, `state`, `flow`, `sequence`.
@@ -21,30 +22,26 @@ skill, the tool definitions and the Markdown renderers follow. See [`PLAN.md`](P
 
 ## An example
 
-```json
-{
-  "version": 1,
-  "type": "flow",
-  "title": "Password reset",
-  "nodes": [
-    { "id": "start", "label": "Reset requested", "kind": "start" },
-    { "id": "known", "label": "Email on file?", "kind": "decision" },
-    { "id": "send", "label": "Send reset link" },
-    { "id": "stop", "label": "Stop", "kind": "end" }
-  ],
-  "edges": [
-    { "from": "start", "to": "known" },
-    { "from": "known", "to": "send", "label": "yes" },
-    { "from": "known", "to": "stop", "label": "no" }
-  ]
-}
+```figurescript
+flow "Password reset"
+node start "Reset requested" kind=start
+node known "Email on file?" kind=decision
+node send "Send reset link"
+node stop Stop kind=end
+edge start known
+edge known send yes
+edge known stop no
 ```
+
+Start with the figure type, then write one row per item. Refer to nodes by id. Put options after the label.
+See [the language reference](SPEC.md#figurescript) or call `figure_help` with `{"kind":"figurescript"}` over MCP.
+Ask for a type such as `architecture` to get just its syntax and a working example.
 
 ![The password reset flow, as the engine draws it](docs/example.svg)
 
 ## Install
 
-Until the first release, install from GitHub at a tag: `pnpm add github:mixedbits/figure-factory#v0.1.7` (or the same
+For FigureScript, install the current build with `pnpm add github:mixedbits/figure-factory#main` (or the same
 with `npm install`). The built files are committed under `dist/`, so nothing is built on install. The package is
 marked `private` until the first release, which removes the mark and publishes it to npm.
 
@@ -53,11 +50,17 @@ It needs Node 24.11 or later, or any bundler for the page.
 ## Use
 
 ```ts
-import { renderFigure, needsRevision, FIGURES_HELP } from "figurefactory";
+import { formatSpec, renderFigure, needsRevision } from "figurefactory";
 
-const result = renderFigure(`{"version": 1, "type": "flow",
-  "nodes": [{"id": "a", "label": "Start", "kind": "start"}, {"id": "b", "label": "Done", "kind": "end"}],
-  "edges": [{"from": "a", "to": "b"}]}`);
+const script = `flow
+node a Start kind=start
+node b Done kind=end
+edge a b`;
+
+const result = renderFigure(script);
+const source = formatSpec(script); // FigureScript by default
+const readable = formatSpec(script, "json"); // indented JSON for human inspection
+if (readable.ok) console.log(readable.text);
 
 if (result.ok) {
   result.svg; // the picture
@@ -69,7 +72,7 @@ if (result.ok) {
 needsRevision(result); // whether to ask the writer again, once
 ```
 
-- `renderFigure(spec, options)` takes JSON text or the parsed value, and never throws on a bad spec.
+- `renderFigure(spec, options)` takes FigureScript, JSON text or the parsed value, and never throws on a bad spec.
 - `FIGURES_HELP` is what a model is given before it draws ([`HELP.md`](HELP.md), under 7,000 characters);
   `FIGURES_BRIEF` is a few lines for a prompt that only needs to say drawing is possible.
 - `normalise(spec)` gives the spec in the format's own strict form; `checkSpec(value)` checks one against the
@@ -81,7 +84,7 @@ needsRevision(result); // whether to ask the writer again, once
 - Options: `maxWidth`, `theme` (`light`, `dark`), `step`, `stepsAsPanels`, `id`, and `print` for paper: a figure
   drawn with nothing a PDF converter commonly drops (no filter, no `paint-order`).
 
-No runtime dependencies. Nothing in a spec is run or becomes markup: it is parsed as JSON, validated against closed
+No runtime dependencies. Nothing in a spec is run or becomes markup: it is parsed as data, validated against closed
 lists and hard limits, and all text is escaped.
 
 Every input is bounded. A spec is at most 200,000 characters, as text or as a value. One render has one budget of

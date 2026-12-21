@@ -1,10 +1,49 @@
 # The figure spec, version 1
 
-A spec is one JSON object that says what is in a figure. The engine decides where everything goes and how it looks.
+FigureScript describes a figure. Its underlying data is one JSON object. The engine decides where everything goes and how it looks.
 This page is the format: what is fixed in version 1, and what may still be added. [`HELP.md`](HELP.md) is the same
 format as a model is told to write it, in under 7,000 characters. The machine-readable form is
 [`schema/figure.v1.schema.json`](schema/figure.v1.schema.json) (JSON Schema, draft 2020-12), published at
 `https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json`.
+
+## FigureScript
+
+FigureScript is a drawing language for LLMs designed to use fewer tokens. It maps to the same version 1
+data the JSON reader accepts. Both forms use the same validation, rendering and playback code.
+
+```figurescript
+architecture "Cache lookup"
+node api API kind=service
+node cache Cache kind=cache
+edge api cache GET
+step "Look up the key" run=["api>cache"]
+```
+
+- Start with the type and an optional quoted title. Each following nonempty line is one field or row.
+- Write a top-level field as `name value`, for example `view 3d` or `x ["Jan","Feb"]`. Use this form for
+  any v1 property, including `motion` and `panels`. Keep each JSON object or array on one line.
+- Words may contain ASCII letters, digits, underscore, hyphen, plus, dot and star. JSON numbers, booleans
+  and null keep their types. Double-quote other text and numeric labels. Use JSON escapes inside quotes.
+- Rows append in order. Give the leading values in the order below, followed by any named fields as
+  `key=value`. You can use named fields for every value. Omit optional trailing fields. Give a field once.
+  Supply a list either as rows or as one complete JSON array.
+
+| Row | List | Leading fields in order |
+| --- | --- | --- |
+| node, group, participant | nodes, groups, participants | id, label |
+| edge, message | edges, messages | from, to, label |
+| series | series | label, values |
+| slice | slices | label, value |
+| function | functions | label, expr |
+| shape name, e.g. ellipse | parts | material, geometry |
+| part, solid, vector | parts, solids, vectors | named fields only |
+| arrow | flows | path |
+| atom | atoms | at, label |
+| step | steps | caption |
+
+`formatSpec(input)` writes FigureScript. Pass `"json"` as the second argument for indented JSON.
+Both return `{ ok: true, text, warnings }` on success and report errors on refusal. Syntax errors identify
+the line. The input and the expanded spec must each fit within the input limit.
 
 ## The version
 
