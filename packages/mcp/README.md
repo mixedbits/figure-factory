@@ -57,7 +57,7 @@ Until the first release, run it from a clone of this repository at a tag (the bu
 is built). It needs Node 24.11 or later and pnpm.
 
 ```sh
-git clone --depth 1 --branch <tag> https://github.com/mixedbits/figurefactory.git
+git clone --depth 1 --branch <tag> https://github.com/mixedbits/figure-factory.git
 cd figurefactory
 pnpm install --frozen-lockfile
 node packages/mcp/dist/main.js --help

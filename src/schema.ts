@@ -51,7 +51,7 @@ import { LIMITS } from "./limits.ts";
 export type Schema = { readonly [keyword: string]: unknown };
 
 /** Where the schema is published: the file at this path of the repository the engine lives in. */
-const SCHEMA_ID = "https://raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json";
+const SCHEMA_ID = "https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Values

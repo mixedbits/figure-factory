@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json",
   "title": "A figure spec, version 1",
   "description": "What a figure holds: the engine decides where everything goes and how it looks. Additions within this version are optional keys and new names in lists; a spec valid today stays valid.",
   "oneOf": [
