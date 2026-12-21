@@ -118,10 +118,10 @@ rect orange [73,33,14,12] r=2 id=amber
 step "Equal weights balance at equal distances from the pivot." run=["mint","amber","beam"]
 ```
 
-FigureScript draws the pivot, beam and weights. The gallery’s
-[interaction code](https://github.com/mixedbits/figurefactory-landing-page/blob/c559fc21ad70cf09f9c0abaca002fa969ea7b75a/public/seesaw.js)
-uses the ids `beam`, `mint` and `amber` to add dragging, falling and rotation. Rendering the script alone
-gives you the starting scene.
+FigureScript draws the pivot, beam and weights. Rendering the script alone gives you the starting scene.
+The gallery adds drag controls and rotation in JavaScript. It tracks the position of each weight
+(`mint` and `amber`) relative to the pivot at `[50,47]`. With equal weights on opposite sides, the weight
+farther from the pivot tips its end of the `beam` down.
 
 In **Balance a seesaw**, drag either weight toward the pivot and release it. The opposite side tips down.
 Move the other weight the same distance from the pivot to restore balance. With a keyboard, focus a weight,
