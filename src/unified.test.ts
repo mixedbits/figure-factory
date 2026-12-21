@@ -341,8 +341,8 @@ describe("the instructions a model is given", () => {
   });
 
   it("give examples that draw without a warning or a note", () => {
-    const blocks = [...readme.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1]!);
-    expect(blocks).toHaveLength(5);
+    const blocks = [...readme.matchAll(/```figurescript\n([\s\S]*?)```/g)].map((match) => match[1]!);
+    expect(blocks).toHaveLength(18);
     for (const block of blocks) {
       const result = drawn(block);
       expect(result.warnings).toEqual([]);

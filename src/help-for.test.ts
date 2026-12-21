@@ -8,7 +8,7 @@ const length = (text: string): number => [...text].length;
 
 describe("helpFor", () => {
   it("knows every type, steps and motion", () => {
-    expect([...HELP_KINDS].sort()).toEqual([...TYPES, "steps", "motion"].sort());
+    expect([...HELP_KINDS].sort()).toEqual([...TYPES, "steps", "motion", "figurescript"].sort());
   });
 
   it("gives each kind the opening, its own section and the list of kinds, within the bounds", () => {
@@ -21,7 +21,7 @@ describe("helpFor", () => {
       expect(length(text), kind).toBeLessThan(3500);
     }
     expect(length(helpFor("sequence"))).toBeLessThan(1000);
-    expect(helpFor("bar")).toBe(helpFor("plot"));
+    expect(helpFor("bar")).not.toContain("```figurescript\nplot");
     expect(helpFor("bar")).not.toContain("## Diagrams");
     expect(helpFor("illustration")).toContain("Materials:");
     expect(helpFor("steps")).toContain("## Steps (any type)");
@@ -34,7 +34,7 @@ describe("helpFor", () => {
   it("takes every section of the help, nothing more", () => {
     const sections = FIGURES_HELP.split(/\n(?=## )/).slice(1).map((text) => text.trim());
     const given = new Set(HELP_KINDS.map((kind) => helpFor(kind)));
-    expect(given.size).toBe(sections.length);
+    expect(given.size).toBe(HELP_KINDS.length);
     for (const section of sections) expect([...given].filter((text) => text.includes(section))).toHaveLength(1);
   });
 

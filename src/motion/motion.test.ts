@@ -400,7 +400,7 @@ describe("a link", () => {
 
 describe("the help", () => {
   it("says how to write steps and stays short", () => {
-    expect(FIGURES_HELP).toContain('"steps"');
+    expect(FIGURES_HELP).toContain('step "Cache lookup" run=["api>cache"]');
     expect([...FIGURES_HELP].length).toBeLessThan(7000);
   });
 });

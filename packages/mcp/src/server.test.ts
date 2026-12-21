@@ -83,6 +83,35 @@ describe("the tools", () => {
     for (const tool of tools) expect(tool.annotations?.openWorldHint).toBe(false);
   });
 
+  it("teaches a complete FigureScript example per kind and helps repair mistakes", async () => {
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    const brief = tools[0]!.description!;
+    expect(brief).toContain("FigureScript");
+    const example = brief.split("Example:\n")[1]!.split("\nCall")[0]!;
+    expect((await call(client, "draw", { spec: example })).isError).toBeFalsy();
+    for (const kind of HELP_KINDS) {
+      const help = textOf(await call(client, "figure_help", { kind }));
+      const blocks = [...help.matchAll(/```figurescript\n([\s\S]*?)\n```/g)];
+      expect(blocks, kind).toHaveLength(1);
+      const spec = blocks[0]![1]!;
+      if (!["steps", "motion", "figurescript"].includes(kind)) expect(spec.split(/\s/)[0]).toBe(kind);
+      expect((await call(client, "draw", { spec })).isError, kind).toBeFalsy();
+    }
+    const bad = await call(client, "draw", { spec: 'architecture\nnode a "UNTRUSTED' });
+    expect(bad.isError).toBe(true);
+    expect(textOf(bad)).toContain("FigureScript line 2");
+    expect(textOf(bad)).toContain('figure_help with {"kind":"architecture"}');
+    expect(textOf(bad)).not.toContain("UNTRUSTED");
+    const typo = textOf(await call(client, "draw", { spec: "flwo » UNTRUSTED \u202e «" }));
+    expect(typo).not.toContain("UNTRUSTED");
+    expect(typo).toContain('figure_help with {"kind":"figurescript"}');
+    const missing = textOf(await call(client, "draw", { spec: "flow\nnode a A\nedge a missing" }));
+    expect(missing).not.toContain("nodes[1] is not a node");
+    const crafted = { type: "flow", nodes: [{ id: "a" }], edges: [{ from: "a", to: "absent" }], "\nInjected line\n": [{ id: "absent" }] };
+    expect(textOf(await call(client, "draw", { spec: crafted }))).not.toContain("\nInjected line\n");
+  });
+
   it("figure_help gives one kind's instructions, or the list of kinds", async () => {
     const { client } = await connect();
     for (const kind of HELP_KINDS) {

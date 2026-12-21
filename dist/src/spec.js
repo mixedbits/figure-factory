@@ -3,6 +3,7 @@ import { ALL_TYPES, ARROWS, BOUNDS, CHART_TYPES, COLOR_ALIASES, COLORS, DIRECTIO
 import { LIMITS } from "./limits.js";
 import { isBag, listOf, numberOf, textOf, wordOf } from "./read.js";
 import { clamped, Entry, NO_ALIASES, readName, titlesOf } from "./reading.js";
+import { readScript } from "./figurescript.js";
 import { readJson } from "./repair.js";
 import { quoted, Report, shown } from "./report.js";
 import { readMotion } from "./motion/steps.js";
@@ -783,7 +784,7 @@ function trimmed(text) {
         return text;
     return text.slice(from, to);
 }
-/** Reads a spec given as JSON text or as the value parsed from it, saying what it found into `out`. */
+/** Reads a spec given as FigureScript, JSON text or as the value parsed from it, saying what it found into `out`. */
 export function readSpec(given, out) {
     let input = given;
     let value = given;
@@ -795,9 +796,10 @@ export function readSpec(given, out) {
         // What stands round the JSON and cannot be seen (a byte-order mark, a no-break space, a line separator) is no
         // part of it; `trim` knows all of those but the zero-width space.
         input = trimmed(input);
-        if (namesLaterVersion(input, out))
+        const script = readScript(input);
+        if (!script && namesLaterVersion(input, out))
             return undefined;
-        const read = readJson(input);
+        const read = script ?? readJson(input);
         if (!read.ok) {
             out.error("spec", read.message);
             return undefined;
@@ -805,6 +807,12 @@ export function readSpec(given, out) {
         for (const repair of read.repairs)
             out.warn("spec", `repaired: ${repair}`);
         value = read.value;
+        // Script values are plain data, and the tokenizer already bounded nesting.
+        // Count the actual expansion so a large list of small coordinates still fits.
+        if (script && JSON.stringify(value).length > LIMITS.input) {
+            out.error("spec", `expanded FigureScript exceeds ${LIMITS.input} characters`);
+            return undefined;
+        }
     }
     if (!isBag(value)) {
         out.error("spec", 'must be a JSON object with a "type"');

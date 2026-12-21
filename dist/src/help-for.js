@@ -22,5 +22,9 @@ export function helpFor(kind) {
     const section = sections.find((each) => each.kinds.includes(name));
     if (section === undefined)
         return `No help for that kind. ${KIND_LIST}`;
-    return `${opening}\n\n${section.text}\n\n${KIND_LIST}`;
+    // Shared sections teach the same fields. Send just the requested example.
+    const body = section.kinds.length === 1 ? section.text : section.text
+        .replace(/```figurescript\n([a-z]+)[\s\S]*?\n```\n*/g, (block, type) => type === name ? block : "")
+        .trim();
+    return `${opening}\n\n${body}\n\n${KIND_LIST}`;
 }

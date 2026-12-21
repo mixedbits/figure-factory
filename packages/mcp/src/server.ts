@@ -60,11 +60,11 @@ const KINDS = HELP_KINDS.join(", ");
 export const TOOLS: Tool[] = [
   {
     name: "draw",
-    description: `${FIGURES_BRIEF}\nCall \`figure_help\` with a type before writing one. The picture comes back with notes; revise once if one must be fixed.`,
+    description: `${FIGURES_BRIEF}\nCall \`figure_help\` with the kind for its syntax and a working example. Send the adapted lines as spec. Revise once for must-fix notes.`,
     inputSchema: {
       type: "object",
       properties: {
-        spec: { anyOf: [{ type: "object" }, { type: "string" }], description: "The figure: a JSON object, or its text" },
+        spec: { anyOf: [{ type: "string" }, { type: "object" }], description: "Multiline FigureScript. JSON objects and JSON text are also accepted." },
         theme: { type: "string", enum: ["light", "dark"] },
         width: { type: "number", description: "Width it is shown at, px (860)" },
         step: { type: "integer", minimum: 1, description: "Draw at this step" },
@@ -76,7 +76,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "figure_help",
-    description: "How to write one kind of figure, with an example; with a subject, how textbooks draw its figures.",
+    description: "Use kind 'figurescript' for the grammar or a type for its rows. Copy the example into draw, adapting its labels and data. Add a subject for drawing conventions.",
     inputSchema: {
       type: "object",
       properties: { kind: { type: "string", enum: [...HELP_KINDS] }, subject: { type: "string", enum: [...RECIPE_SUBJECTS] } },
@@ -202,7 +202,7 @@ export function createFigureServer(given: FigureServerOptions): Server {
   let pending = 0;
 
   async function draw(args: Bag, signal: AbortSignal | undefined): Promise<CallToolResult> {
-    if (!("spec" in args)) return { isError: true, content: [text("draw needs a `spec`: the figure as a JSON object.")] };
+    if (!("spec" in args)) return { isError: true, content: [text("draw needs a `spec`: the figure as multiline FigureScript. Call figure_help for an example.")] };
     if (pending >= MOST_PENDING) return { isError: true, content: [text(`Busy: ${MOST_PENDING} figures are being drawn. Try again when they are done.`)] };
     pending++;
     try {
@@ -228,6 +228,9 @@ export function createFigureServer(given: FigureServerOptions): Server {
     if (!result.ok) {
       const safe = (items: string[]) => items.map((item) => safeMessage(item, places));
       const lines = ["Refused: the spec could not be drawn, so nothing was drawn or saved.", QUOTED_IS_DATA, ...list("Errors:", safe(result.errors)), ...list("Read differently:", safe([...result.warnings, ...ignored]))];
+      const first = typeof args["spec"] === "string" ? /^(?:```figurescript\s+)?([a-z]+)(?=\s|$)/i.exec(args["spec"].trimStart())?.[1]?.toLowerCase() : undefined;
+      const kind = first && HELP_KINDS.includes(first) ? first : "figurescript";
+      lines.push(`Call figure_help with {"kind":"${kind}"} for a working FigureScript example. Pass the lines as draw.spec.`);
       return { isError: true, content: [text(lines.join("\n"))] };
     }
     if (signal?.aborted) return cancelled();

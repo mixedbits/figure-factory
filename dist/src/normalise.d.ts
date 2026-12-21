@@ -24,3 +24,14 @@ export type Normalised = {
 export declare function normalise(input: unknown): Normalised;
 /** What is wrong with a spec as an instance of the schema: nothing when it is in the format's own form. */
 export declare function checkSpec(value: unknown): string[];
+export type Formatted = {
+    ok: true;
+    text: string;
+    warnings: string[];
+} | {
+    ok: false;
+    errors: string[];
+    warnings: string[];
+};
+/** Write validated data as FigureScript for a model or indented JSON for inspection. */
+export declare function formatSpec(input: unknown, format?: "figurescript" | "json"): Formatted;

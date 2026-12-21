@@ -135,7 +135,7 @@ export interface Parsed {
 export declare function article(word: string): string;
 /** The spec's type as one of the engine's own words, or "" when it names none. */
 export declare function typeOf(bag: Bag, out: Report): string;
-/** Reads a spec given as JSON text or as the value parsed from it, saying what it found into `out`. */
+/** Reads a spec given as FigureScript, JSON text or as the value parsed from it, saying what it found into `out`. */
 export declare function readSpec(given: unknown, out: Report): FigureSpec | undefined;
 /** Reads a spec on its own, for a caller that wants to check one without drawing it. */
 export declare function parseSpec(input: unknown): Parsed;

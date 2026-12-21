@@ -1,3 +1,4 @@
+import { LIMITS, normalise } from "figurefactory";
 /**
  * The engine's messages as the server gives them to a model. A message may quote the spec, and a spec is written by
  * whoever wrote the prompt or the document the model read, so quoted text must not read as the server speaking:
@@ -36,18 +37,25 @@ const INVISIBLE = /[\p{Cf}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800«»]/gu;
 export function placesOf(spec) {
     let value = spec;
     if (typeof value === "string") {
+        if (value.length > LIMITS.input)
+            return () => undefined;
         try {
             value = JSON.parse(value);
         }
         catch {
-            return () => undefined;
+            const parsed = normalise(value);
+            // Repairs may drop or invent items, so their indexes no longer name the original rows.
+            if (!parsed.ok || parsed.warnings.length)
+                return () => undefined;
+            value = parsed.spec;
         }
     }
     if (typeof value !== "object" || value === null || Array.isArray(value))
         return () => undefined;
     const lists = [];
     for (const [key, list] of Object.entries(value)) {
-        if (!Array.isArray(list))
+        // A place appears as server text. Only index ordinary collection names.
+        if (!Array.isArray(list) || !/^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(key))
             continue;
         const ids = [];
         const labels = [];
@@ -77,6 +85,10 @@ export function placesOf(spec) {
 }
 /** One message with every quotation made safe: a named item by its place, any other quoted text encoded. */
 export function safeMessage(message, places) {
+    // The JSON reader's diagnostic includes an untrusted excerpt in its own delimiters.
+    const location = /^spec: is not valid JSON at line [0-9]+ column [0-9]+/.exec(message);
+    if (location)
+        return location[0] + ". For FigureScript, start with a known figure type.";
     return message.replace(/(?:\b([A-Za-z]+) )?"([^"]*)"/g, (_whole, word, text) => {
         const place = places(word ?? "", text);
         if (place !== undefined)

@@ -2,7 +2,7 @@
   "name": "figurefactory",
   "version": "0.1.7",
   "private": true,
-  "description": "A drawing engine for models: a small JSON spec in, an SVG and notes out. Diagrams, charts, illustrations and 3D, in steps.",
+  "description": "A drawing engine for LLMs. FigureScript in, SVG and notes out. Diagrams, charts, illustrations and 3D, in steps.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

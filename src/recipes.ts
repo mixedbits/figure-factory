@@ -16,16 +16,19 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Structural formulas: \`molecule\` from SMILES (skeletal: carbons are corners, OH and NH₂ written). Mark a group
   with \`atoms\` (\`label\`, \`color\`). A reaction is \`"A.B>>C.D"\`, its conditions in \`conditions\`.
 - Shape in space (VSEPR, bond angles, bent water, pyramidal ammonia, tetrahedral carbon, a puckered ring):
-  \`molecule\` with \`"view":"3d"\`, a ball-and-stick model the engine builds from the SMILES, hydrogens and colours
+  \`molecule\` with \`view 3d\`, a ball-and-stick model the engine builds from the SMILES, hydrogens and colours
   included; skeletal for connectivity, functional groups and reactions. Say the angle in the caption.
 - Trends (radius, boiling point): \`bar\` or \`line\`.
 - Mistakes: a catalyst changing ΔH; gas particles drawn bigger; red and blue used for anything but O and N.
 - Not yet: Lewis structures, wedge and dash bonds, curved-arrow mechanisms, the periodic table.
 
-\`\`\`json
-{"type":"plot","title":"Exothermic reaction","xLabel":"Reaction progress","yLabel":"Energy",
- "functions":[{"label":"Uncatalysed","expr":"1-x/10+3*exp(-(x-5)^2)"},
-              {"label":"Catalysed","expr":"1-x/10+1.5*exp(-(x-5)^2)"}],"domain":[0,10]}
+\`\`\`figurescript
+plot "Exothermic reaction"
+xLabel "Reaction progress"
+yLabel Energy
+domain [0,10]
+function Uncatalysed "1-x/10+3*exp(-(x-5)^2)"
+function Catalysed "1-x/10+1.5*exp(-(x-5)^2)"
 \`\`\`
 
 ## Biochemistry
@@ -40,7 +43,7 @@ things that carry meaning; say the meaning in a label or the caption too.
   unchanged.
 - Small molecules (amino acids, sugars, bases, drugs): \`molecule\` from SMILES; mark the α carbon or a group with
   \`atoms\`. A hydrogen bond: write that H as \`[H]\` and join it to the N or O with \`interactions\`; with
-  \`"view":"3d"\` join the two O or N atoms and the bond is drawn from the hydrogen, straight. 3D for shape and
+  \`view 3d\` join the two O or N atoms and the bond is drawn from the hydrogen, straight. 3D for shape and
   H-bonding, skeletal for structure.
 - Kinetics (Michaelis–Menten): \`plot\` or \`scatter\`, rate against [S], Vmax and Km in labels or the caption.
 - Mistakes: membranes with no sides named; an inhibitor drawn as an arrow; enzymes used up.
@@ -81,9 +84,11 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Mistakes: forces the object exerts; a "force of motion"; equal arrows for unequal forces.
 - Not yet: circuits, ray diagrams, field lines: use words.
 
-\`\`\`json
-{"type":"solid","title":"Forces on a resting crate","solids":[{"id":"b","box":[1,1,1],"material":"wood","label":"Crate"}],
- "vectors":[{"from":"b","dir":"up","length":1.5,"label":"F_N"},{"from":"b","dir":"down","length":1.5,"label":"F_g"}]}
+\`\`\`figurescript
+solid "Forces on a resting crate"
+solid material=wood box=[1,1,1] id=b label=Crate
+vector from=b dir=up length=1.5 label=F_N
+vector from=b dir=down length=1.5 label=F_g
 \`\`\`
 
 ## Earth science
@@ -109,7 +114,7 @@ things that carry meaning; say the meaning in a label or the caption too.
 - Calculus: \`plot\` with \`steps\` (show one function, then another); f and f′ as two figures on one domain.
 - Statistics: \`histogram\` (bins over numbers, state the width), \`bar\` for categories (from zero), \`scatter\` with
   \`trend\`, \`pie\` only for parts of one whole. No dual axes.
-- Geometry in 3D: \`solid\` with \`dims\`, \`angles\`, \`hidden\` for dashed far edges, \`net\`, \`"views":"three"\`.
+- Geometry in 3D: \`solid\` with \`dims\`, \`angles\`, \`hidden\` for dashed far edges, \`net\`, \`views three\`.
   Vertices as \`points\` with capital letters.
 - Probability tree: \`flow\` \`right\`, probabilities on edges, outcomes at the leaves.
 - Colours: one per object, kept the same across figures; leave them out when nothing differs.

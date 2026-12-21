@@ -241,8 +241,8 @@ describe("a molecule figure", () => {
   });
 
   it("draws the help's example, and every example molecule, with nothing to fix", () => {
-    const inline = /`("smiles":"[^`]*")`/.exec(FIGURES_HELP)![1]!;
-    const result = drawn(`{"type":"molecule",${inline}}`);
+    const example = /```figurescript\n(molecule[\s\S]*?)\n```/.exec(FIGURES_HELP)![1]!;
+    const result = drawn(example);
     expect(result.warnings).toEqual([]);
     expect(result.notes).toEqual([]);
     for (const [name, smiles] of Object.entries(MOLECULES)) {
