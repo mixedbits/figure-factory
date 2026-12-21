@@ -43,7 +43,7 @@ skill, the tool definitions and the Markdown renderers follow. See [`PLAN.md`](P
 
 ## Install
 
-Until the first release, install from GitHub at a tag: `pnpm add github:mixedbits/figurefactory#v0.1.6` (or the same
+Until the first release, install from GitHub at a tag: `pnpm add github:mixedbits/figure-factory#v0.1.6` (or the same
 with `npm install`). The built files are committed under `dist/`, so nothing is built on install. The package is
 marked `private` until the first release, which removes the mark and publishes it to npm.
 
@@ -126,8 +126,8 @@ if (result.ok) {
 
 Until the first release, install the core and the PNG package from GitHub, both at the same tag, with pnpm, the
 core first: the PNG package needs the core beside it and does not fetch it.
-`pnpm add "github:mixedbits/figurefactory#<tag>"`, then
-`pnpm add "github:mixedbits/figurefactory#<tag>&path:/packages/png"`.
+`pnpm add "github:mixedbits/figure-factory#<tag>"`, then
+`pnpm add "github:mixedbits/figure-factory#<tag>&path:/packages/png"`.
 
 ## MCP server
 

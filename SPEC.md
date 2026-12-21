@@ -4,7 +4,7 @@ A spec is one JSON object that says what is in a figure. The engine decides wher
 This page is the format: what is fixed in version 1, and what may still be added. [`HELP.md`](HELP.md) is the same
 format as a model is told to write it, in under 7,000 characters. The machine-readable form is
 [`schema/figure.v1.schema.json`](schema/figure.v1.schema.json) (JSON Schema, draft 2020-12), published at
-`https://raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json`.
+`https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json`.
 
 ## The version
 
