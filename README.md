@@ -1,4 +1,4 @@
-# FigureFactory
+# <img src="docs/icon.svg" width="40" height="40" align="absmiddle" alt=""> FigureFactory
 
 A drawing engine for models. A model writes a small JSON spec that says **what** is in a figure; the engine decides
 where everything goes and how it looks, and gives back an SVG and notes on what a second look would catch.
