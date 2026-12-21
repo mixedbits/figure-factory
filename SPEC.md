@@ -8,6 +8,8 @@ format as a model is told to write it, in under 7,000 characters. The machine-re
 
 ## FigureScript
 
+Start with the [FigureScript guide](docs/figurescript.md) for a walkthrough and runnable examples.
+
 FigureScript is a drawing language for LLMs designed to use fewer tokens. It maps to the same version 1
 data the JSON reader accepts. Both forms use the same validation, rendering and playback code.
 
