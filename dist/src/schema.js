@@ -1,7 +1,7 @@
 import { ARROWS, AXES, BOUNDS, COLORS, CUTS, DIRECTIONS, EDGE_KINDS, FLOW_KINDS, FORMAT_VERSION, ID_PATTERN, LABEL_SIDES, LINK_SIDES, LINK_WITHOUT, MATERIALS, MEASURES, MESSAGE_KINDS, NOT_REPEATED, OBJECTS, PART_FORMATS, PART_SHAPES, ROLE_KINDS, SOLID_COMMON, SOLID_PLACES, SOLID_SHAPE_OPTIONS, SOLID_SHAPES, STATE_KINDS, VECTOR_DIRECTIONS, VIEWS_NAMED, MOLECULE_VIEWS, } from "./format.js";
 import { LIMITS } from "./limits.js";
 /** Where the schema is published: the file at this path of the repository the engine lives in. */
-const SCHEMA_ID = "https://raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json";
+const SCHEMA_ID = "https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json";
 // ---------------------------------------------------------------------------------------------------------------
 // Values
 function ref(name) {

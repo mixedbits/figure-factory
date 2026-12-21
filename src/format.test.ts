@@ -195,7 +195,7 @@ describe("the schema", () => {
     const file = readFileSync(new URL("schema/figure.v1.schema.json", PACKAGE), "utf8");
     expect(file, "run `node scripts/schema.ts`").toBe(JSON.stringify(FIGURE_SCHEMA, null, 2) + "\n");
     expect(FIGURE_SCHEMA["$schema"]).toBe("https://json-schema.org/draft/2020-12/schema");
-    expect(FIGURE_SCHEMA["$id"]).toBe("https://raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json");
+    expect(FIGURE_SCHEMA["$id"]).toBe("https://raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json");
     expect(file.length).toBeLessThan(120_000);
   });
 
@@ -1196,7 +1196,7 @@ describe("the format in writing", () => {
       "left out for want of room is advice",
       "letters, digits, `_` and `-`",
       "`shade`, `texture`",
-      "raw.githubusercontent.com/mixedbits/figurefactory/main/schema/figure.v1.schema.json",
+      "raw.githubusercontent.com/mixedbits/figure-factory/main/schema/figure.v1.schema.json",
     ]) {
       expect(text, said).toContain(said);
     }
