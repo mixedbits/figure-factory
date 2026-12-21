@@ -54,6 +54,12 @@ class LoopBuilder {
     return this.poses.get(key)?.[frame] ?? HOME;
   }
 
+  /** Where a rod's end rides: the pose of what it is on, but a body moved by physics only travels (its rods stay put on it). */
+  private travelAt(key: string, frame: number): PoseState {
+    const pose = this.poseAt(key, frame);
+    return this.cycle.carry.has(key) ? { ...pose, rot: 0, scale: 1 } : pose;
+  }
+
   private add(key: string, origin: Pt, poses: number[]): void {
     if (isStill(poses)) return;
     this.actions.push([POSE, key, 0, this.cycle.period, 0, round(origin.x), round(origin.y), ...poses]);
@@ -80,9 +86,11 @@ class LoopBuilder {
         // A body moved by physics only travels: its label goes along, text and leader, as drawn.
         if (this.cycle.carry.has(key)) {
           const text = follower.key.replace(/^l/, "c");
+          // The label goes where the body goes but does not turn with it.
+          const travel = poses.flatMap((pose) => flat({ ...pose, rot: 0, scale: 1 }));
           for (const one of [follower.key, text]) {
             if (!this.marks.infos.has(one)) continue;
-            this.add(one, origin, poses.flatMap(flat));
+            this.add(one, origin, travel);
             this.fadeAsItLeaves(key, one);
           }
           continue;
@@ -106,10 +114,10 @@ class LoopBuilder {
   private endAt(end: LinkPoint, frame: number): Pt {
     if (end.on === undefined) return end.at;
     const origin = this.marks.infos.get(end.on)?.origin ?? end.at;
-    const own = posed(end.at, origin, this.poseAt(end.on, frame));
+    const own = posed(end.at, origin, this.travelAt(end.on, frame));
     if (end.within === undefined) return own;
     const holder = this.marks.infos.get(end.within)?.origin ?? end.at;
-    return posed(own, holder, this.poseAt(end.within, frame));
+    return posed(own, holder, this.travelAt(end.within, frame));
   }
 
   /** Every rod with an end on something that moves: carried to its first end, turned and stretched to its second. */
