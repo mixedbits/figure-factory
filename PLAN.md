@@ -47,4 +47,5 @@ MCP server**: it holds the core, the player, the PNG option and the MCP server.
 
 ## Project identity
 
-The README pairs the [double-F cube](docs/icon.svg) with the project name. Use the [full logo](docs/logo.svg) on light backgrounds.
+The README introduces OpenMente and explains how chat apps can use MCP or embed the player.
+It pairs the [double-F cube](docs/icon.svg) with the project name. Use the [full logo](docs/logo.svg) on light backgrounds.

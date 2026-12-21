@@ -1,7 +1,11 @@
 # <img src="docs/icon.svg" width="40" height="40" align="absmiddle" alt=""> FigureFactory
 
-A drawing engine for models. A model writes a small JSON spec that says **what** is in a figure; the engine decides
-where everything goes and how it looks, and gives back an SVG and notes on what a second look would catch.
+**FigureFactory is a drawing engine built for [OpenMente](https://github.com/mixedbits/open-mente).**
+It works with any model and any host. Connect the [MCP server](packages/mcp/README.md) to a chat app to draw
+figures in a conversation, or embed the player directly so readers can step through a process and rotate 3D models.
+
+A model writes a small JSON spec describing **what** is in a figure. The engine lays it out and returns an SVG
+with notes on what to check. The core runs locally with no runtime dependencies or network requests.
 
 - Diagrams: `architecture`, `state`, `flow`, `sequence`.
 - Charts: `bar`, `line`, `area`, `scatter`, `pie`, `donut`, `histogram`, `plot`.
@@ -10,9 +14,6 @@ where everything goes and how it looks, and gives back an SVG and notes on what 
 - Molecules: `molecule`, a skeletal formula drawn from SMILES, with marked atoms, hydrogen bonds and reactions, or
   a ball-and-stick model in 3D (`"view": "3d"`) that can be turned.
 - Any of them can be played in steps.
-
-It was made for [OpenMente](https://github.com/mixedbits/open-mente), and works with any model and any host: it runs
-locally, has no runtime dependencies and makes no network request.
 
 **Status: pre-release.** Nothing is published yet. The first release waits for PNG output and the MCP server, so it
 will hold the engine, the player, the PNG option and the MCP server; the command-line tool's other commands, the
