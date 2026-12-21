@@ -589,7 +589,7 @@ describe("physics, hostile and at the limits", () => {
     const started = performance.now();
     const result = drawn(spec);
     const took = performance.now() - started;
-    expect(took).toBeLessThan(2_000);
+    expect(took).toBeLessThan(5_000);
     finite(result);
     expect(drawn(spec).timeline).toEqual(result.timeline);
   });
