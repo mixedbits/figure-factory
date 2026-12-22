@@ -30,6 +30,26 @@ in the [FigureScript guide](docs/figurescript.md).
 Use [compact drawings](docs/figurescript.md#compact-drawings) to generate a grid of parts in one
 `tile` row or send only the changes to a figure already registered with `createFigureLibrary`.
 
+## Chess
+
+The optional [`figurefactory-chess`](packages/chess/README.md) add-on draws chessboards and plays games
+move by move. Start from the opening position or supply a FEN. Use arrows and square highlights to
+explain tactics. For a printed exercise, show a still position or lay out steps as panels.
+
+```figurescript
+chess "The Ruy Lopez"
+moves "e4 e5 Nf3 Nc6"
+step "The bishop attacks the knight that guards e5" moves=Bb5 arrow="b5>c6 c6>e5"
+```
+
+Register the add-on with `createFigures({ kinds: [chess] })`, render the script, and pass the result to
+`mount` for Back, Next and Replay. Moves can use standard algebraic notation (`Nf3`) or square-to-square
+notation (`g1f3`). If a move is illegal, playback stops before it and the result explains which move failed.
+
+Start the MCP server with `--add-on chess` and call `figure_help` with `{"kind":"chess"}` for the syntax.
+Use the [MCP add-on setup](packages/mcp/README.md#add-ons) to install the matching chess package.
+Browse the [chess examples](packages/chess/examples) for openings, tactics, promotion and a full game.
+
 ## An example
 
 ```figurescript

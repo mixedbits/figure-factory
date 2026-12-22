@@ -63,3 +63,5 @@ MCP server**: it holds the core, the player, the PNG option and the MCP server.
 
 The README introduces OpenMente and explains how chat apps can use MCP or embed the player.
 It pairs the [double-F cube](docs/icon.svg) with the project name. Use the [full logo](docs/logo.svg) on light backgrounds.
+
+The [README's chess section](README.md#chess) introduces the add-on with a playable opening, the MCP setup, and examples.
