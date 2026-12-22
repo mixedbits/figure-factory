@@ -30,6 +30,8 @@ A piece goes as it does in the game: a knight in its L, castling the king and th
 the other arrives. Only legal moves are played. At one that isn't, the figure stops, and `mustFix` says which move and what
 that piece could play. The model writes nothing about motion.
 
+The [examples](examples) are ten figures to start from: openings, tactics, mates, the special moves and a whole game.
+
 `figures.helpFor("chess")` is what to give a model before it draws one.
 
 ## The rules

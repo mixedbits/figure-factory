@@ -1,0 +1,4 @@
+chess "Scholar's mate"
+moves "e4 e5 Bc4 Nc6 Qh5"
+step "Queen and bishop both aim at f7" arrow="h5>f7 c4>f7" mark=f7 color=red
+step "Black doesn't see it" moves="Nf6 Qxf7#"

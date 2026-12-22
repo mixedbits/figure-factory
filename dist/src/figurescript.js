@@ -79,8 +79,10 @@ function tokens(line) {
 }
 const bare = /^[a-zA-Z0-9_*.+-]+$/;
 const literal = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)$/;
-function value(token) {
-    if (bare.test(token) && !literal.test(token))
+/** In an add-on's kind a word may have any sign in it but a quote or a bracket: `Rd8#`, `f3>e5`. */
+const plain = /^[^\s"'`{}[\]\\]+$/;
+function value(token, added = false) {
+    if ((added ? plain : bare).test(token) && !literal.test(token))
         return token;
     try {
         return JSON.parse(token);
@@ -113,18 +115,18 @@ function put(target, key, entry) {
         fail("give each field only once");
     target[key] = entry;
 }
-function append(item, fields, args) {
+function append(item, fields, args, added = false) {
     let named = false;
     for (const [index, arg] of args.entries()) {
         const at = arg.indexOf("=");
         if (at > 0 && /^[a-zA-Z]\w*$/.test(arg.slice(0, at))) {
             named = true;
-            put(item, arg.slice(0, at), value(arg.slice(at + 1)));
+            put(item, arg.slice(0, at), value(arg.slice(at + 1), added));
         }
         else {
             if (named || index >= fields.length)
                 fail("quote text with spaces and put key=value options last");
-            put(item, fields[index], value(arg));
+            put(item, fields[index], value(arg, added));
         }
     }
 }
@@ -330,14 +332,14 @@ export function readScript(text, kinds = NO_KINDS) {
             if (!row || (!added && name === "series" && args.length === 1 && args[0].startsWith("["))) {
                 if (args.length !== 1)
                     fail('use one field and one value, e.g. caption "Cache hit"');
-                put(spec, name.toLowerCase() === "version" ? "version" : name, value(args[0]));
+                put(spec, name.toLowerCase() === "version" ? "version" : name, value(args[0], added !== undefined));
                 continue;
             }
             const [list, ...fields] = row;
             if (!args.length)
                 fail(`expected ${name} ${fields.join(" ") || "key=value"}`);
             const item = Object.create(null);
-            append(item, fields, tile ? args.slice(5) : args);
+            append(item, fields, tile ? args.slice(5) : args, added !== undefined);
             if (!lists.has(list)) {
                 const entries = [];
                 put(spec, list, entries);

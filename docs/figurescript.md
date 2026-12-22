@@ -226,6 +226,19 @@ cost of sending the base if the recipient does not already have it.
 The [MCP server](../packages/mcp/README.md#reusable-figures) includes eight templates. Call
 `figure_help` with `{"kind":"figurescript"}` to discover them.
 
+### Play a chess game
+
+With the add-on [`figurefactory-chess`](../packages/chess/README.md), a board is set up and played from the moves alone.
+
+```figurescript
+chess "The Ruy Lopez"
+moves "e4 e5 Nf3 Nc6"
+step "The bishop attacks the knight that guards e5" moves=Bb5 arrow="b5>c6 c6>e5"
+```
+
+Every place is the name of a square. Each move is a step, and a move that can't be played is a must-fix that says what
+that piece could play. Over MCP, start the server with `--add-on chess`.
+
 ## JavaScript
 
 [Install FigureFactory](../README.md#install), then add a target for each figure in your page.

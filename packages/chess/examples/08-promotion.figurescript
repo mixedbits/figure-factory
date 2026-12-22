@@ -1,0 +1,3 @@
+chess "A pawn becomes a queen"
+position "8/2P3k1/8/8/8/8/6K1/8 w - - 0 1"
+moves "c8=Q Kf6 Qc6+"

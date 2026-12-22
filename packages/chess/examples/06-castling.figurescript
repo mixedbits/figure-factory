@@ -1,0 +1,4 @@
+chess "Castling on both sides"
+position "r3k2r/pppq1ppp/8/8/8/8/PPPQ1PPP/R3K2R w KQkq - 0 1"
+step "On the king's side the king goes two squares and the rook jumps over" moves=O-O
+step "On the queen's side it is the same, the other way" moves=O-O-O

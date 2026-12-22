@@ -1,0 +1,4 @@
+chess "En passant"
+position "4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1"
+step "The pawn goes two squares, past White's" moves=d5 mark=d6
+step "White may take it as if it had gone one, but only at once" moves=exd6

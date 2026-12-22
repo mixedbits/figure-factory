@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { createFigures, type renderFigure, WRITTEN_SVG } from "figurefactory";
 import { describe, expect, it } from "vitest";
 import { chess } from "./index.ts";
@@ -177,6 +178,12 @@ describe("moves played in steps", () => {
     expect(drawn({ type: "chess", steps: { moves: "e4" } }).timeline!.steps).toHaveLength(1);
   });
 
+  it("needs no quotes round one move or one arrow", () => {
+    const read = figures.normalise('chess\nposition "6k1/P4ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"\narrow d1>d8\nmoves a8=Q#\nmark d8');
+    expect(read).toMatchObject({ ok: true, spec: { moves: "a8=Q#", arrows: [{ squares: "d1>d8" }] }, warnings: [] });
+    expect(figures.normalise('chess\nposition "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"\nstep Mate moves=Rd8# arrow=d8>g8')).toMatchObject({ ok: true, spec: { steps: [{ caption: "Mate", moves: "Rd8#", arrow: "d8>g8" }] } });
+  });
+
   it("reads past what a written game has beside its moves", () => {
     for (const [moves, sans] of [
       ["1. e4 (1. d4 (1. c4 e5) d5 {x (y}) e5 2. Nf3 1–0", "e4 e5 Nf3"],
@@ -266,4 +273,18 @@ describe("hostile and very long games", () => {
     expect(result.svg.length).toBeLessThan(1_500_000);
     expect(result.notes).toEqual([]);
   });
+});
+
+describe("the examples", () => {
+  const folder = new URL("../examples/", import.meta.url);
+  for (const name of readdirSync(folder)) {
+    it(`draws ${name} without a note, and reads it back as it was`, () => {
+      const script = readFileSync(new URL(name, folder), "utf8");
+      const result = drawn(script);
+      expect(result.notes).toEqual([]);
+      const read = figures.normalise(script);
+      const written = figures.formatSpec(script);
+      expect(read.ok && written.ok && figures.normalise(written.text)).toEqual(read);
+    });
+  }
 });

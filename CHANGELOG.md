@@ -6,6 +6,8 @@
   no global registry. An add-on is written against `figurefactory/kind`. `mount` takes such an engine as `figures`.
 - `figurefactory-chess`: a chessboard on which the moves of a game are played in steps, with arrows and marked squares,
   and the rules of chess as a module of their own.
+- The MCP server draws chess when started with `--add-on chess`. Without it, its tools are as they were.
+- In an add-on's kind, a word with signs in it (`Rd8#`, `f3>e5`) needs no quotes in FigureScript.
 - A result can say where an add-on's things are in the drawing (`places`).
 - A spec of a kind that is an add-on not installed is refused with the name of its package.
 

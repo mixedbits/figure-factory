@@ -122,4 +122,25 @@ describe("figurefactory-mcp over stdio", () => {
     expect(readdirSync(base).sort()).toEqual(["logs", "out"]);
     expect(readdirSync(join(base, "out"))).toHaveLength(7);
   }, 120_000);
+
+  it("draws an add-on's figures when started with it, and loads no other package or file by name", async () => {
+    const base = scratch();
+    mkdirSync(join(base, "logs"));
+    mkdirSync(join(base, "out"), { mode: 0o700 });
+    writeFileSync(join(base, "logs", "network.log"), "");
+    const { client } = await serve(base, ["--add-on", "chess"]);
+    try {
+      const result = (await client.callTool({ name: "draw", arguments: { spec: 'chess\nmoves "e4 e5"' } })) as CallToolResult;
+      expect(result.isError).toBeFalsy();
+      expect(readdirSync(join(base, "out"))).toHaveLength(2);
+      expect(readFileSync(join(base, "logs", "network.log"), "utf8")).toBe("");
+    } finally {
+      await client.close();
+    }
+    for (const name of ["../x.js", "figurefactory-chess", "constructor", "__proto__", ""]) {
+      const refused = run(["--add-on", name], base);
+      expect(refused.status, name).toBe(2);
+      expect(refused.stderr).toMatch(/--add-on (is one of: chess|needs a value)/);
+    }
+  });
 });

@@ -222,6 +222,9 @@ importers:
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
+      figurefactory-chess:
+        specifier: workspace:*
+        version: link:../chess
 
   packages/png:
     dependencies:

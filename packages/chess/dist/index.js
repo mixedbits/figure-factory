@@ -28,7 +28,9 @@ step "The bishop attacks the knight that guards e5" moves="Bb5" arrow="b5>c6 c6>
 - \`position\` is the FEN to start from; without it, the start of a game. One made up to look at may leave pieces out; to play moves it needs both kings.
 - \`arrow "f3>e5 c4>f7"\` draws arrows from square to square; \`mark "e5 f7"\` marks squares. Each takes one \`color\` and stays throughout.
 - \`view black\` shows the board from Black's side. \`squares "e4 h8"\` shows only the part between two corners.
-- \`caption\` as for any figure.`;
+- \`caption\` as for any figure.
+
+To teach: one idea a step. Say in its caption why the move is good, point at the reason with an arrow, and mark what is attacked. For a puzzle, give the position and ask, without the answer in the figure.`;
 export const chess = {
     type: "chess",
     aliases: ["chessboard"],
