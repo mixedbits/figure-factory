@@ -13,7 +13,7 @@ const ROW = { type: "object", properties: { squares: SQUARES, color: { enum: COL
 
 const STEP = {
   type: "object",
-  properties: { caption: { type: "string", minLength: 1, maxLength: LIMITS.note }, moves: { type: "string", minLength: 2, maxLength: MOST.moveText }, arrow: SQUARES, mark: SQUARES, color: { enum: COLORS } },
+  properties: { caption: { type: "string", minLength: 1, maxLength: LIMITS.caption }, moves: { type: "string", minLength: 2, maxLength: MOST.moveText }, arrow: SQUARES, mark: SQUARES, color: { enum: COLORS } },
   additionalProperties: false,
 } as const;
 
@@ -27,7 +27,7 @@ moves "e4 e5 Nf3 Nc6"
 step "The bishop attacks the knight that guards e5" moves="Bb5" arrow="b5>c6 c6>e5"
 \`\`\`
 
-- \`moves\` plays one move a step, as SAN (\`Nf3\`, \`O-O\`, \`e8=Q\`) or from square to square (\`g1f3\`). Only legal moves are played: a wrong one stops the figure there, with a note of what could be.
+- \`moves\` plays one move a step (a longer game, several), as SAN (\`Nf3\`, \`O-O\`, \`e8=Q\`) or from square to square (\`g1f3\`). Only legal moves are played: a wrong one stops the figure there, with a note of what could be.
 - \`step "caption" moves="Nf3 Nc6" arrow="f3>e5" mark="e5" color=red\` plays its moves together, then points at things until the next step. Every part is optional. Steps play on after \`moves\`. At most 40 steps, a move of \`moves\` counting as one.
 - \`position\` is the FEN to start from; without it, the start of a game. One made up to look at may leave pieces out; to play moves it needs both kings.
 - \`arrow "f3>e5 c4>f7"\` draws arrows from square to square; \`mark "e5 f7"\` marks squares. Each takes one \`color\` and stays throughout.

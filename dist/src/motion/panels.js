@@ -27,7 +27,7 @@ function nested(picture, x, y, width) {
     return `<svg x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${n(picture.width)} ${n(picture.height)}">${body}`;
 }
 /** The panels set `columns` to a row, from `top` down. */
-function layPanels(theme, inner, columns, top0, count, pictureAt) {
+function layPanels(theme, inner, columns, top0, count, pictureAt, captionLines) {
     const cell = (inner - GAP * (columns - 1)) / columns;
     let body = "";
     let y = top0;
@@ -38,7 +38,7 @@ function layPanels(theme, inner, columns, top0, count, pictureAt) {
             const picture = pictureAt(first + column, Math.floor(cell));
             const tag = tagOf(first + column);
             const tagWidth = measure(`${tag} `, TYPE.subtitle, 600);
-            const lines = picture.caption === "" ? [""] : wrap(picture.caption, cell - tagWidth, TYPE.subtitle, 400, 3);
+            const lines = picture.caption === "" ? [""] : wrap(picture.caption, cell - tagWidth, TYPE.subtitle, 400, captionLines);
             row.push({ picture, lines, x: SPACE.margin + column * (cell + GAP) });
         }
         const headLines = Math.max(...row.map((entry) => entry.lines.length));
@@ -67,10 +67,11 @@ export function renderStepPanels(theme, id, maxWidth, titles, count, pictureAt, 
     const top = SPACE.margin + head.height;
     // Fewer panels to a row until their text can be read; one to a row is as large as they get.
     let columns = columnsFor(count, inner, options.leastPanel);
-    let laid = layPanels(theme, inner, columns, top, count, pictureAt);
+    const captionLines = options.captionLines ?? 3;
+    let laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines);
     while (columns > 1 && TYPE.node * laid.smallest < READABLE) {
         columns -= 1;
-        laid = layPanels(theme, inner, columns, top, count, pictureAt);
+        laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines);
     }
     if (TYPE.node * laid.smallest < READABLE) {
         const size = Math.round(TYPE.node * laid.smallest * 10) / 10;

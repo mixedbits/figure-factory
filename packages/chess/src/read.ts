@@ -172,6 +172,24 @@ function readArrows(top: Entry, part: Chess["part"], out: Report): Arrow[] {
   return [...arrows.values()];
 }
 
+/** Moves as a game is written down: `3. Bb5 a6 4. Ba4`. */
+function written(game: Game, from: number, to: number): string {
+  const line = game.moves.slice(from, to).map((move, at) => (at > 0 && move.side === "b" ? move.san : move.caption)).join(" ");
+  return line.length <= LIMITS.caption ? line : `${line.slice(0, LIMITS.caption - 1)}…`;
+}
+
+/** The moves of a game a step each, or, when that is more than `most` steps, a whole move or more of both sides each. */
+function grouped(game: Game, most: number): [from: number, to: number][] {
+  const count = game.moves.length;
+  if (count <= most) return game.moves.map((_, k) => [k, k + 1]);
+  // With Black to move first, the first step has one move less, so that each after it begins with White's.
+  const late = game.moves[0]!.side === "b" ? 1 : 0;
+  const size = 2 * Math.ceil((count + late) / most / 2);
+  const groups: [number, number][] = [];
+  for (let from = -late; from < count; from += size) groups.push([Math.max(0, from), Math.min(count, from + size)]);
+  return groups;
+}
+
 /**
  * What is played: `moves`, a step each, and then the steps. A move that can't be played ends it there, since every
  * move after it was meant for another board; the figure says which move, and is drawn up to it.
@@ -183,7 +201,7 @@ function readSteps(top: Entry, position: Position, part: Chess["part"], out: Rep
     const { words, wrong: cut } = wordsOfMoves(value, MOST.moveText);
     const from = game.moves.length;
     let wrong = playOut(game, words.slice(0, Math.min(most, MOST.moves - from)));
-    if (wrong === undefined && words.length > game.moves.length - from) wrong = `has more moves than a figure has room for (${most} here, ${MOST.moves} in all): group moves with step, or start from a later position`;
+    if (wrong === undefined && words.length > game.moves.length - from) wrong = `has more moves than a figure has room for (${most} here, ${MOST.moves} in all): start from a later position`;
     wrong ??= cut;
     if (wrong !== undefined) out.leftOut(where, `${wrong}; the board is drawn up to there`);
     return { sans: game.moves.slice(from).map(({ san }) => san), stopped: wrong !== undefined };
@@ -191,15 +209,18 @@ function readSteps(top: Entry, position: Position, part: Chess["part"], out: Rep
   const line = top.raw("moves");
   let stopped = false;
   if (line !== undefined) {
-    const read = played(line, "moves", MOST.steps);
+    const read = played(line, "moves", MOST.moves);
     stopped = read.stopped;
-    read.sans.forEach((_, k) => steps.push({ caption: game.moves[k]!.caption, moves: [k, k + 1], arrows: [], marks: [] }));
+    const beside = top.raw("steps");
+    for (const [from, to] of grouped(game, MOST.steps - Math.min(MOST.steps / 2, Array.isArray(beside) ? beside.length : 0))) {
+      steps.push({ caption: written(game, from, to), moves: [from, to], arrows: [], marks: [] });
+    }
     if (read.sans.length > 0) top.put("moves", read.sans.join(" "));
   }
   const list = stopped ? undefined : top.raw("steps");
   // One step alone may stand without its list.
   const raw = list === undefined ? [] : Array.isArray(list) ? list : [list];
-  const written: Bag[] = [];
+  const kept: Bag[] = [];
   for (const [k, given] of raw.entries()) {
     const where = `steps[${k}]`;
     if (steps.length >= MOST.steps) {
@@ -226,15 +247,16 @@ function readSteps(top: Entry, position: Position, part: Chess["part"], out: Rep
       const marked = addMarks(marks, { words: wordsOf(entry.raw("mark"), `${where}.mark`, out), hue, where: `${where}.mark` }, part, out);
       if (marked.length > 0) entry.put("mark", marked.join(" "));
     }
-    const caption = entry.text("caption", LIMITS.note);
+    const caption = entry.text("caption", LIMITS.caption);
+    const said = entry.raw("caption");
+    if (typeof said === "string" && said.trim().length > LIMITS.caption && caption.endsWith("…")) out.note(`${where}.caption`, `is longer than the ${LIMITS.caption} characters there is room for, and is cut: say less, or in two steps`);
     if (caption !== "" || read.sans.length > 0 || arrows.size > 0 || marks.size > 0) {
-      const own = game.moves.slice(from).map((move, at) => (at > 0 && move.side === "b" ? move.san : move.caption)).join(" ");
-      steps.push({ caption: caption || own.slice(0, LIMITS.note), moves: [from, game.moves.length], arrows: [...arrows.values()], marks: [...marks.values()] });
-      if (entry.canon !== undefined) written.push(entry.canon);
+      steps.push({ caption: caption || written(game, from, game.moves.length), moves: [from, game.moves.length], arrows: [...arrows.values()], marks: [...marks.values()] });
+      if (entry.canon !== undefined) kept.push(entry.canon);
     }
     if (read.stopped) break;
   }
-  if (written.length > 0) top.put("steps", written);
+  if (kept.length > 0) top.put("steps", kept);
   return { game, steps };
 }
 

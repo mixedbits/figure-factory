@@ -129,9 +129,10 @@ the player, the figure is a still after the last move, and `stepsAsPanels` gives
 most, as for any figure, spread evenly over a longer game.
 
 A chess figure has at most 40 steps, which is the most the player plays: each move of `moves` is one, and a `step` is one
-however many moves it has (at most 40, and 200 in all). Measured on 2026-12-22: 33 moves in 33 steps, a whole game, are
-158 characters to write, 28 KB of SVG and 2 ms to draw, so the 20 steps of other figures would save little here. A longer
-game is grouped with `step`, or starts from a later `position`.
+however many moves it has (at most 40, and 200 in all). When `moves` has more than there is room for, each of its steps
+plays a whole move of both sides, or more: a model never has to send a long game twice. Measured on 2026-12-22: 33 moves in 33 steps, a whole game, are
+158 characters to write, 28 KB of SVG and 2 ms to draw, so the 20 steps of other figures would save little here. A caption may be 320 characters long, since
+it is the lesson; a longer one is cut, with advice that says so.
 
 ## What it costs a model
 
