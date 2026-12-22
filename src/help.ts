@@ -196,6 +196,11 @@ Use no spaces around =. Inside arrays and objects quote keys and text, e.g. \`st
 Add that line after the example to highlight Pay. For a syntax error, check the reported line first.
 Request the figure type for its rows, steps for playback or motion for animation.
 
+For a library-backed figure, write \`use name\` then only changes, one per line. The bundled MCP server
+provides engine, pegs, spring, pendulum, heart, water, earth and glucose. Example: \`use engine\` then
+\`motion.period 3\` on the next line. Change the title with \`title "My title"\`. Paths use existing fields,
+zero-based indices and original JSON units. Each call starts fresh from the template.
+
 ## Diagrams: \`architecture\`, \`state\`, \`flow\`
 
 \`\`\`figurescript
@@ -349,6 +354,9 @@ indigo, purple, pink, grey, dark, white.
 
 Label what matters (6–12). Maps are not a strength: use blobs, a flow.
 
+- \`tile 10 6 10 13 ellipse metal [5,10,2] id=p0\` draws 10 columns and 6 rows. Use columns, rows, dx, dy,
+  then a rect, ring, sector or ellipse. Use integer origins and spacing, at most 80 parts total. An optional
+  id must end with a number that increments across each row. No nested repeat or anchor.
 - \`tree wood [x,y]\` with \`angle\`, \`length\`, \`depth\` (1–5), \`spread\`, \`width\`: a branching tree.
 
 ## 3D: \`solid\`

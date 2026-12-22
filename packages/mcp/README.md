@@ -20,6 +20,20 @@ locally over stdio: it listens on nothing, makes no network request and writes o
 If a line fails to parse, the server reports its number and suggests the relevant help topic.
 For a rendered figure, act on must-fix notes before showing it.
 
+## Reusable figures
+
+The server loads eight templates locally at startup. Pass a name and any changes to `draw`. For example,
+this sets a four-stroke engine cycle to three seconds.
+
+```json
+{"spec":"use engine\nmotion.period 3"}
+```
+
+Choose `engine`, `pegs`, `pendulum` or `spring` for motion, `water` or `heart` for stepped illustrations,
+`earth` for a cutaway or `glucose` for a 3D molecule. Add a title with a line like `title "Carbon cycle"`.
+Each request starts from the original template. For a fresh drawing, send ordinary FigureScript.
+See the [library guide](../../docs/figurescript.md#reuse-a-figure).
+
 ## Tools
 
 - **`draw`**: `spec` (multiline FigureScript, also accepts JSON text or an object), and optionally `theme` (`light`, `dark`), `width`

@@ -3,7 +3,7 @@ import { ALL_TYPES, ARROWS, BOUNDS, CHART_TYPES, COLOR_ALIASES, COLORS, DIRECTIO
 import { LIMITS } from "./limits.js";
 import { isBag, listOf, numberOf, textOf, wordOf } from "./read.js";
 import { clamped, Entry, NO_ALIASES, readName, titlesOf } from "./reading.js";
-import { readScript } from "./figurescript.js";
+import { readScript, ScriptData } from "./figurescript.js";
 import { readJson } from "./repair.js";
 import { quoted, Report, shown } from "./report.js";
 import { readMotion } from "./motion/steps.js";
@@ -787,7 +787,8 @@ function trimmed(text) {
 /** Reads a spec given as FigureScript, JSON text or as the value parsed from it, saying what it found into `out`. */
 export function readSpec(given, out) {
     let input = given;
-    let value = given;
+    const prepared = ScriptData.unwrap(given);
+    let value = prepared ?? given;
     if (typeof input === "string") {
         if (input.length > LIMITS.input) {
             out.error("spec", `is ${input.length} characters; the limit is ${LIMITS.input}`);
@@ -818,7 +819,7 @@ export function readSpec(given, out) {
         out.error("spec", 'must be a JSON object with a "type"');
         return undefined;
     }
-    if (typeof given !== "string" && !valueFits(value, out))
+    if (typeof given !== "string" && !prepared && !valueFits(value, out))
         return undefined;
     out.ids.source = value;
     // The version comes first: nothing else of a spec means anything until it is known which format it is in.

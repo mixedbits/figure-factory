@@ -1,6 +1,26 @@
 import { ALL_TYPES, OBJECTS, PART_SHAPE_ALIASES } from "./format.ts";
+import { LIMITS } from "./limits.ts";
+import { expandTile, tileAt } from "./tiles.ts";
 
 type Bag = Record<string, unknown>;
+/** Internal, already size-checked FigureScript data. The private brand cannot be
+ * supplied in model text. It keeps large numeric tables on the text size budget. */
+export class ScriptData {
+  readonly #data: Bag;
+
+  constructor(data: Bag) {
+    this.#data = data;
+  }
+
+  static unwrap(input: unknown): Bag | undefined {
+    return input !== null && typeof input === "object" && #data in input ? input.#data : undefined;
+  }
+
+  toJSON(): Bag {
+    return this.#data;
+  }
+}
+
 type Row = readonly [list: string, ...fields: string[]];
 
 // A row appends to a v1 list. Only the leading fields are positional. The same
@@ -68,6 +88,21 @@ function value(token: string): unknown {
   } catch {
     return fail("use a word, a double-quoted string or a JSON value");
   }
+}
+
+/** Read one edit value with the same nesting and quoting limits as a row. */
+export function editValue(text: string): unknown {
+  const words = tokens(text);
+  if (words.length !== 1) fail("expected a single value");
+  const parsed = value(words[0]!);
+  // tokens has already bounded container depth. Overflow inside a series must
+  // never turn into a chart gap when that series is written as JSON.
+  function finite(v: unknown): boolean {
+    if (typeof v === "number") return Number.isFinite(v);
+    return v === null || typeof v !== "object" || Object.values(v).every(finite);
+  }
+  if (!finite(parsed)) fail("expected finite numbers");
+  return parsed;
 }
 
 function put(target: Bag, key: string, entry: unknown): void {
@@ -176,7 +211,9 @@ export function readScript(text: string): Result | undefined {
         factor = Number(args[0]) / 100;
         continue;
       }
-      const row = rows.get(name);
+      const tile = name === "tile" && type === "illustration";
+      const row = rows.get(tile ? args[4] ?? "" : name);
+      if (tile && row?.[0] !== "parts") fail("tile expects columns rows dx dy and a shape");
       if (!row || (name === "series" && args.length === 1 && args[0]!.startsWith("["))) {
         if (args.length !== 1) fail('use one field and one value, e.g. caption "Cache hit"');
         put(spec, name.toLowerCase() === "version" ? "version" : name, value(args[0]!));
@@ -185,17 +222,23 @@ export function readScript(text: string): Result | undefined {
       const [list, ...fields] = row;
       if (!args.length) fail(`expected ${name} ${fields.join(" ") || "key=value"}`);
       const item: Bag = Object.create(null);
-      append(item, fields, args);
+      append(item, fields, tile ? args.slice(5) : args);
       if (!lists.has(list)) {
         const entries: Bag[] = [];
         put(spec, list, entries);
         lists.set(list, entries);
       }
       const scaled = factor > 1 && (list === "parts" || list === "flows");
-      lists.get(list)!.push(scaled ? geometry(item, n => {
+      const entries = lists.get(list)!;
+      if (!scaled && !tile) {
+        entries.push(item);
+        continue;
+      }
+      const items = tile ? expandTile(args.slice(0, 5), item, LIMITS.parts - entries.length) : [item];
+      for (const part of items) entries.push(scaled ? geometry(part, n => {
         if (!Number.isSafeInteger(n)) fail("use whole numbers for grid coordinates");
         return n / factor;
-      }) : item);
+      }) : part);
     }
     return { ok: true, value: spec, repairs: [] };
   } catch (error) {
@@ -204,7 +247,7 @@ export function readScript(text: string): Result | undefined {
   }
 }
 
-function encode(v: unknown): string {
+export function encode(v: unknown): string {
   if (typeof v === "string" && bare.test(v) && !literal.test(v)) return v;
   return JSON.stringify(v);
 }
@@ -235,8 +278,14 @@ export function writeScript(spec: Bag): string {
     if (command && Array.isArray(entry) && entry.length && entry.every((item) =>
       item && typeof item === "object" && !Array.isArray(item) && Object.keys(item).length > 0)) {
       const scaled = grid !== 100 && (key === "parts" || key === "flows");
-      for (const item of entry) {
-        lines.push(writeRow(command, scaled ? geometry(item, n => Math.round(n * (grid / 100))) : item));
+      const items = scaled ? entry.map(item => geometry(item, n => Math.round(n * (grid / 100)))) : entry;
+      for (let i = 0; i < items.length; i++) {
+        const tile = key === "parts" ? tileAt(items, i) : undefined;
+        const row = writeRow(command, items[i]);
+        if (tile) {
+          lines.push(`tile ${tile.columns} ${tile.rows} ${tile.dx} ${tile.dy} ${row}`);
+          i += tile.rows * tile.columns - 1;
+        } else lines.push(row);
       }
     } else {
       lines.push(key + " " + encode(entry));

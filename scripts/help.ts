@@ -59,3 +59,21 @@ const recipeLines = [
 ];
 writeFileSync(new URL("../src/recipes.ts", import.meta.url), recipeLines.join("\n"));
 console.log(`RECIPES ${[...recipes].length} characters`);
+
+// Bake the server's teaching templates into its own package. The core ships without example data.
+const templates = {
+  engine: "loops/3-four-stroke-cycle",
+  pegs: "loops/12-plinko",
+  spring: "loops/8-damped-spring",
+  pendulum: "loops/1-pendulum",
+  heart: "motion/5-heart",
+  water: "motion/7-water-cycle",
+  earth: "solid-05-earth",
+  glucose: "molecule-09-glucose-3d",
+};
+const sources = Object.entries(templates).map(([name, file]) => {
+  const source = JSON.parse(readFileSync(new URL(`../examples/${file}.json`, import.meta.url), "utf8"));
+  return `  ${name}: ${JSON.stringify(JSON.stringify(source))},`;
+});
+writeFileSync(new URL("../packages/mcp/src/templates.ts", import.meta.url),
+  ["/** Generated from examples by scripts/help.ts. */", "export const templates = {", ...sources, "};", ""].join("\n"));

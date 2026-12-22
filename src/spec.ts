@@ -29,7 +29,7 @@ import {
 import { LIMITS } from "./limits.ts";
 import { type Bag, isBag, listOf, numberOf, textOf, wordOf } from "./read.ts";
 import { clamped, Entry, NO_ALIASES, readName, titlesOf } from "./reading.ts";
-import { readScript } from "./figurescript.ts";
+import { readScript, ScriptData } from "./figurescript.ts";
 import { readJson } from "./repair.ts";
 import { quoted, Report, shown } from "./report.ts";
 import { type MotionDraft, readMotion } from "./motion/steps.ts";
@@ -874,7 +874,8 @@ function trimmed(text: string): string {
 /** Reads a spec given as FigureScript, JSON text or as the value parsed from it, saying what it found into `out`. */
 export function readSpec(given: unknown, out: Report): FigureSpec | undefined {
   let input = given;
-  let value = given;
+  const prepared = ScriptData.unwrap(given);
+  let value = prepared ?? given;
   if (typeof input === "string") {
     if (input.length > LIMITS.input) {
       out.error("spec", `is ${input.length} characters; the limit is ${LIMITS.input}`);
@@ -903,7 +904,7 @@ export function readSpec(given: unknown, out: Report): FigureSpec | undefined {
     out.error("spec", 'must be a JSON object with a "type"');
     return undefined;
   }
-  if (typeof given !== "string" && !valueFits(value, out)) return undefined;
+  if (typeof given !== "string" && !prepared && !valueFits(value, out)) return undefined;
   out.ids.source = value;
   // The version comes first: nothing else of a spec means anything until it is known which format it is in.
   if (!readVersion(value, out)) return undefined;

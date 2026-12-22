@@ -4,7 +4,7 @@ FigureScript is a drawing language for LLMs designed to use fewer tokens. Each r
 FigureFactory handles layout, styling and labels. The same source can produce an SVG, a picture in chat
 or an interactive figure in a browser.
 
-[Syntax](#syntax) · [Examples](#examples) · [JavaScript](#javascript) · [MCP](#mcp) · [Troubleshooting](#troubleshooting)
+[Syntax](#syntax) · [Examples](#examples) · [Compact drawings](#compact-drawings) · [JavaScript](#javascript) · [MCP](#mcp) · [Troubleshooting](#troubleshooting)
 
 ## Your first figure
 
@@ -166,6 +166,57 @@ view 3d
 ```
 
 Mount the figure to rotate it by dragging. Omit `view 3d` for a skeletal formula.
+
+## Compact drawings
+
+### Repeat a shape
+
+Use `tile` to draw regularly spaced shapes. This standalone script draws 60 individually addressable pegs.
+
+```figurescript
+illustration
+tile 10 6 10 13 ellipse metal [5,10,2] id=p0
+```
+
+The first two numbers give the column and row counts. The next two give horizontal and vertical spacing.
+The first centre is at (5, 10). The last centre is at (95, 75). The ids run from `p0` to `p59` in row
+order, so a step can focus on a single peg. Use a regular row for a part that differs from the others.
+
+The writer detects matching rectangles, ellipses, rings and sectors automatically. The example above
+uses 24 tokens compared with 782 for 60 separate ellipse rows with the same ids, measured with
+`o200k_base`. The savings depend on repetition. A chart full of distinct measurements still needs its data.
+
+### Reuse a figure
+
+If an app draws variants of the same figure, register the base once. Give the model the names and fields
+it can change. The model can then return just the changes for a new drawing.
+
+```js
+import { createFigureLibrary } from "figurefactory";
+
+const figures = createFigureLibrary({
+  pegs: `illustration
+tile 10 6 10 13 ellipse metal [5,10,2] id=p0`
+});
+
+const edit = `use pegs
+parts.12.material red`;
+const picture = figures.renderFigure(edit);
+const portable = figures.formatSpec(edit, "full");
+const expanded = figures.formatSpec(edit, "json");
+```
+
+This changes only the thirteenth peg. Each call starts from the registered figure. Paths follow the
+expanded JSON, with zero-based indices. Use the original 0–100 coordinates for edits to illustration
+geometry, even if the base uses a finer grid. Check the expanded JSON to find valid fields.
+
+`figures.formatSpec(input)` compares the standalone script with changes against registered figures of
+the same type and returns the shortest in characters. Use `"full"` for a portable script that works in
+another host without the library. A `use` call needs the same template on the receiving side. Count the
+cost of sending the base if the recipient does not already have it.
+
+The [MCP server](../packages/mcp/README.md#reusable-figures) includes eight templates. Call
+`figure_help` with `{"kind":"figurescript"}` to discover them.
 
 ## JavaScript
 

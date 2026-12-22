@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { FIGURES_BRIEF, HELP_KINDS, helpFor, LIMITS, RECIPE_SUBJECTS, recipeFor, renderFigure } from "figurefactory";
 import { defaultOutDir, type OutDir, prepareOutDir, prune, saveFigure } from "./out.ts";
 import { encoded } from "./notes.ts";
+import { templates } from "./templates.ts";
 import { createFigureServer, type FigureServerOptions, TOOLS } from "./server.ts";
 
 /**
@@ -110,6 +111,24 @@ describe("the tools", () => {
     expect(missing).not.toContain("nodes[1] is not a node");
     const crafted = { type: "flow", nodes: [{ id: "a" }], edges: [{ from: "a", to: "absent" }], "\nInjected line\n": [{ id: "absent" }] };
     expect(textOf(await call(client, "draw", { spec: crafted }))).not.toContain("\nInjected line\n");
+  });
+
+  it("lists usable local templates and refuses unknown or unsafe changes", async () => {
+    const { client } = await connect();
+    const help = textOf(await call(client, "figure_help", {kind:"figurescript"}));
+    for (const name of Object.keys(templates)) {
+      expect(help).toContain(name);
+      expect((await call(client, "draw", { spec: "use " + name })).isError, name).toBeFalsy();
+    }
+    const changed = await call(client, "draw", { spec: "use engine\nmotion.period 3" });
+    expect(changed.isError).toBeFalsy();
+    expect(imagesOf(changed)).toHaveLength(1);
+    for (const spec of ["use constructor","use ../engine","use engine\n__proto__.UNTRUSTED x","use engine\nversion 2"]) {
+      const result = await call(client, "draw", { spec });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).not.toContain("UNTRUSTED");
+      expect(imagesOf(result)).toHaveLength(0);
+    }
   });
 
   it("figure_help gives one kind's instructions, or the list of kinds", async () => {
