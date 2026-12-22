@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## figurefactory 0.3.0, figurefactory-chess 0.3.0, figurefactory-mcp 0.3.0, figurefactory-png 0.3.0 (2026-12-22)
 
 - Kinds from add-ons: `createFigures({ kinds, library })` gives an engine that also knows the kinds it is handed, with
   no global registry. An add-on is written against `figurefactory/kind`. `mount` takes such an engine as `figures`.
 - `figurefactory-chess`: a chessboard on which the moves of a game are played in steps, with arrows and marked squares,
   and the rules of chess as a module of their own.
-- The MCP server draws chess when started with `--add-on chess`. Without it, its tools are as they were.
+- The MCP server draws chess when started with `--add-on chess`; the package comes with it. Without the option, its tools are as they were.
 - In an add-on's kind, a word with signs in it (`Rd8#`, `f3>e5`) needs no quotes in FigureScript. One with an `=` in it
   needs them where a row's first values stand without a name, since `a=b` there names a field.
 - A result can say where an add-on's things are in the drawing (`places`).

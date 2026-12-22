@@ -213,18 +213,18 @@ importers:
         specifier: 2.6.0
         version: 2.6.0
       figurefactory:
-        specifier: workspace:0.2.0
+        specifier: workspace:0.3.0
         version: link:../..
+      figurefactory-chess:
+        specifier: workspace:0.3.0
+        version: link:../chess
       figurefactory-png:
-        specifier: workspace:0.2.0
+        specifier: workspace:0.3.0
         version: link:../png
     devDependencies:
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
-      figurefactory-chess:
-        specifier: workspace:*
-        version: link:../chess
 
   packages/png:
     dependencies:

@@ -1,6 +1,6 @@
 {
   "name": "figurefactory",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A drawing engine for LLMs. FigureScript in, SVG and notes out. Diagrams, charts, illustrations and 3D, in steps.",
   "license": "Apache-2.0",

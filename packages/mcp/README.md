@@ -76,8 +76,8 @@ figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--
 - `--show-paths`: `draw` gives the saved files' full paths; by default only their names, so the model is not told
   where the directory is.
 
-- `--add-on chess`: the server also draws chessboards, with the package
-  [`figurefactory-chess`](../chess/README.md) beside it (in a clone of the repository it is). `figure_help` then lists
+- `--add-on chess`: the server also draws chessboards, with [`figurefactory-chess`](../chess/README.md), which comes
+  with it and is not loaded otherwise. `figure_help` then lists
   `chess`, and the description of `draw` names it. Without the option the tools are as they were.
 
 Under Node's permission model the server needs `--allow-fs-write` for its directory, and `--allow-child-process`,

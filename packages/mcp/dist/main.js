@@ -31,7 +31,7 @@ Usage: figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <
   --keep <n>      the most figures kept in the directory, 200 by default; the oldest are removed (0: no limit)
   --max-mb <n>    the most megabytes of figures kept, 500 by default (0: no limit)
   --show-paths    give the model the saved files' full paths, not only their names
-  --add-on <name> also draw what an add-on draws, if its package is installed: ${Object.keys(ADD_ONS).join(", ")}
+  --add-on <name> also draw what an add-on draws: ${Object.keys(ADD_ONS).join(", ")}
   --help          this text
 
 It listens on nothing, makes no network request and writes only into the --out directory.`;
