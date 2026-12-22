@@ -95,7 +95,8 @@ needsRevision(result); // whether to ask the writer again, once
   drawn with nothing a PDF converter commonly drops (no filter, no `paint-order`).
 
 - `createFigures({ kinds, library })` gives an engine that also knows kinds of figure from add-ons, with the same
-  functions. See [add-ons](docs/add-ons.md).
+  functions. See [add-ons](docs/add-ons.md). [`figurefactory-chess`](packages/chess/README.md) is one: chessboards on which
+  the moves of a game are played.
 
 No runtime dependencies. Nothing in a spec is run or becomes markup: it is parsed as data, validated against closed
 lists and hard limits, and all text is escaped.

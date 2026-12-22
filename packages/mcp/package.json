@@ -27,7 +27,16 @@
     "figurefactory": "workspace:0.2.0",
     "figurefactory-png": "workspace:0.2.0"
   },
+  "peerDependencies": {
+    "figurefactory-chess": "0.2.0"
+  },
+  "peerDependenciesMeta": {
+    "figurefactory-chess": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "figurefactory-chess": "workspace:*",
     "@modelcontextprotocol/client": "2.6.0"
   }
 }

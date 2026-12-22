@@ -32,6 +32,12 @@ describe("a kind from an add-on", () => {
     expect(figures.normalise({ type: "Abacus", items: [{ id: "a", at: 1 }] })).toMatchObject({ ok: true, spec: { type: "beads", beads: [{ id: "a", at: 1 }] } });
   });
 
+  it("may have signs in a word that needs no quotes, as the core's kinds may not", () => {
+    expect(figures.normalise("beads\nnode a>b# 1\ndrive One! bead=a>b# to=2")).toMatchObject({ ok: true, spec: { beads: [{ id: "a>b#", at: 1 }], slides: [{ caption: "One!", bead: "a>b#", to: 2 }] } });
+    for (const line of ['node "a 1', "node a{ 1", "node a' 1", "node [a 1"]) expect(figures.normalise(`beads\n${line}`).ok, line).toBe(false);
+    expect(figures.normalise("flow\nnode a>b A").ok).toBe(false);
+  });
+
   it("is checked against the instance's schema, and not the core's", () => {
     const read = figures.normalise(SCRIPT);
     expect(read.ok && figures.checkSpec(read.spec)).toEqual([]);

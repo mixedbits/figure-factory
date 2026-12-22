@@ -1,0 +1,4 @@
+chess "Mate on the back rank"
+position "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"
+step "The king's own pawns shut it in" mark="f7 g7 h7"
+step "The rook gives mate" moves=Rd8# arrow="d8>g8" color=red

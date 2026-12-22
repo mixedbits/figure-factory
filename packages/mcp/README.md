@@ -55,7 +55,7 @@ The description of `draw` is the engine's short brief, so the tools cost few tok
 ## Options
 
 ```
-figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--show-paths]
+figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--show-paths] [--add-on <name>]
 ```
 
 - `--out <dir>` (or the environment variable `FIGUREFACTORY_MCP_OUT`): where figures are saved, made if missing.
@@ -75,6 +75,10 @@ figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--
 - `--timeout <ms>`: how long a PNG may take, from 100 to 30,000; 10,000 by default. A tool's input cannot change it.
 - `--show-paths`: `draw` gives the saved files' full paths; by default only their names, so the model is not told
   where the directory is.
+
+- `--add-on chess`: the server also draws chessboards, with the package
+  [`figurefactory-chess`](../chess/README.md) beside it (in a clone of the repository it is). `figure_help` then lists
+  `chess`, and the description of `draw` names it. Without the option the tools are as they were.
 
 Under Node's permission model the server needs `--allow-fs-write` for its directory, and `--allow-child-process`,
 `--allow-worker` and `--allow-addons`: the PNG is drawn in processes apart so it can be stopped, and resvg is a native

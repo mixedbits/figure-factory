@@ -1,0 +1,3 @@
+chess "The Ruy Lopez"
+moves "e4 e5 Nf3 Nc6"
+step "The bishop attacks the knight that guards e5" moves=Bb5 arrow="b5>c6 c6>e5"

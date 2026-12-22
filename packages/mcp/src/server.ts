@@ -3,7 +3,7 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { type CallToolResult, Server, type Tool } from "@modelcontextprotocol/server";
 import { templates } from "./templates.ts";
-import { createFigureLibrary, FIGURES_BRIEF, HELP_KINDS, helpFor, RECIPE_SUBJECTS, recipeFor, renderFigure, type RenderOptions } from "figurefactory";
+import { createFigures, type FigureKind, FIGURES_BRIEF, HELP_KINDS, RECIPE_SUBJECTS, recipeFor, type renderFigure, type RenderOptions } from "figurefactory";
 import type { toPng } from "figurefactory-png";
 import { QUOTED_IS_DATA, placesOf, safeMessage } from "./notes.ts";
 import { type OutDir, prune, saveFigure } from "./out.ts";
@@ -28,6 +28,8 @@ export interface FigureServerOptions {
   showPaths?: boolean;
   /** Estimates a PNG's cost in ms (`pngCost` by default); a test may give one that misjudges. */
   costOf?: (svg: string, width: number, height: number) => number;
+  /** Kinds of figure from add-ons, which the server then draws and teaches beside the engine's own. */
+  addOns?: readonly FigureKind[];
   /** Loads the PNG package; a test may give one that fails, as when it is not installed. */
   loadPng?: () => Promise<{ toPng: typeof toPng }>;
 }
@@ -56,13 +58,11 @@ const COSTLY_AT_ONCE = Math.max(1, DRAWERS - 1);
 /** The start of the PNG package's note for a picture that took longer than its time. */
 const LATE = "png: took more than";
 
-const library = createFigureLibrary(templates);
-const KINDS = HELP_KINDS.join(", ");
-
-export const TOOLS: Tool[] = [
+/** The tools, for the kinds the server has help for: `added` are those of add-ons. */
+export const toolsFor = (added: readonly string[] = []): Tool[] => [
   {
     name: "draw",
-    description: `${FIGURES_BRIEF}\nCall \`figure_help\` with the kind for its syntax and a working example. Send the adapted lines as spec. Revise once for must-fix notes. For a short preset, start with "use" and one of ${Object.keys(templates).join(", ")}.`,
+    description: `${FIGURES_BRIEF}\nCall \`figure_help\` with the kind for its syntax and a working example. Send the adapted lines as spec. Revise once for must-fix notes. For a short preset, start with "use" and one of ${Object.keys(templates).join(", ")}.${added.length === 0 ? "" : ` Also a type here: ${added.join(", ")}.`}`,
     inputSchema: {
       type: "object",
       properties: {
@@ -81,12 +81,14 @@ export const TOOLS: Tool[] = [
     description: "Use kind 'figurescript' for presets and the grammar or a type for its rows. Copy the example into draw, adapting its labels and data. Add a subject for drawing conventions.",
     inputSchema: {
       type: "object",
-      properties: { kind: { type: "string", enum: [...HELP_KINDS] }, subject: { type: "string", enum: [...RECIPE_SUBJECTS] } },
+      properties: { kind: { type: "string", enum: [...HELP_KINDS, ...added] }, subject: { type: "string", enum: [...RECIPE_SUBJECTS] } },
       required: ["kind"],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
 ];
+
+export const TOOLS: Tool[] = toolsFor();
 
 type Bag = Record<string, unknown>;
 type PngModule = { toPng: typeof toPng };
@@ -171,6 +173,9 @@ export function notesText(made: { mustFix: string[]; advice: string[]; warnings:
 /** Creates the server; connect it to a transport (`StdioServerTransport`) to serve. */
 export function createFigureServer(given: FigureServerOptions): Server {
   const outDir = given.outDir;
+  const added = given.addOns ?? [];
+  const figures = createFigures({ kinds: added, library: templates });
+  const tools = toolsFor(added.map(({ type }) => type));
   const keep = within(given.keep ?? 200, 0, 1_000_000);
   const maxBytes = within(given.maxMb ?? 500, 0, 1_000_000) * 1024 * 1024;
   const timeout = within(given.timeout ?? DEFAULT_TIMEOUT, 100, 30_000);
@@ -223,7 +228,7 @@ export function createFigureServer(given: FigureServerOptions): Server {
     const end = await renders.take(sizeOf(args["spec"]));
     let result: ReturnType<typeof renderFigure>;
     try {
-      result = library.renderFigure(args["spec"], options);
+      result = figures.renderFigure(args["spec"], options);
     } finally {
       setImmediate(end);
     }
@@ -231,7 +236,7 @@ export function createFigureServer(given: FigureServerOptions): Server {
       const safe = (items: string[]) => items.map((item) => safeMessage(item, places));
       const lines = ["Refused: the spec could not be drawn, so nothing was drawn or saved.", QUOTED_IS_DATA, ...list("Errors:", safe(result.errors)), ...list("Read differently:", safe([...result.warnings, ...ignored]))];
       const first = typeof args["spec"] === "string" ? /^(?:```figurescript\s+)?([a-z]+)(?=\s|$)/i.exec(args["spec"].trimStart())?.[1]?.toLowerCase() : undefined;
-      const kind = first && HELP_KINDS.includes(first) ? first : "figurescript";
+      const kind = first && figures.helpKinds.includes(first) ? first : "figurescript";
       lines.push(`Call figure_help with {"kind":"${kind}"} for a working FigureScript example. Pass the lines as draw.spec.`);
       return { isError: true, content: [text(lines.join("\n"))] };
     }
@@ -279,20 +284,20 @@ export function createFigureServer(given: FigureServerOptions): Server {
   }
 
   function help(args: Bag): CallToolResult {
-    const kindHelp = helpFor(args["kind"]);
+    const kindHelp = figures.helpFor(args["kind"]);
     if (args["subject"] === undefined) return { content: [text(kindHelp)] };
     const recipe = recipeFor(args["subject"]) ?? `No recipe for that subject. Subjects: ${RECIPE_SUBJECTS.join(", ")}.`;
     return { content: [text(`${recipe}\n\n${kindHelp}`)] };
   }
 
   const server = new Server({ name: "figurefactory", version: VERSION }, { capabilities: { tools: {} } });
-  server.setRequestHandler("tools/list", async () => ({ tools: TOOLS }));
+  server.setRequestHandler("tools/list", async () => ({ tools }));
   server.setRequestHandler("tools/call", async (request, ctx) => {
     const args: Bag = request.params.arguments ?? {};
     try {
       if (request.params.name === "draw") return await draw(args, ctx.mcpReq.signal);
       if (request.params.name === "figure_help") return help(args);
-      return { isError: true, content: [text(`No such tool. The tools: draw, figure_help (kinds: ${KINDS}).`)] };
+      return { isError: true, content: [text(`No such tool. The tools: draw, figure_help (kinds: ${figures.helpKinds.join(", ")}).`)] };
     } catch {
       return { isError: true, content: [text("Something went wrong drawing that; nothing was saved.")] };
     }
