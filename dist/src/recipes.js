@@ -72,12 +72,12 @@ function Catalysed "1-x/10+1.5*exp(-(x-5)^2)"
 - Incline: \`wedge\` with the object \`on\` it; \`dir\` \`normal\` and \`uphill\`; \`angles\` for θ.
 - x–t, v–t, a–t: separate \`line\` or \`plot\` figures, time across with units, one time range.
 - Waves: \`plot\` (\`sin(x)\`), wavelength and amplitude labelled; travelling: beads in \`motion\`, bead k
-  \`"move":[0,"4*sin(2*pi*(t-k/12))"]\`.
-- Machines (\`illustration\`, \`motion\`): pendulum bob \`"turn":"25*cos(2*pi*t)","about":"pivot"\`, string a \`link\`;
-  crank \`"turn":"-720*t"\`, rod a \`link\` pin to piston, piston \`"slide":[0,1]\`; rocker \`"swing":"pivot"\`; valves by
+  \`move=[0,"4*sin(2*pi*(t-k/12))"]\`.
+- Machines (\`illustration\`, \`motion\`): pendulum bob \`drive bob turn="25*cos(2*pi*t)" about=pivot\`, string a \`link\`;
+  crank \`drive crank turn=-720*t\`, rod a \`link\` pin to piston, piston \`drive piston slide=[0,1]\`; rocker \`swing=pivot\`; valves by
   \`step\`; \`phases\` per stroke; gas \`set\` \`sky\`, \`air\`, \`fire\`, \`ash\`.
 - Forces, when no formula gives the motion (bounce, roll, collision, spring, wide swing, drag): bodies
-  \`"mass"\`, \`"velocity"\`, \`bounce\`, \`friction\`; floor \`"fixed":true\`, a ramp a fixed \`poly\`; balls roll (\`fuse\` a bar
+  \`"mass"\`, \`"velocity"\`, \`bounce\`, \`friction\`; floor \`fixed floor\`, a ramp a fixed \`poly\`; balls roll (\`fuse\` a bar
   to show it); a spring a \`link\` with \`"stiffness"\`.
 - Colours: one per quantity (forces \`dark\`, velocity \`teal\`); \`red\` and \`blue\` only with a + or − sign beside.
 - Mistakes: forces the object exerts; a "force of motion"; equal arrows for unequal forces.

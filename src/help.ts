@@ -162,13 +162,16 @@ A \`link\` follows ends given by id, a part \`in\` another moves with it; move o
 +dy.
 ## Motion (illustration)
 
-Loops instead of steps. Each period (s), t runs 0 to 1. Give each moving part an id.
-\`motion\` takes one JSON object. Per part: move [dx,dy], turn, grow (number or formula of t), about.
+Use motion instead of steps. Each period (s), t runs 0 to 1.
+\`motion seconds\`, then \`drive id\` with move=[dx,dy], turn, grow or about. Use \`phase end "caption"\` for stages.
 
 \`\`\`figurescript
 illustration
 rect steel [20,45,60,10] id=beam
-motion {"period":2,"parts":{"beam":{"turn":"25*cos(2*pi*t)"}},"phases":[{"to":0.5,"caption":"Out"},{"to":1}]}
+motion 2
+drive beam turn="25*cos(2*pi*t)"
+phase 0.5 "Out"
+phase 1 "Back"
 \`\`\``;
 
 /** The same with the details given only with one kind's help: what `helpFor` cuts its sections from. */
@@ -415,31 +418,34 @@ A \`link\` follows ends given by id, a part \`in\` another moves with it; move o
 
 ## Motion (illustration)
 
-Loops instead of steps. Each period (s), t runs 0 to 1. Give each moving part an id.
-\`motion\` takes one JSON object. Per part: move [dx,dy], turn, grow (number or formula of t), about.
+Use motion instead of steps. Each period (s), t runs 0 to 1.
+\`motion seconds\`, then \`drive id\` with move=[dx,dy], turn, grow or about. Use \`phase end "caption"\` for stages.
 
 \`\`\`figurescript
 illustration
 rect steel [20,45,60,10] id=beam
-motion {"period":2,"parts":{"beam":{"turn":"25*cos(2*pi*t)"}},"phases":[{"to":0.5,"caption":"Out"},{"to":1}]}
+motion 2
+drive beam turn="25*cos(2*pi*t)"
+phase 0.5 "Out"
+phase 1 "Back"
 \`\`\`
 
 
 - Formulas: numbers, \`t\`, \`pi\`, \`+ - * / ^\`, brackets; sin, cos, tan, sqrt, abs, exp, ln, min, max,
   clamp(v,lo,hi), mod(a,b), step(v) (1 from 0 up, else 0). \`sin(2*pi*t)\` is one swing a cycle; \`-360*t\` one
   turn clockwise. \`move\` is from where drawn, down is +dy; \`turn\` is anticlockwise.
-- Bring every part back to where it began at t=1, or the loop jumps; \`"loop": false\` plays once.
+- Bring every part back to where it began at t=1, or the loop jumps; \`loop=false\` plays once.
 - \`about\`: an id, \`"id.top"\` (left, right, bottom) or [x,y]: what it turns about (its middle by default).
 - \`show\`: [[from,to],…] seen only then (a spark); \`set\`: [[t,"material"],…] its material from t on.
 - A flow takes only \`show\`; a \`link\` follows its ends; a part \`in\` or fused to another moves with it.
-- Linkages: \`"slide":[dx,dy]\` moves a part along that line, \`"swing":"id"\` (or [x,y]) turns it about that point,
+- Linkages: \`slide=[dx,dy]\` moves a part along that line, \`swing=id\` (or [x,y]) turns it about that point,
   just so a \`link\` fastened to it keeps its drawn length as its other end moves: a piston
-  \`{"crank":{"turn":"-360*t"},"piston":{"slide":[0,1]}}\` with \`{"link":["piston","pin"]}\`, pin fused to crank.
-- \`phases\`: [{"to":t,"caption":…}], stages Next and Back step through, each still at its middle. \`still\`: the t
+  \`drive crank turn=-360*t\` then \`drive piston slide=[0,1]\` with \`link steel ["piston","pin"]\`, pin fused to crank.
+- \`phase 0.5 "Intake"\` ends at t=0.5. Next and Back show each phase at its middle. \`still\`: the t
   a picture shows (0).
-- Physics, when forces make the motion (a bounce, a collision, a damped spring, a wide swing, drag): \`"mass"\` (kg)
-  and \`"velocity"\` [vx,vy] (m/s, down +vy) on a part; \`"fixed":true\` on a floor or wall (each its own part);
-  \`bounce\` 0–1, \`friction\`, \`drag\`; a \`link\` from a body is a rod, with \`"stiffness"\` (N/m) and \`damping\` a spring.
+- Physics, when forces make the motion (a bounce, a collision, a damped spring, a wide swing, drag): \`drive ball mass=1 velocity=[2,0]\`
+  (kg, m/s, down +vy), \`fixed floor wall\` for stationary parts,
+  \`bounce\` 0–1, \`friction\`, \`drag\`; a \`link\` from a body is a rod, with \`stiffness\` (N/m) and \`damping\` a spring.
   A ball (round \`ellipse\`) rolls and spins with friction: \`fuse\` a bar to it to show it; a fixed convex \`poly\` is a
   ramp; a box slides, never turns. On \`motion\`: \`gravity\` (9.81), \`scale\` (figure units a metre, 10: set it so sizes look real, a 7 cm ball drawn 7 across is 100, or it falls in slow motion). Plays once. A formula is enough when the
   motion has one (a small swing, a wave).`;

@@ -148,13 +148,21 @@ press Space to lift it, move it with the left and right arrows, then press Space
 illustration "Rocking beam"
 poly steel [[40,70],[50,50],[60,70]]
 rect wood [20,47,60,6] id=beam
-motion {"period":2,"parts":{"beam":{"turn":"20*sin(2*pi*t)"}}}
+motion 2
+drive beam turn="20*sin(2*pi*t)"
+phase 0.5 "First swing"
+phase 1 "Return swing"
 ```
 
 The canvas runs from 0 to 100 with y increasing downward. The rectangle starts at `[20,47]` and
 measures 60 by 6. The formula turns it up to 20 degrees in each direction. The variable `t` runs
 from 0 to 1 over the two-second period. Use `motion` for continuous movement and `step` for a sequence
 the reader advances.
+
+Each `drive` targets a part by its `id`. For example, `drive crank turn=-720*t` turns a crank
+twice per period. In physics scenes, `fixed floor wall` anchors both named parts.
+Each `phase` gives an end time and an optional caption. Add `from=0.2` to set a start time
+explicitly. See [motion rows](../SPEC.md#motion-rows) for the full syntax.
 
 ### Rotate a molecule
 

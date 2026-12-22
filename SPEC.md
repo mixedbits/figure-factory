@@ -60,6 +60,23 @@ The grid applies to rows. Full JSON fields like `parts`, `panels`, `motion` and 
 units. Chart values, 3D dimensions and physical quantities are unchanged. The writer selects the coarsest
 grid that represents the row distances exactly. It retains native precision when neither grid suffices.
 
+### Motion rows
+
+An illustration can use one `motion` header followed by any of these rows.
+The header takes an optional period in seconds and named v1 motion settings such as
+`loop=false`, `still=0.5`, `gravity=9.8` and `scale=10`.
+
+- `drive id key=value ...` sets the named part's motion fields. Arrays use the usual
+  FigureScript syntax, e.g. `drive piston slide=[0,1]`.
+- `fixed id ...` abbreviates a `drive id fixed=true` row for each listed body.
+  Use each id once across both forms, up to 24 parts.
+- `phase end "caption" from=start` sets a phase in normalized time from 0 to 1.
+  Both the caption and start are optional. A phase starts at the previous end or at 0
+  for the first phase. Up to eight phases are allowed.
+
+The reader still accepts a single v1 JSON motion object in place of these rows.
+Use one spelling per figure. Both feed the same motion validator and player.
+
 ### Tiled parts
 
 `tile columns rows dx dy shape material geometry [options]` expands an illustration row into independent
