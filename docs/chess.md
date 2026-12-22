@@ -1,11 +1,11 @@
 # Chess: the plan
 
-Being built. A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
+A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
 one after another. The rows and what each must show are in [`PLAN.md`](../PLAN.md) (FE20–FE23).
 
 The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The board, the pieces, the rules (FE21) and moves in
 steps (FE22) are in [`packages/chess`](../packages/chess/README.md). The MCP server draws chess when started with
-`--add-on chess` (FE23). The release waits for the owner.
+`--add-on chess` (FE23). First released in 0.3.0.
 
 ## What it is for
 
@@ -140,7 +140,7 @@ game is grouped with `step`, or starts from a later `position`.
   783 tokens. The same boards as `illustration`s, with plain discs for pieces, no arrows and only the first 20 steps, written by a
   program as the engine's own shortest FigureScript, are 3,224: 4.1 times as many, for less.
 - `chess`'s section of the help is under 1,500 characters (other kinds have up to 3,500) and is sent only when the add-on is
-  installed. The core's help and brief don't grow.
+  turned on. The core's help and brief don't grow.
 
 ## Left out
 

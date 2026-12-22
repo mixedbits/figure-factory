@@ -1,6 +1,6 @@
 ---
 name: release
-description: Build and release FigureFactory. Use when building, versioning, tagging, publishing or releasing any FigureFactory package (the core `figurefactory`, `figurefactory-png`, the MCP server) or producing the MCP server's downloadable bundles.
+description: Build and release FigureFactory. Use when building, versioning, tagging, publishing or releasing any FigureFactory package (the core `figurefactory`, `figurefactory-png`, `figurefactory-chess`, the MCP server) or producing the MCP server's downloadable bundles.
 ---
 
 # Build and release FigureFactory
@@ -136,7 +136,7 @@ Then `cd out/release && shasum -a 256 * > SHA256SUMS`.
 
 ## 5. Publish to npm (only when the owner says go)
 
-For each package whose version changed, in dependency order (core, then `figurefactory-png`, then the MCP server):
+For each package whose version changed, in dependency order (core, then `figurefactory-png` and `figurefactory-chess`, then the MCP server):
 ask the owner to run `npm publish` in its directory, or run it with the authentication they provided. Publish exactly
 what the tagged commit builds.
 

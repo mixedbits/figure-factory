@@ -4,6 +4,8 @@
 
 - Kinds from add-ons: `createFigures({ kinds, library })` gives an engine that also knows the kinds it is handed, with
   no global registry. An add-on is written against `figurefactory/kind`. `mount` takes such an engine as `figures`.
+  An add-on's step can have `beats`, parts played one after another.
+- The player: a thing that changes the same way more than once in one step plays each change in turn.
 - `figurefactory-chess`: a chessboard on which the moves of a game are played in steps, with arrows and marked squares,
   and the rules of chess as a module of their own.
 - The MCP server draws chess when started with `--add-on chess`; the package comes with it. Without the option, its tools are as they were.
