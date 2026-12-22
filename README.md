@@ -27,6 +27,9 @@ Explore the [API cache](docs/figurescript.md#walk-through-a-cache-hit),
 [rocking beam](docs/figurescript.md#animate-a-beam) and [3D molecule](docs/figurescript.md#rotate-a-molecule)
 in the [FigureScript guide](docs/figurescript.md).
 
+Use [compact drawings](docs/figurescript.md#compact-drawings) to generate a grid of parts in one
+`tile` row or send only the changes to a figure already registered with `createFigureLibrary`.
+
 ## An example
 
 ```figurescript

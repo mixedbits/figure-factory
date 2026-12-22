@@ -76,6 +76,11 @@ export type RenderResult = {
     errors: string[];
     warnings: string[];
 };
+/** Bind compact use calls to an isolated set of reusable figures. */
+export declare function createFigureLibrary(definitions: Record<string, unknown>): {
+    formatSpec: (input: unknown, format?: "figurescript" | "json" | "full") => import("./normalise.ts").Formatted;
+    renderFigure(input: unknown, options?: RenderOptions): RenderResult;
+};
 /**
  * Draws a figure of any kind from a spec (JSON text, or the value parsed from it) as an SVG string. Never throws on
  * a bad spec: it answers with the errors, worded for whoever wrote the spec to fix it.

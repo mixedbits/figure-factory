@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { Server } from "@modelcontextprotocol/server";
-import { FIGURES_BRIEF, HELP_KINDS, helpFor, RECIPE_SUBJECTS, recipeFor, renderFigure } from "figurefactory";
+import { templates } from "./templates.js";
+import { createFigureLibrary, FIGURES_BRIEF, HELP_KINDS, helpFor, RECIPE_SUBJECTS, recipeFor, renderFigure } from "figurefactory";
 import { QUOTED_IS_DATA, placesOf, safeMessage } from "./notes.js";
 import { prune, saveFigure } from "./out.js";
 import { Turns } from "./turns.js";
@@ -28,11 +29,12 @@ const COSTLY_MS = 300;
 const COSTLY_AT_ONCE = Math.max(1, DRAWERS - 1);
 /** The start of the PNG package's note for a picture that took longer than its time. */
 const LATE = "png: took more than";
+const library = createFigureLibrary(templates);
 const KINDS = HELP_KINDS.join(", ");
 export const TOOLS = [
     {
         name: "draw",
-        description: `${FIGURES_BRIEF}\nCall \`figure_help\` with the kind for its syntax and a working example. Send the adapted lines as spec. Revise once for must-fix notes.`,
+        description: `${FIGURES_BRIEF}\nCall \`figure_help\` with the kind for its syntax and a working example. Send the adapted lines as spec. Revise once for must-fix notes. For a short preset, start with "use" and one of ${Object.keys(templates).join(", ")}.`,
         inputSchema: {
             type: "object",
             properties: {
@@ -48,7 +50,7 @@ export const TOOLS = [
     },
     {
         name: "figure_help",
-        description: "Use kind 'figurescript' for the grammar or a type for its rows. Copy the example into draw, adapting its labels and data. Add a subject for drawing conventions.",
+        description: "Use kind 'figurescript' for presets and the grammar or a type for its rows. Copy the example into draw, adapting its labels and data. Add a subject for drawing conventions.",
         inputSchema: {
             type: "object",
             properties: { kind: { type: "string", enum: [...HELP_KINDS] }, subject: { type: "string", enum: [...RECIPE_SUBJECTS] } },
@@ -192,7 +194,7 @@ export function createFigureServer(given) {
         const end = await renders.take(sizeOf(args["spec"]));
         let result;
         try {
-            result = renderFigure(args["spec"], options);
+            result = library.renderFigure(args["spec"], options);
         }
         finally {
             setImmediate(end);

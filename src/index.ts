@@ -1,3 +1,4 @@
+import { compileLibrary } from "./library.ts";
 import { renderChart } from "./charts.ts";
 import { renderDiagram } from "./diagram.ts";
 import { renderIllustration } from "./figure/render.ts";
@@ -98,6 +99,18 @@ export type RenderResult =
       frame?: (played: number, azimuth: number, elevation: number, holding?: boolean) => string;
     }
   | { ok: false; errors: string[]; warnings: string[] };
+
+/** Bind compact use calls to an isolated set of reusable figures. */
+export function createFigureLibrary(definitions: Record<string, unknown>) {
+  const library = compileLibrary(definitions);
+  return {
+    formatSpec: library.format,
+    renderFigure(input: unknown, options?: RenderOptions): RenderResult {
+      const result = library.resolve(input);
+      return result.ok ? renderFigure(result.value, options) : result;
+    },
+  };
+}
 
 interface Drawn {
   svg: string;

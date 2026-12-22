@@ -60,6 +60,27 @@ The grid applies to rows. Full JSON fields like `parts`, `panels`, `motion` and 
 units. Chart values, 3D dimensions and physical quantities are unchanged. The writer selects the coarsest
 grid that represents the row distances exactly. It retains native precision when neither grid suffices.
 
+### Tiled parts
+
+`tile columns rows dx dy shape material geometry [options]` expands an illustration row into independent
+parts, left to right within each row and then down for positive spacing. The shape can be `ellipse`,
+`rect`, `sector` or `ring`. The origin and spacing are integers in the active grid. Widths, radii and angles
+stay constant. The product of the positive counts plus the other parts must fit the 80-part limit. A tile
+cannot carry an anchor or repeat. An optional id must end in digits. Numbering increments from that suffix
+and preserves leading zeroes up to the original width. Both source and expanded size limits apply.
+
+### Library calls
+
+Hosts can bind up to 64 warning-free specs with `createFigureLibrary`. Template names start with a lowercase
+ASCII letter and contain up to 40 lowercase letters, digits, hyphens or underscores. The library stores a
+snapshot of up to 2,000,000 characters of canonical JSON in total. Setup throws for invalid definitions.
+
+`use name` takes up to 64 changes on subsequent lines. Each is a dot-separated path and one value in
+FigureScript syntax. Paths use at most 12 existing own keys or zero-based array indices. The top-level
+`title`, `subtitle` and `caption` can also be added. Paths cannot overlap, traverse inherited properties,
+or change the type or version. Entries are data and cannot invoke another template. The resulting object
+goes through the same v1 reader and limits. [Examples](docs/figurescript.md#compact-drawings).
+
 ## The version
 
 - A spec may say `"version": 1`. A spec that says nothing is version 1; a model need not be told to write it.

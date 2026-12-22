@@ -1,3 +1,4 @@
+import { compileLibrary } from "./library.js";
 import { renderChart } from "./charts.js";
 import { renderDiagram } from "./diagram.js";
 import { renderIllustration } from "./figure/render.js";
@@ -35,6 +36,17 @@ export { FIGURE_SCHEMA } from "./schema.js";
 export { WRITTEN_SVG } from "./written.js";
 export { parseSpec } from "./spec.js";
 export { DARK, LIGHT } from "./theme.js";
+/** Bind compact use calls to an isolated set of reusable figures. */
+export function createFigureLibrary(definitions) {
+    const library = compileLibrary(definitions);
+    return {
+        formatSpec: library.format,
+        renderFigure(input, options) {
+            const result = library.resolve(input);
+            return result.ok ? renderFigure(result.value, options) : result;
+        },
+    };
+}
 const DEFAULT_WIDTH = 860;
 function drawSpec(spec, theme, id, maxWidth, report, turn) {
     if (spec.type === "figure")
