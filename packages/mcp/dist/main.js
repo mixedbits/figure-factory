@@ -13,22 +13,26 @@ const ADD_ONS = {
     chess: { package: "figurefactory-chess", load: async () => (await import("figurefactory-chess")).chess },
 };
 const RELEASES = "https://github.com/mixedbits/figure-factory/releases";
-/** The version of each add-on this server goes with, as its own manifest says. */
-const VERSIONS = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).peerDependencies;
+/** The manifest of a package that is here; it throws when it isn't. */
+function manifestOf(name) {
+    return JSON.parse(readFileSync(new URL(import.meta.resolve(`${name}/package.json`)), "utf8"));
+}
 /** The add-ons asked for. An add-on is not part of the server: only who wants it has it, and it has to be the right one. */
 async function addOnsOf(names) {
     return Promise.all([...names].map(async (name) => {
         const { package: from, load } = ADD_ONS[name];
-        const get = `Download ${from} ${VERSIONS[from]} from ${RELEASES} and unpack it as node_modules/${from} in the server's folder`;
-        let version;
+        const engine = manifestOf("figurefactory").version;
+        const get = `Download ${from} from the release of figurefactory ${engine} at ${RELEASES} and unpack it as node_modules/${from} in the server's folder`;
+        let needs;
         try {
-            version = JSON.parse(readFileSync(new URL(import.meta.resolve(`${from}/package.json`)), "utf8")).version;
+            needs = manifestOf(from).peerDependencies?.["figurefactory"];
         }
         catch {
             throw new Error(`--add-on ${name} needs ${from}, which isn't here. ${get}`);
         }
-        if (version !== VERSIONS[from])
-            throw new Error(`--add-on ${name}: the ${from} that is here is of another version than this server goes with. ${get}`);
+        // The add-on says which engine it was made for: with another it could draw wrongly, or not at all.
+        if (needs !== engine)
+            throw new Error(`--add-on ${name}: the ${from} that is here is for another version of figurefactory. ${get}`);
         const kind = await load().catch(() => undefined);
         if (kind === undefined)
             throw new Error(`--add-on ${name}: the ${from} that is here can't be loaded. ${get}`);
