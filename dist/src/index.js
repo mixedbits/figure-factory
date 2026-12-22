@@ -102,8 +102,12 @@ function drawKind(spec, theme, id, maxWidth, report) {
     const { title, subtitle, caption } = spec;
     const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report }, MOST_OUTPUT);
     const marks = marking();
-    if (marks !== undefined)
+    if (marks !== undefined) {
+        // With a copy of the engine of its own, an add-on marks what it draws for nobody, and its steps would do nothing.
+        if (marks.order.length === 0)
+            throw new KindFailure(`${spec.kind.type}: the add-on has steps and marks nothing they could name: it doesn't use mark, or there are two copies of figurefactory here`);
         marks.unit = drawn.unit ?? 1;
+    }
     return drawn;
 }
 const TOO_WIDE_ADVICE = {

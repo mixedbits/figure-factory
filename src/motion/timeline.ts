@@ -2,7 +2,7 @@ import type { Pt } from "../svg.ts";
 import { n } from "../svg.ts";
 import type { Theme } from "../theme.ts";
 import type { LinkPoint, MarkInfo, Marks } from "./marks.ts";
-import type { Plan, PlanStep, PlanSwap, Pose } from "./plan.ts";
+import type { Plan, PlanBeat, PlanStep, PlanSwap, Pose } from "./plan.ts";
 import { buildLoop, type TimelineLoop } from "./loop.ts";
 
 /**
@@ -79,6 +79,12 @@ const TIME = {
   movePerPixel: 2.8,
   moveMax: 1400,
   beat: 520,
+  /** The parts of a step played in turn: how much quicker each moves than a step's one move, the rest between two. */
+  turnShare: 0.7,
+  turnRest: 70,
+  /** What a step of many parts is given for each, and the longest it may last. */
+  turnEach: 900,
+  turnsMost: 8000,
   swap: 480,
   /** A 3D figure's solids moving, and its camera going round: slow enough to follow what passes behind what. */
   scene: 900,
@@ -473,6 +479,28 @@ class Builder {
     for (const move of moves) this.playMove(move, start);
   }
 
+  /** One part of a step: what moves, then, as it arrives, what goes and what comes. Returns when it has arrived. */
+  private playBeat(beat: PlanBeat, start: number): number {
+    let arrived = start;
+    for (const [key, pose] of beat.pose) {
+      const move = this.planMove(key, pose);
+      if (move === undefined) continue;
+      move.duration = Math.round(move.duration * TIME.turnShare);
+      this.playMove(move, start);
+      arrived = Math.max(arrived, start + move.duration);
+    }
+    const change = Math.max(start, arrived - TIME.quick);
+    for (const key of beat.hide) {
+      this.visible.delete(key);
+      this.fadeAll(key, change, TIME.quick, 0);
+    }
+    for (const key of beat.show) {
+      this.visible.add(key);
+      this.fadeAll(key, change, TIME.quick, 1);
+    }
+    return Math.max(arrived, change + (beat.hide.length + beat.show.length > 0 ? TIME.quick : 0));
+  }
+
   private run(step: PlanStep, start: number): void {
     let at = start;
     let arrived: string | undefined;
@@ -563,7 +591,9 @@ class Builder {
     }
     this.dimmed = dims;
 
-    const settle = this.actions.length > 0 ? 140 : 0;
+    let settle = this.actions.length > 0 ? 140 : 0;
+    const beats = step.beats ?? [];
+    for (const beat of beats) settle = this.playBeat(beat, settle) + TIME.turnRest;
     const stagger = Math.min(TIME.stagger, TIME.staggerShare / Math.max(1, step.show.length));
     let cursor = settle;
     const firstShown = this.actions.length;
@@ -579,13 +609,14 @@ class Builder {
     }
 
     let duration = this.end;
-    if (duration > TIME.step) {
-      const faster = TIME.step / duration;
+    const most = Math.max(TIME.step, Math.min(TIME.turnsMost, beats.length * TIME.turnEach));
+    if (duration > most) {
+      const faster = most / duration;
       for (const action of this.actions) {
         action[2] = Math.round((action[2] as number) * faster);
         action[3] = Math.round((action[3] as number) * faster);
       }
-      duration = TIME.step;
+      duration = most;
     }
     for (const action of this.actions) {
       action[2] = Math.round(action[2] as number);

@@ -4,8 +4,8 @@
 
 - Kinds from add-ons: `createFigures({ kinds, library })` gives an engine that also knows the kinds it is handed, with
   no global registry. An add-on is written against `figurefactory/kind`. `mount` takes such an engine as `figures`.
-- `figurefactory-chess`: a chessboard from a position, with arrows and marked squares, and the rules of chess as a
-  module of their own. Moves played in steps come next.
+- `figurefactory-chess`: a chessboard on which the moves of a game are played in steps, with arrows and marked squares,
+  and the rules of chess as a module of their own.
 - A result can say where an add-on's things are in the drawing (`places`).
 - A spec of a kind that is an add-on not installed is refused with the name of its package.
 

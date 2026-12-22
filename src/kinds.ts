@@ -1,6 +1,6 @@
 import { drawingProblem } from "./drawn.ts";
 import { ALL_TYPES, KNOWN_ADD_ONS, TYPE_ALIASES } from "./format.ts";
-import type { FigureKind, KindData, KindDrawing, KindSetting, KindSteps } from "./kind.ts";
+import type { FigureKind, KindData, KindDrawing, KindMoves, KindSetting, KindSteps } from "./kind.ts";
 import { LIMITS } from "./limits.ts";
 import type { Plan, PlanStep } from "./motion/plan.ts";
 import { textOf } from "./read.ts";
@@ -31,7 +31,11 @@ const EVERY_FIGURE = ["version", "type", "title", "subtitle", "caption"];
 /** What a spec's first word may be that is no kind. */
 const TAKEN = ["use", "chart", "steps", "motion", "figurescript"];
 const FIELD = /^[A-Za-z][A-Za-z0-9_]*$/;
-const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
+/** The keys a still finds again (`applyStates`), without the `~` the engine puts in its own. */
+const KEY = /^[a-z][a-z0-9]{0,31}$/;
+/** The most steps an add-on's figure is played in, which is the most the player plays, and the most beats of one. */
+const MOST_STEPS = 40;
+const MOST_BEATS = 40;
 
 function isField(name: unknown): name is string {
   return typeof name === "string" && FIELD.test(name) && !Object.hasOwn(Object.prototype, name);
@@ -146,18 +150,23 @@ export function planOf(kind: FigureKind, given: KindSteps): Plan {
   };
   const keys = (list: readonly string[] | undefined): string[] => {
     const all = [...new Set(list ?? [])];
-    for (const key of all) if (typeof key !== "string" || !KEY.test(key)) wrong("name a key that is not letters and digits");
+    for (const key of all) if (typeof key !== "string" || !KEY.test(key)) wrong("name a key that is not lower-case letters and digits");
     return all;
   };
-  if (given.steps.length > LIMITS.steps) wrong(`are ${given.steps.length}; the most is ${LIMITS.steps}`);
-  const steps = given.steps.map((step): PlanStep => {
+  if (given.steps.length > MOST_STEPS) wrong(`are ${given.steps.length}; the most is ${MOST_STEPS}`);
+  const posesOf = (moves: KindMoves | undefined): PlanStep["pose"] => {
     const pose: PlanStep["pose"] = new Map();
-    for (const [key, way] of Object.entries(step.move ?? {})) {
+    for (const [key, way] of Object.entries(moves ?? {})) {
       keys([key]);
       if (way.length === 0 || way.length > LIMITS.movePoints || !way.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) wrong("move something along what is no way");
       pose.set(key, { way: way.map(({ x, y }) => ({ x, y })), rot: 0, scale: 1 });
     }
-    return { caption: textOf(step.caption, LIMITS.note), show: keys(step.show), hide: keys(step.hide), focus: keys(step.focus), run: [], pose, swap: [] };
+    return pose;
+  };
+  const steps = given.steps.map((step): PlanStep => {
+    const beats = (step.beats ?? []).map((beat) => ({ pose: posesOf(beat.move), hide: keys(beat.hide), show: keys(beat.show) }));
+    if (beats.length > MOST_BEATS) wrong(`have ${beats.length} beats in one; the most is ${MOST_BEATS}`);
+    return { caption: textOf(step.caption, LIMITS.note), show: keys(step.show), hide: keys(step.hide), focus: keys(step.focus), run: [], pose: posesOf(step.move), swap: [], ...(beats.length > 0 ? { beats } : {}) };
   });
   return { steps, hidden: new Set(keys(given.hidden)), draw: new Set(keys(given.draw)), pulse: new Set(), ring: new Set(), solid: false };
 }

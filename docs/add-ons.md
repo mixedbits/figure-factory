@@ -40,6 +40,12 @@ Every id in the SVG starts with `setting.id`. Text goes through `esc` or `textAt
 `move` is in units of the add-on's own; the drawing says how many pixels one is (`unit`).
 It can also say where its things are, by name (`places`), which the result then carries for a host to use.
 
+Its package names `figurefactory` as a peer dependency, so that a host has one copy of it. With two, the add-on marks
+its pieces for the other copy; a figure with steps is then refused, saying so.
+
+A step can have `beats`, played one after another: each moves things, and hides and shows others as they arrive. A key
+is lower-case letters and digits. A figure has at most 40 steps.
+
 ## What it is held to
 
 An add-on is code the host chose to install, and is trusted as any package is: the engine can't stop one that never

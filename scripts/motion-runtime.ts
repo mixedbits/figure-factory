@@ -39,6 +39,10 @@ export function addOnScript(): Promise<string> {
   return bundled("./beads-page.ts");
 }
 
+export function chessScript(): Promise<string> {
+  return bundled("./chess-page.ts");
+}
+
 function sizes(code: string): string {
   return `${code.length} bytes minified, ${gzipSync(code).length} gzipped`;
 }
