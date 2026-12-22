@@ -71,14 +71,17 @@ series "2025" [140,180]
 
 A thing's parts and roughly where, in a 0–100 box: x right, y grows downward. Anything underground goes below its
 ground line. Later parts cover earlier ones.
+Use whole numbers. For finer detail put \`grid 1000\` or \`grid 10000\` before rows and scale all shape and arrow
+coordinates and sizes to that grid. Angles, counts and motion keep their units.
 
 \`\`\`figurescript
 illustration
-rect air [0,0,100,30]
-band rock [[[0,28],[50,30],[100,27]],[[0,70],[100,70]]] cut=true label=Rock
-ellipse magma [50,60,24,7] label=Magma
-ellipse vapour [0,0,2.4,1.6] turn=20 repeat={"along":[[50,24],[47,14],[52,4]],"count":4}
-arrow [[30,34],[34,50],[44,56]] color=["blue","red"] label="Water sinks"
+grid 1000
+rect air [0,0,1000,300]
+band rock [[[0,280],[500,300],[1000,270]],[[0,700],[1000,700]]] cut=true label=Rock
+ellipse magma [500,600,240,70] label=Magma
+ellipse vapour [0,0,24,16] turn=20 repeat={"along":[[500,240],[470,140],[520,40]],"count":4}
+arrow [[300,340],[340,500],[440,560]] color=["blue","red"] label="Water sinks"
 \`\`\`
 
 **Part:** shape material geometry then options: \`id\`, \`label\`, \`note\`, \`in\` (id it is clipped inside),
@@ -302,14 +305,17 @@ domain [-6,6]
 
 A thing's parts and roughly where, in a 0–100 box: x right, y grows downward. Anything underground goes below its
 ground line. Later parts cover earlier ones.
+Use whole numbers. For finer detail put \`grid 1000\` or \`grid 10000\` before rows and scale all shape and arrow
+coordinates and sizes to that grid. Angles, counts and motion keep their units.
 
 \`\`\`figurescript
 illustration
-rect air [0,0,100,30]
-band rock [[[0,28],[50,30],[100,27]],[[0,70],[100,70]]] cut=true label=Rock
-ellipse magma [50,60,24,7] label=Magma
-ellipse vapour [0,0,2.4,1.6] turn=20 repeat={"along":[[50,24],[47,14],[52,4]],"count":4}
-arrow [[30,34],[34,50],[44,56]] color=["blue","red"] label="Water sinks"
+grid 1000
+rect air [0,0,1000,300]
+band rock [[[0,280],[500,300],[1000,270]],[[0,700],[1000,700]]] cut=true label=Rock
+ellipse magma [500,600,240,70] label=Magma
+ellipse vapour [0,0,24,16] turn=20 repeat={"along":[[500,240],[470,140],[520,40]],"count":4}
+arrow [[300,340],[340,500],[440,560]] color=["blue","red"] label="Water sinks"
 \`\`\`
 
 **Part:** shape material geometry then options: \`id\`, \`label\`, \`note\`, \`in\` (id it is clipped inside),

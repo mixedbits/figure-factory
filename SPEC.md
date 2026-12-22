@@ -47,6 +47,19 @@ step "Look up the key" run=["api>cache"]
 Both return `{ ok: true, text, warnings }` on success and report errors on refusal. Syntax errors identify
 the line. The input and the expanded spec must each fit within the input limit.
 
+### Whole-number illustration rows
+
+Illustrations start on a 0–100 canvas. For finer detail write `grid 1000` or `grid 10000` once before the
+first row. On a 10,000-unit grid the point `[5884,2000]` maps to `[58.84,20]`. On either finer grid use
+whole numbers for the following distances in shape, part and arrow rows.
+
+- Coordinates, radii, sizes, SVG path numbers, line widths, tree lengths, anchors and repeat paths.
+- Sector rows scale the centre and radius only. Angles, ids, counts and text keep their original meaning.
+
+The grid applies to rows. Full JSON fields like `parts`, `panels`, `motion` and step transforms retain v1
+units. Chart values, 3D dimensions and physical quantities are unchanged. The writer selects the coarsest
+grid that represents the row distances exactly. It retains native precision when neither grid suffices.
+
 ## The version
 
 - A spec may say `"version": 1`. A spec that says nothing is version 1; a model need not be told to write it.

@@ -20,6 +20,69 @@ describe("FigureScript", () => {
     }
   });
 
+  it("writes whole-number illustration rows on the smallest exact grid", () => {
+    const input = {
+      type: "illustration",
+      parts: [
+        { rect: [2, 3, 20, 4], material: "wood", r: 0.5 },
+        { ellipse: [58.84, 10, 0.45], material: "blue", turn: 12.5 },
+        { sector: [50, 50, 5, 12.5, 90], material: "rock" },
+        { path: "M0 0 L10 0 L5 5 Z", material: "metal" },
+      ],
+      flows: [{ path: [[30, 20], [60, 30]], label: "1.5 m" }],
+    };
+    const out = formatSpec(input);
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.text).toContain("grid 10000");
+    expect(out.text).toContain("ellipse blue [5884,1000,45] turn=12.5");
+    expect(out.text).toContain("sector rock [5000,5000,500,12.5,90]");
+    expect(out.text).toContain('path metal "M0 0 L1000 0 L500 500 Z"');
+    expect(out.text).toContain('arrow [[3000,2000],[6000,3000]] label="1.5 m"');
+    expect(normalise(out.text)).toEqual(normalise(input));
+    expect(formatSpec(out.text)).toEqual(out);
+    const small = formatSpec({ ...input, parts: [input.parts[0]] });
+    expect(small.ok && small.text).toContain("grid 1000\nrect wood [20,30,200,40] r=5");
+  });
+
+  it("leaves physics in native units and repetition counts unscaled", () => {
+    const source = 'illustration\ngrid 1000\nellipse blue [100,200,12] id=b\n' +
+      'ellipse metal [0,0,5] repeat={"along":[[0,200],[500,200]],"count":4}\n' +
+      'motion {"period":2.5,"gravity":9.81,"parts":{"b":{"mass":0.2}}}';
+    const baseline = source.replace("grid 1000\n", "").replace("[100,200,12]", "[10,20,1.2]")
+      .replace("[0,0,5]", "[0,0,0.5]").replace("[[0,200],[500,200]]", "[[0,20],[50,20]]");
+    expect(normalise(source).ok).toBe(true);
+    expect(normalise(source)).toEqual(normalise(baseline));
+  });
+
+  it("applies the same grid to alternate spellings", () => {
+    const script = "illustration\ngrid 1000\npart circle=[100,100,10] material=blue\n" +
+      "part polygon=[[0,0],[100,0],[0,100]] material=rock\narrow points=[[10,10],[400,400]]";
+    const parsed = normalise(script);
+    expect(parsed.ok && parsed.spec).toMatchObject({
+      parts: [{ ellipse: [10,10,1] }, { poly: [[0,0],[10,0],[0,10]] }],
+      flows: [{ path: [[1,1],[40,40]] }],
+    });
+    expect(normalise(script.replace("100,100,10", "100,100,1.5")).ok).toBe(false);
+  });
+
+  it("keeps the minus sign separating adjacent SVG numbers", () => {
+    const script = 'illustration\ngrid 1000\npath blue "M100 300 L200-0 L400 400 Z"';
+    const parsed = normalise(script);
+    expect(parsed.ok && parsed.spec.parts).toMatchObject([{ path: "M10 30 L20-0 L40 40 Z" }]);
+  });
+
+  it("bounds grids and rejects ambiguous or hostile rows", () => {
+    for (const grid of ["0", "1e999", "-1000", "1000 1000", "constructor", "__proto__", "1000\ngrid 1000"]) {
+      expect(normalise("illustration\ngrid " + grid + "\nrect air [0,0,100,100]").ok).toBe(false);
+    }
+    for (const row of ["rect air [0,0,1.5,100]", "ellipse air [0,0,1e999]", "rect metal [0,0,20,20] __proto__=1"]) {
+      expect(normalise("illustration\ngrid 1000\n" + row).ok).toBe(false);
+    }
+    expect(normalise("flow\ngrid 1000\nnode a A").ok).toBe(false);
+    expect(normalise("illustration\nrect air [0,0,100,100]\ngrid 1000").ok).toBe(false);
+  });
+
   it("keeps strings distinct from numbers, booleans, options and punctuation", () => {
     const labels = ["true", "false", "null", "-1e3", "0", "a=b", "a b", "a\\b", 'a"b', "A\nB", "[x]", "🌍"];
     const input = { type: "flow", nodes: labels.map((label, i) => ({ id: "a" + i, label })) };
