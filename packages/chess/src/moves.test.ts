@@ -214,6 +214,13 @@ describe("moves played in steps", () => {
     const beside = drawn(`chess\nmoves "${shuffle(60)}"\n${'step "Look" mark=e4\n'.repeat(15)}`);
     expect(beside.timeline!.steps).toHaveLength(15 + 15);
     expect(beside.svg).toContain("After 30… Ng8");
+    // No room is kept for steps that are empty or never reached, and one step alone, without a list, has its own.
+    expect(drawn({ type: "chess", moves: shuffle(38), steps: [{ caption: "A" }, {}, {}, {}] }).timeline!.steps).toHaveLength(39);
+    const wrong = drawn({ type: "chess", moves: `${shuffle(38)} Ke5`, steps: Array.from({ length: 20 }, () => ({ caption: "A" })) });
+    expect(wrong.timeline!.steps).toHaveLength(38);
+    const alone = drawn({ type: "chess", moves: shuffle(80), steps: { caption: "Look" } });
+    expect(alone.notes).toEqual([]);
+    expect(alone.timeline!.steps.at(-1)!.c).toBe("Look");
     const black = captions(`chess\nposition "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1"\nmoves "Nf6 ${"Ng1 Ng8 Nf3 Nf6 ".repeat(11)}"`);
     expect(black.slice(0, 2)).toEqual(["1… Nf6", "2. Ng1 Ng8"]);
     expect(black).toHaveLength(23);
@@ -226,6 +233,9 @@ describe("moves played in steps", () => {
     expect(kept.svg).toContain("end</text>");
     expect(drawn({ type: "chess", steps: [{ caption: words(60), moves: "e4" }] }).timeline!.steps[0]!.c).toBe(words(60));
     expect(drawn({ type: "chess", steps: [{ caption: "And then…", moves: "e4" }] }).notes).toEqual([]);
+    expect(drawn({ type: "chess", steps: [{ caption: `a${" ".repeat(330)}b…`, moves: "e4" }] }).notes).toEqual([]);
+    // Panels say so where one doesn't fit: a word longer than a line, or text without spaces.
+    expect(drawn({ type: "chess", steps: [{ caption: "国".repeat(100), moves: "e4" }] }, { stepsAsPanels: true }).advice.join()).toMatch(/captions of \(a\) are cut/);
     const cut = drawn({ type: "chess", steps: [{ caption: words(70), moves: "e4" }] });
     expect(cut.mustFix).toEqual([]);
     expect(cut.advice.join()).toMatch(/steps\[0\]\.caption: is longer than the 320 characters/);

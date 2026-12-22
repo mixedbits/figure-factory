@@ -27,7 +27,7 @@ function nested(picture, x, y, width) {
     return `<svg x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${n(picture.width)} ${n(picture.height)}">${body}`;
 }
 /** The panels set `columns` to a row, from `top` down. */
-function layPanels(theme, inner, columns, top0, count, pictureAt, captionLines) {
+function layPanels(theme, inner, columns, top0, count, pictureAt, captionLines, cut) {
     const cell = (inner - GAP * (columns - 1)) / columns;
     let body = "";
     let y = top0;
@@ -39,6 +39,8 @@ function layPanels(theme, inner, columns, top0, count, pictureAt, captionLines) 
             const tag = tagOf(first + column);
             const tagWidth = measure(`${tag} `, TYPE.subtitle, 600);
             const lines = picture.caption === "" ? [""] : wrap(picture.caption, cell - tagWidth, TYPE.subtitle, 400, captionLines);
+            if (lines.at(-1).endsWith("…") && !picture.caption.endsWith("…"))
+                cut.add(tag);
             row.push({ picture, lines, x: SPACE.margin + column * (cell + GAP) });
         }
         const headLines = Math.max(...row.map((entry) => entry.lines.length));
@@ -68,15 +70,20 @@ export function renderStepPanels(theme, id, maxWidth, titles, count, pictureAt, 
     // Fewer panels to a row until their text can be read; one to a row is as large as they get.
     let columns = columnsFor(count, inner, options.leastPanel);
     const captionLines = options.captionLines ?? 3;
-    let laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines);
+    let cut = new Set();
+    let laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines, cut);
     while (columns > 1 && TYPE.node * laid.smallest < READABLE) {
         columns -= 1;
-        laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines);
+        cut = new Set();
+        laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines, cut);
     }
     if (TYPE.node * laid.smallest < READABLE) {
         const size = Math.round(TYPE.node * laid.smallest * 10) / 10;
         report.must("steps as panels", `each panel is ${Math.round(laid.cell)} px wide and its text ${size} px (under ${READABLE} px): use fewer nodes or shorter labels`);
     }
+    // Said only where a caption may be as long as a lesson: elsewhere three lines hold all but the widest.
+    if (options.captionLines !== undefined && cut.size > 0)
+        report.note("steps as panels", `the captions of ${[...cut].join(", ")} are cut to fit: say less, use shorter words, or draw it wider`);
     let body = head.svg + laid.body;
     let y = laid.bottom;
     const foot = caption(theme, titles.caption, SPACE.margin, y + CAPTION_GAP, inner);

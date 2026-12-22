@@ -853,6 +853,13 @@ const TESTS: Test[] = [
       check(between["p6"] !== before["p6"], "the white knight is out while Black's moves");
       const [x, y] = ((await heldAt(3, 200))["p62"] ?? "").match(/-?[\d.]+/g)!.slice(4, 6).map(Number) as [number, number];
       check(Math.abs(x) < 0.5 && y > 0, `a knight goes straight first (${x}, ${y})`);
+      // A long caption is shown whole, and a word of any length stays beside the buttons.
+      const emoji = `${"😀 ".repeat(158)}END`;
+      await mounted(`chess\nstep "${emoji}" moves=e4\nstep ${"w".repeat(320)} moves=e5`);
+      await page.evaluate(() => window.player!.go(1));
+      check((await page.evaluate(() => document.querySelector("#host p")!.textContent!)).endsWith("END"), "a caption of 320 characters is whole");
+      await page.evaluate(() => window.player!.go(2));
+      check(await page.evaluate(() => document.querySelector("#host p")!.scrollWidth <= document.querySelector("#host p")!.clientWidth), "a long word doesn't run over the buttons");
       // However often a piece moves in a step, the step begins as the one before it ended.
       await mounted('chess\nmoves "e4"\nstep "A tour" moves="a6 Nf3 a5 Nd4 a4 Nb5 Ra5 Nxc7+"');
       await page.waitForTimeout(200);

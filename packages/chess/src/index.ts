@@ -28,7 +28,7 @@ step "The bishop attacks the knight that guards e5" moves="Bb5" arrow="b5>c6 c6>
 \`\`\`
 
 - \`moves\` plays one move a step (a longer game, several), as SAN (\`Nf3\`, \`O-O\`, \`e8=Q\`) or from square to square (\`g1f3\`). Only legal moves are played: a wrong one stops the figure there, with a note of what could be.
-- \`step "caption" moves="Nf3 Nc6" arrow="f3>e5" mark="e5" color=red\` plays its moves together, then points at things until the next step. Every part is optional. Steps play on after \`moves\`. At most 40 steps, a move of \`moves\` counting as one.
+- \`step "caption" moves="Nf3 Nc6" arrow="f3>e5" mark="e5" color=red\` plays its moves together, then points at things until the next step. Every part is optional. Steps play on after \`moves\`. At most 40 steps in all.
 - \`position\` is the FEN to start from; without it, the start of a game. One made up to look at may leave pieces out; to play moves it needs both kings.
 - \`arrow "f3>e5 c4>f7"\` draws arrows from square to square; \`mark "e5 f7"\` marks squares. Each takes one \`color\` and stays throughout.
 - \`view black\` shows the board from Black's side. \`squares "e4 h8"\` shows only the part between two corners.

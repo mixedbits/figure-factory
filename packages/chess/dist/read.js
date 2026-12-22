@@ -133,6 +133,14 @@ function readArrows(top, part, out) {
         top.put("arrows", written);
     return [...arrows.values()];
 }
+/** A list, or one entry alone, which may stand without it. */
+function listed(value) {
+    return value === undefined ? [] : Array.isArray(value) ? value : [value];
+}
+/** Whether a step has anything in it: an empty one is not played, and needs no room. */
+function saysSomething(step) {
+    return isBag(step) && Object.values(step).some((value) => (typeof value === "string" && value.trim() !== "") || (Array.isArray(value) && value.length > 0));
+}
 /** Moves as a game is written down: `3. Bb5 a6 4. Ba4`. */
 function written(game, from, to) {
     const line = game.moves.slice(from, to).map((move, at) => (at > 0 && move.side === "b" ? move.san : move.caption)).join(" ");
@@ -174,21 +182,19 @@ function readSteps(top, position, part, out) {
     if (line !== undefined) {
         const read = played(line, "moves", MOST.moves);
         stopped = read.stopped;
-        const beside = top.raw("steps");
-        for (const [from, to] of grouped(game, MOST.steps - Math.min(MOST.steps / 2, Array.isArray(beside) ? beside.length : 0))) {
+        const beside = stopped ? 0 : listed(top.raw("steps")).filter(saysSomething).length;
+        for (const [from, to] of grouped(game, MOST.steps - Math.min(MOST.steps / 2, beside))) {
             steps.push({ caption: written(game, from, to), moves: [from, to], arrows: [], marks: [] });
         }
         if (read.sans.length > 0)
             top.put("moves", read.sans.join(" "));
     }
-    const list = stopped ? undefined : top.raw("steps");
-    // One step alone may stand without its list.
-    const raw = list === undefined ? [] : Array.isArray(list) ? list : [list];
+    const raw = stopped ? [] : listed(top.raw("steps"));
     const kept = [];
     for (const [k, given] of raw.entries()) {
         const where = `steps[${k}]`;
         if (steps.length >= MOST.steps) {
-            out.leftOut("steps", `are more than the ${MOST.steps} a figure plays, counting each of its moves; the rest are left out`);
+            out.leftOut("steps", `are more than the ${MOST.steps} a figure plays, those of moves among them; the rest are left out`);
             break;
         }
         if (!isBag(given)) {
@@ -216,7 +222,7 @@ function readSteps(top, position, part, out) {
         }
         const caption = entry.text("caption", LIMITS.caption);
         const said = entry.raw("caption");
-        if (typeof said === "string" && said.trim().length > LIMITS.caption && caption.endsWith("…"))
+        if (typeof said === "string" && [...said.trim().replace(/\s+/g, " ")].length > LIMITS.caption)
             out.note(`${where}.caption`, `is longer than the ${LIMITS.caption} characters there is room for, and is cut: say less, or in two steps`);
         if (caption !== "" || read.sans.length > 0 || arrows.size > 0 || marks.size > 0) {
             steps.push({ caption: caption || written(game, from, game.moves.length), moves: [from, game.moves.length], arrows: [...arrows.values()], marks: [...marks.values()] });
