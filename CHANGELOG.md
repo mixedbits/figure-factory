@@ -4,10 +4,11 @@
 
 - Kinds from add-ons: `createFigures({ kinds, library })` gives an engine that also knows the kinds it is handed, with
   no global registry. An add-on is written against `figurefactory/kind`. `mount` takes such an engine as `figures`.
-  An add-on's step can have `beats`, parts played one after another.
+  An add-on's step can have `beats`, parts played one after another, and a caption of up to 320 characters.
 - The player: a thing that changes the same way more than once in one step plays each change in turn.
 - `figurefactory-chess`: a chessboard on which the moves of a game are played in steps, with arrows and marked squares,
-  and the rules of chess as a module of their own.
+  and the rules of chess as a module of their own. A game with more moves
+  than there is room for beside its other steps, 40 in all, is grouped by itself.
 - The MCP server draws chess when started with `--add-on chess`; the package comes with it. Without the option, its tools are as they were.
 - In an add-on's kind, a word with signs in it (`Rd8#`, `f3>e5`) needs no quotes in FigureScript. One with an `=` in it
   needs them where a row's first values stand without a name, since `a=b` there names a field.

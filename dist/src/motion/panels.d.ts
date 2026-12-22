@@ -14,6 +14,8 @@ export interface PanelPicture {
 export interface PanelOptions {
     /** The least width a panel is drawn at: below it this kind of figure changes how it is laid out. */
     leastPanel: number;
+    /** The most lines of a step's caption: 3 without it. */
+    captionLines?: number;
 }
 export declare function renderStepPanels(theme: Theme, id: string, maxWidth: number, titles: {
     title: string;

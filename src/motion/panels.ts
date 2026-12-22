@@ -52,7 +52,7 @@ function nested(picture: PanelPicture, x: number, y: number, width: number): str
 }
 
 /** The panels set `columns` to a row, from `top` down. */
-function layPanels(theme: Theme, inner: number, columns: number, top0: number, count: number, pictureAt: (step: number, width: number) => PanelPicture): Laid {
+function layPanels(theme: Theme, inner: number, columns: number, top0: number, count: number, pictureAt: (step: number, width: number) => PanelPicture, captionLines: number, cut: Set<string>): Laid {
   const cell = (inner - GAP * (columns - 1)) / columns;
   let body = "";
   let y = top0;
@@ -64,7 +64,8 @@ function layPanels(theme: Theme, inner: number, columns: number, top0: number, c
       const picture = pictureAt(first + column, Math.floor(cell));
       const tag = tagOf(first + column);
       const tagWidth = measure(`${tag} `, TYPE.subtitle, 600);
-      const lines = picture.caption === "" ? [""] : wrap(picture.caption, cell - tagWidth, TYPE.subtitle, 400, 3);
+      const lines = picture.caption === "" ? [""] : wrap(picture.caption, cell - tagWidth, TYPE.subtitle, 400, captionLines);
+      if (lines.at(-1)!.endsWith("…") && !picture.caption.endsWith("…")) cut.add(tag);
       row.push({ picture, lines, x: SPACE.margin + column * (cell + GAP) });
     }
     const headLines = Math.max(...row.map((entry) => entry.lines.length));
@@ -90,6 +91,8 @@ function layPanels(theme: Theme, inner: number, columns: number, top0: number, c
 export interface PanelOptions {
   /** The least width a panel is drawn at: below it this kind of figure changes how it is laid out. */
   leastPanel: number;
+  /** The most lines of a step's caption: 3 without it. */
+  captionLines?: number;
 }
 
 export function renderStepPanels(
@@ -108,15 +111,20 @@ export function renderStepPanels(
   const top = SPACE.margin + head.height;
   // Fewer panels to a row until their text can be read; one to a row is as large as they get.
   let columns = columnsFor(count, inner, options.leastPanel);
-  let laid = layPanels(theme, inner, columns, top, count, pictureAt);
+  const captionLines = options.captionLines ?? 3;
+  let cut = new Set<string>();
+  let laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines, cut);
   while (columns > 1 && TYPE.node * laid.smallest < READABLE) {
     columns -= 1;
-    laid = layPanels(theme, inner, columns, top, count, pictureAt);
+    cut = new Set();
+    laid = layPanels(theme, inner, columns, top, count, pictureAt, captionLines, cut);
   }
   if (TYPE.node * laid.smallest < READABLE) {
     const size = Math.round(TYPE.node * laid.smallest * 10) / 10;
     report.must("steps as panels", `each panel is ${Math.round(laid.cell)} px wide and its text ${size} px (under ${READABLE} px): use fewer nodes or shorter labels`);
   }
+  // Said only where a caption may be as long as a lesson: elsewhere three lines hold all but the widest.
+  if (options.captionLines !== undefined && cut.size > 0) report.note("steps as panels", `the captions of ${[...cut].join(", ")} are cut to fit: say less, use shorter words, or draw it wider`);
   let body = head.svg + laid.body;
   let y = laid.bottom;
   const foot = caption(theme, titles.caption, SPACE.margin, y + CAPTION_GAP, inner);

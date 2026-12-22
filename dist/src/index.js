@@ -521,11 +521,13 @@ function drawPanels(setting, report) {
         if (room < shown.length)
             shown = panelSteps(plan.steps.length, room);
         const quiet = new Report();
-        const figure = renderStepPanels(theme, id, maxWidth, spec, shown.length, pictureAt, { leastPanel: 250 }, quiet);
+        const figure = renderStepPanels(theme, id, maxWidth, spec, shown.length, pictureAt, spec.type === "added" ? { leastPanel: 250, captionLines: 12 } : { leastPanel: 250 }, quiet);
         const fits = figure.svg.length <= MOST_OUTPUT;
         if (fits || shown.length === 1 || attempt === MOST_ATTEMPTS - 1) {
             for (const message of quiet.mustFix)
                 report.mustFix.push(message);
+            for (const message of quiet.advice)
+                report.advice.push(message);
             notePanelsLeftOut(plan.steps.length, shown.length, most, report);
             return figure;
         }

@@ -166,7 +166,7 @@ export function planOf(kind: FigureKind, given: KindSteps): Plan {
   const steps = given.steps.map((step): PlanStep => {
     const beats = (step.beats ?? []).map((beat) => ({ pose: posesOf(beat.move), hide: keys(beat.hide), show: keys(beat.show) }));
     if (beats.length > MOST_BEATS) wrong(`have ${beats.length} beats in one; the most is ${MOST_BEATS}`);
-    return { caption: textOf(step.caption, LIMITS.note), show: keys(step.show), hide: keys(step.hide), focus: keys(step.focus), run: [], pose: posesOf(step.move), swap: [], ...(beats.length > 0 ? { beats } : {}) };
+    return { caption: textOf(step.caption, LIMITS.caption), show: keys(step.show), hide: keys(step.hide), focus: keys(step.focus), run: [], pose: posesOf(step.move), swap: [], ...(beats.length > 0 ? { beats } : {}) };
   });
   return { steps, hidden: new Set(keys(given.hidden)), draw: new Set(keys(given.draw)), pulse: new Set(), ring: new Set(), solid: false };
 }

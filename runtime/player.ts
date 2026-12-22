@@ -93,6 +93,8 @@ const EASE = {
 /** How long a step is left to be read before the next plays on its own: a base, and more for a longer caption. */
 const HOLD = { base: 1100, perLetter: 35, most: 4500 };
 const MOST_STEPS = 40;
+/** The longest caption, in UTF-16 units: 320 characters of two each. */
+const MOST_CAPTION = 640;
 const MOST_ACTIONS = 4000;
 /** The most entries of what is hidden before the first step, and of one POSE action (its poses, five numbers each). */
 const MOST_INIT = 4000;
@@ -134,7 +136,7 @@ function readSteps(timeline: unknown): Step[] {
     const step = (entry ?? {}) as { c?: unknown; d?: unknown; a?: unknown };
     const actions = listOf(step.a).slice(0, MOST_ACTIONS).filter(Array.isArray) as Action[];
     // Only a string is a caption: turning anything else into one could run code of the timeline's own.
-    const caption = typeof step.c === "string" ? step.c.slice(0, 400) : "";
+    const caption = typeof step.c === "string" ? step.c.slice(0, MOST_CAPTION) : "";
     return { c: caption, d: time(step.d, MOST_STEP), a: actions };
   });
 }
@@ -284,7 +286,7 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
   wrap.append(svg);
   const caption = document.createElement("p");
   caption.setAttribute("aria-live", "polite");
-  caption.style.cssText = "margin:0;flex:1;min-width:0";
+  caption.style.cssText = "margin:0;flex:1;min-width:0;overflow-wrap:anywhere";
   const count = document.createElement("span");
   count.style.cssText = `color:${colour("muted", "inherit")};font-variant-numeric:tabular-nums`;
   const back = button("Back", () => leave(() => player.back()));
