@@ -34,7 +34,7 @@ A release is public and can't be taken back. Follow these steps in order; stop a
 - The format's version (`"version": 1` in a spec, `FORMAT_VERSION` in `src/format.ts`) is not a package version and
   does not change with a release. Within format version 1 a change only adds.
 - When the core's version changes, update the exact `figurefactory` version that `figurefactory-png` and `figurefactory-chess` (peer) and the
-  MCP server (dependency) name, then `pnpm install` so `pnpm-lock.yaml` follows.
+  MCP server (dependency) name, and the `figurefactory-chess` version the MCP server names (peer and dev), then `pnpm install` so `pnpm-lock.yaml` follows.
 - At the first release (FE11), remove `"private": true` from each package to be published.
 - Add an entry at the top of `CHANGELOG.md` (create it at the first release): the version, the date, and what
   changed for someone using the package, one line each.

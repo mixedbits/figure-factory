@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { defaultOutDir, type OutDir, prepareOutDir } from "./out.ts";
 import type { FigureKind } from "figurefactory";
@@ -18,16 +19,25 @@ const ADD_ONS: Readonly<Record<string, { package: string; load: () => Promise<Fi
 
 const RELEASES = "https://github.com/mixedbits/figure-factory/releases";
 
+/** The version of each add-on this server goes with, as its own manifest says. */
+const VERSIONS = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { peerDependencies: Record<string, string> }).peerDependencies;
+
+/** The add-ons asked for. An add-on is not part of the server: only who wants it has it, and it has to be the right one. */
 async function addOnsOf(names: ReadonlySet<string>): Promise<FigureKind[]> {
   return Promise.all(
     [...names].map(async (name) => {
       const { package: from, load } = ADD_ONS[name]!;
+      const get = `Download ${from} ${VERSIONS[from]} from ${RELEASES} and unpack it as node_modules/${from} in the server's folder`;
+      let version: unknown;
       try {
-        return await load();
+        version = (JSON.parse(readFileSync(new URL(import.meta.resolve(`${from}/package.json`)), "utf8")) as { version?: unknown }).version;
       } catch {
-        // An add-on is not part of the server: only who wants it has it.
-        throw new Error(`--add-on ${name} needs ${from}, which isn't here. Download it from ${RELEASES} and unpack it as node_modules/${from} in the server's folder`);
+        throw new Error(`--add-on ${name} needs ${from}, which isn't here. ${get}`);
       }
+      if (version !== VERSIONS[from]) throw new Error(`--add-on ${name}: the ${from} that is here is of another version than this server goes with. ${get}`);
+      const kind = await load().catch(() => undefined);
+      if (kind === undefined) throw new Error(`--add-on ${name}: the ${from} that is here can't be loaded. ${get}`);
+      return kind;
     }),
   );
 }

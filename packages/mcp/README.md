@@ -138,6 +138,9 @@ mkdir -p node_modules/figurefactory-chess
 tar -xzf figurefactory-chess-<version>.tgz -C node_modules/figurefactory-chess --strip-components 1
 ```
 
+In Windows PowerShell the first line is `mkdir node_modules/figurefactory-chess`. The add-on and the server have to be of
+one release.
+
 Then start the server with `--add-on chess`. In a clone of the repository it is there already.
 
 ## Licence
