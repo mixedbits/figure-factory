@@ -1,6 +1,6 @@
 ---
 name: release
-description: Build and release FigureFactory. Use when building, versioning, tagging, publishing or releasing any FigureFactory package (the core `figurefactory`, `figurefactory-png`, the MCP server) or producing the MCP server's downloadable bundles.
+description: Build and release FigureFactory. Use when building, versioning, tagging, publishing or releasing any FigureFactory package (the core `figurefactory`, `figurefactory-png`, `figurefactory-chess`, the MCP server) or producing the MCP server's downloadable bundles.
 ---
 
 # Build and release FigureFactory
@@ -26,14 +26,14 @@ A release is public and can't be taken back. Follow these steps in order; stop a
 
 ## 2. Versions
 
-- The packages: the core `figurefactory` (the repository root), `figurefactory-png` (`packages/png`) and, when
+- The packages: the core `figurefactory` (the repository root), `figurefactory-png` (`packages/png`), `figurefactory-chess` (`packages/chess`) and, when
   `packages/mcp` exists, the MCP server. Each has its own version in its `package.json`.
 - Choose each version by semver from what changed since its last tag: a fix is a patch; something added is a minor;
   something removed or changed in meaning is a major (before 1.0.0, a minor). A package with no change keeps its
   version.
 - The format's version (`"version": 1` in a spec, `FORMAT_VERSION` in `src/format.ts`) is not a package version and
   does not change with a release. Within format version 1 a change only adds.
-- When the core's version changes, update the exact `figurefactory` version that `figurefactory-png` (peer) and the
+- When the core's version changes, update the exact `figurefactory` version that `figurefactory-png` and `figurefactory-chess` (peer) and the
   MCP server (dependency) name, then `pnpm install` so `pnpm-lock.yaml` follows.
 - At the first release (FE11), remove `"private": true` from each package to be published.
 - Add an entry at the top of `CHANGELOG.md` (create it at the first release): the version, the date, and what
@@ -136,7 +136,7 @@ Then `cd out/release && shasum -a 256 * > SHA256SUMS`.
 
 ## 5. Publish to npm (only when the owner says go)
 
-For each package whose version changed, in dependency order (core, then `figurefactory-png`, then the MCP server):
+For each package whose version changed, in dependency order (core, then `figurefactory-png` and `figurefactory-chess`, then the MCP server):
 ask the owner to run `npm publish` in its directory, or run it with the authentication they provided. Publish exactly
 what the tagged commit builds.
 

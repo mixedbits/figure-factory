@@ -1,6 +1,6 @@
 {
   "name": "figurefactory-chess",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Chessboards for FigureFactory: a position, arrows and marked squares from a few words, and the rules of chess as a module of their own.",
   "license": "Apache-2.0",
@@ -33,7 +33,7 @@
     "node": ">=24.11"
   },
   "peerDependencies": {
-    "figurefactory": "0.2.0"
+    "figurefactory": "0.3.0"
   },
   "devDependencies": {
     "figurefactory": "workspace:*"
