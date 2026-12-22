@@ -1,0 +1,41 @@
+{
+  "name": "figurefactory-chess",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Chessboards for FigureFactory: a position, arrows and marked squares from a few words, and the rules of chess as a module of their own.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mixedbits/figure-factory.git",
+    "directory": "packages/chess"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./rules": {
+      "types": "./dist/rules.d.ts",
+      "default": "./dist/rules.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24.11"
+  },
+  "peerDependencies": {
+    "figurefactory": "0.2.0"
+  },
+  "devDependencies": {
+    "figurefactory": "workspace:*"
+  }
+}

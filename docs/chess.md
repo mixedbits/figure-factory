@@ -3,7 +3,8 @@
 Being built. A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
 one after another. The rows and what each must show are in [`PLAN.md`](../PLAN.md) (FE20–FE23).
 
-The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The pieces are drawn and approved.
+The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The board, the pieces and the rules (FE21) are in
+[`packages/chess`](../packages/chess/README.md). Moves in steps (FE22) come next: `moves` and `step` are not read yet.
 
 ## What it is for
 
@@ -115,6 +116,10 @@ out well enough, the fallback is an existing set under a permissive licence, che
 **The owner approves the pieces** from a sheet of all twelve, at three sizes and in both themes, before FE21 merges.
 
 ## Motion
+
+A piece travels the way it moves in the game. A bishop, a rook, a queen, a king or a pawn slides along its line. A knight
+goes in its L, two squares and then one. In castling the king goes first and the rook follows. Only a legal move is
+played. A model writes the moves and nothing about the motion, so motion costs it no tokens.
 
 Everything uses what the player has: a move slides its piece, a captured piece fades as the other arrives, castling moves
 two pieces, a promotion fades one into the other. An arrow draws itself. The squares of the last move are tinted, and a

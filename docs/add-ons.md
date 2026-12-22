@@ -38,6 +38,7 @@ engine it uses. [`scripts/beads-kind.ts`](../scripts/beads-kind.ts) is a whole o
 
 Every id in the SVG starts with `setting.id`. Text goes through `esc` or `textAt`, and numbers through `n`. A step's
 `move` is in units of the add-on's own; the drawing says how many pixels one is (`unit`).
+It can also say where its things are, by name (`places`), which the result then carries for a host to use.
 
 ## What it is held to
 
