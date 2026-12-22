@@ -18,7 +18,10 @@ export interface Game {
     moves: PlayedMove[];
 }
 /** The moves in a line of a game: numbers, comments, other lines, marks of worth and a result are read past. */
-export declare function wordsOfMoves(value: unknown, most: number): string[];
+export declare function wordsOfMoves(value: unknown, most: number): {
+    words: string[];
+    wrong: string | undefined;
+};
 /** Plays `words` on from the game's last position. Stops at a move that can't be played, and says why. */
 export declare function playOut(game: Game, words: readonly string[]): string | undefined;
 /** A piece of the figure: where it is drawn, whether it is there from the start, and every square it stands on. */
@@ -28,6 +31,8 @@ export interface Actor {
     square: number;
     there: boolean;
     stands: number[];
+    /** The squares it only passes over on its way. */
+    passes: number[];
 }
 /** What one move does, by the pieces' keys. A castling is two parts: the king, then the rook. */
 interface Deed {

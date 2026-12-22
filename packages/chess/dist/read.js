@@ -1,4 +1,4 @@
-import { COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, isBag, LIMITS, listOf, objectFormat, quoted, readName, titlesOf, wordOf } from "figurefactory/kind";
+import { COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, isBag, LIMITS, objectFormat, quoted, readName, titlesOf, wordOf } from "figurefactory/kind";
 import { playOut, wordsOfMoves } from "./game.js";
 import { nameOf, readFen, squareOf, START, writeFen } from "./rules.js";
 /**
@@ -141,11 +141,12 @@ function readSteps(top, position, part, out) {
     const steps = [];
     const game = { positions: [position], moves: [] };
     const played = (value, where, most) => {
-        const words = wordsOfMoves(value, MOST.moveText);
+        const { words, wrong: cut } = wordsOfMoves(value, MOST.moveText);
         const from = game.moves.length;
         let wrong = playOut(game, words.slice(0, Math.min(most, MOST.moves - from)));
         if (wrong === undefined && words.length > game.moves.length - from)
             wrong = `has more moves than a figure has room for (${most} here, ${MOST.moves} in all): group moves with step, or start from a later position`;
+        wrong ??= cut;
         if (wrong !== undefined)
             out.leftOut(where, `${wrong}; the board is drawn up to there`);
         return { sans: game.moves.slice(from).map(({ san }) => san), stopped: wrong !== undefined };
@@ -159,7 +160,9 @@ function readSteps(top, position, part, out) {
         if (read.sans.length > 0)
             top.put("moves", read.sans.join(" "));
     }
-    const raw = stopped ? [] : listOf(top.raw("steps"));
+    const list = stopped ? undefined : top.raw("steps");
+    // One step alone may stand without its list.
+    const raw = list === undefined ? [] : Array.isArray(list) ? list : [list];
     const written = [];
     for (const [k, given] of raw.entries()) {
         const where = `steps[${k}]`;

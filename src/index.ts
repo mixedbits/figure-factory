@@ -12,7 +12,7 @@ import { buildLoop, loopStateAt, stillTime } from "./motion/loop.ts";
 import { Report } from "./report.ts";
 import { cameraFor, renderBalls } from "./molecule/balls.ts";
 import type { FigureKind } from "./kind.ts";
-import { drawAdded, KindFailure, Kinds, NO_KINDS, tooLarge } from "./kinds.ts";
+import { drawAdded, KindFailure, Kinds, namesSomething, NO_KINDS, tooLarge } from "./kinds.ts";
 import { helpWith, HELP_KINDS } from "./help-for.ts";
 import { checkWith, normaliseWith, type Normalised } from "./normalise.ts";
 import { renderMolecule } from "./molecule/render.ts";
@@ -160,25 +160,25 @@ interface Drawn {
 
 const DEFAULT_WIDTH = 860;
 
-function drawSpec(spec: FigureSpec, theme: Theme, id: string, maxWidth: number, report: Report, turn?: Turn): Drawn {
+function drawSpec(spec: FigureSpec, theme: Theme, id: string, maxWidth: number, report: Report, turn?: Turn, played?: number): Drawn {
   if (spec.type === "figure") return renderIllustration(spec, theme, id, maxWidth, report);
   if (spec.type === "solid") return renderSolid(spec, theme, id, maxWidth, report, turn);
   if (spec.type === "molecule" && spec.view === "3d") return renderBalls(spec, theme, id, maxWidth, report);
   if (spec.type === "molecule") return renderMolecule(spec, theme, id, maxWidth, report);
-  if (spec.type === "added") return drawKind(spec, theme, id, maxWidth, report);
+  if (spec.type === "added") return drawKind(spec, theme, id, maxWidth, report, played);
   if ("nodes" in spec) return renderDiagram(spec, theme, id, maxWidth, report);
   if ("participants" in spec) return renderSequence(spec, theme, id, maxWidth, report);
   return renderChart(spec, theme, id, maxWidth, report);
 }
 
 /** A figure of an add-on's kind, under the titles the spec has now: a panel is drawn without them. */
-function drawKind(spec: AddedSpec, theme: Theme, id: string, maxWidth: number, report: Report): Drawn {
+function drawKind(spec: AddedSpec, theme: Theme, id: string, maxWidth: number, report: Report, played: number | undefined): Drawn {
   const { title, subtitle, caption } = spec;
-  const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report }, MOST_OUTPUT);
+  const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report, played: played ?? 0 }, MOST_OUTPUT);
   const marks = marking();
   if (marks !== undefined) {
     // With a copy of the engine of its own, an add-on marks what it draws for nobody, and its steps would do nothing.
-    if (marks.order.length === 0) throw new KindFailure(`${spec.kind.type}: the add-on has steps and marks nothing they could name: it doesn't use mark, or there are two copies of figurefactory here`);
+    if (marks.order.length === 0 && namesSomething(marks.plan)) throw new KindFailure(`${spec.kind.type}: the add-on has steps and marks nothing they could name: it doesn't use mark, or there are two copies of figurefactory here`);
     marks.unit = drawn.unit ?? 1;
   }
   return drawn;
@@ -517,7 +517,7 @@ function drawMoving(setting: Setting, played: number, report: Report, bare: bool
   beginMarks(marks);
   let drawn: Drawn;
   try {
-    drawn = drawSpec(spec, theme, id, maxWidth, report, turn);
+    drawn = drawSpec(spec, theme, id, maxWidth, report, turn, played);
   } finally {
     endMarks();
   }

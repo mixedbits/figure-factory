@@ -71,6 +71,8 @@ export interface KindSetting {
   id: string;
   maxWidth: number;
   report: Report;
+  /** How many steps have been played in the picture this is for: what its label in words should say. The drawing itself is as before the first. */
+  played: number;
 }
 
 export interface KindDrawing {

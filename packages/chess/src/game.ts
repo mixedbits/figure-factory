@@ -22,15 +22,46 @@ export interface Game {
 }
 
 /** The moves in a line of a game: numbers, comments, other lines, marks of worth and a result are read past. */
-export function wordsOfMoves(value: unknown, most: number): string[] {
-  const text = Array.isArray(value) ? value.slice(0, most).filter((entry) => typeof entry === "string").map((entry: string) => entry.slice(0, 20)).join(" ") : value;
-  if (typeof text !== "string") return [];
-  return text
-    .slice(0, most)
-    .replace(/\{[^{}]*\}|\([^()]*\)/g, " ")
+export function wordsOfMoves(value: unknown, most: number): { words: string[]; wrong: string | undefined } {
+  const entries = Array.isArray(value) ? value : [value];
+  let wrong: string | undefined;
+  let text = "";
+  for (const entry of entries) {
+    // What comes after was meant for the board after this one: nothing is skipped over.
+    if (typeof entry !== "string") wrong = "has something that is no text of moves";
+    if (typeof entry !== "string" || text.length > most) break;
+    text += `${entry.slice(0, most + 1)} `;
+  }
+  if (text.trimEnd().length > most) {
+    wrong = `is longer than ${most} characters`;
+    // Cut between two moves: a piece of one can be another.
+    text = text.slice(0, most + 1).replace(/[^\s,;]*$/, "");
+  }
+  const words = mainLine(text)
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
     .split(/[\s,;]+/)
-    .map((word) => word.replace(/^\d{1,3}(?:\.+|…)/, ""))
-    .filter((word) => word !== "" && !/^(?:\d{1,3}|\.+|…|\$\d+|e\.?p\.?|[!?]+|1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(word));
+    .map((word) => word.replace(/^\d{1,4}(?:\.+|…|\))/, ""))
+    .filter((word) => word !== "" && !/^(?:\d{1,4}|\.+|…|\$\d+|e\.?p\.?|[!?=\u00b1\u2213\u2a72\u2a71\u25a1\u221e]+|[+-][+-]|1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(word));
+  return { words, wrong };
+}
+
+/** `text` without its comments, in braces, and its other lines, in brackets that may hold more of them. */
+function mainLine(text: string): string {
+  let out = "";
+  let deep = 0;
+  let comment = false;
+  for (const character of text.replace(/(^|\s)(\d{1,4})\)/g, "$1$2.")) {
+    if (comment) comment = character !== "}";
+    else if (character === "{") comment = true;
+    else if (character === "(") deep += 1;
+    else if (character === ")") deep = Math.max(0, deep - 1);
+    else if (deep === 0) {
+      out += character;
+      continue;
+    }
+    if (!out.endsWith(" ")) out += " ";
+  }
+  return out;
 }
 
 /** Plays `words` on from the game's last position. Stops at a move that can't be played, and says why. */
@@ -53,6 +84,8 @@ export interface Actor {
   square: number;
   there: boolean;
   stands: number[];
+  /** The squares it only passes over on its way. */
+  passes: number[];
 }
 
 /** What one move does, by the pieces' keys. A castling is two parts: the king, then the rook. */
@@ -66,7 +99,7 @@ export function actorsOf(game: Game): { actors: Actor[]; deeds: Deed[][] } {
   const actors: Actor[] = [];
   const at = new Map<number, Actor>();
   const enter = (key: string, piece: Piece, square: number, there: boolean): Actor => {
-    const actor = { key, piece, square, there, stands: [square] };
+    const actor = { key, piece, square, there, stands: [square], passes: [] };
     actors.push(actor);
     at.set(square, actor);
     return actor;
@@ -82,6 +115,7 @@ export function actorsOf(game: Game): { actors: Actor[]; deeds: Deed[][] } {
       at.delete(from);
       at.set(to, actor);
       actor.stands.push(to);
+      actor.passes.push(...passed(from, to));
       return [{ key: actor.key, from, to }];
     };
     const first: Deed = { moves: go(move.from, move.to), hide: taken === undefined ? [] : [taken.key], show: [] };
@@ -92,6 +126,15 @@ export function actorsOf(game: Game): { actors: Actor[]; deeds: Deed[][] } {
     return move.rook === undefined ? [first] : [first, { moves: go(move.rook.from, move.rook.to), hide: [], show: [] }];
   });
   return { actors, deeds };
+}
+
+/** The squares between two on a line, or the corner of a knight's L. */
+function passed(from: number, to: number): number[] {
+  const way = wayOf(from, to);
+  if (way.length > 1) return way.slice(0, -1).map(({ files, ranks }) => from + files + 8 * ranks);
+  const { files, ranks } = way[0]!;
+  const far = Math.max(Math.abs(files), Math.abs(ranks));
+  return Array.from({ length: far - 1 }, (_, k) => from + ((k + 1) * (files + 8 * ranks)) / far);
 }
 
 /** The squares a piece passes on its way, a rank or a file or a diagonal at a time; a knight's L, two and then one. */

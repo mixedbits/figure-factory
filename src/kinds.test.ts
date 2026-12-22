@@ -264,7 +264,7 @@ describe("an add-on that is wrong", () => {
       // Keys a still would not find again.
       { steps: [{ caption: "", show: ["B0"] }] },
       { steps: [{ caption: "", beats: [{ hide: ["b-0"] }] }] },
-      { steps: [{ caption: "", beats: Array.from({ length: 41 }, () => ({})) }] },
+      { steps: [{ caption: "", beats: Array.from({ length: 81 }, () => ({})) }] },
       { hidden: [5], steps: [{ caption: "" }] },
       { steps: [{ caption: "", move: { b0: [] } }] },
       { steps: [{ caption: "", move: { b0: [{ x: Number.NaN, y: 0 }] } }] },

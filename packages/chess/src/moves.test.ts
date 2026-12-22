@@ -154,6 +154,63 @@ describe("moves played in steps", () => {
     }
   });
 
+  it("never plays a piece of a move, nor skips over what it can't read", () => {
+    const both = "r3k2r/pppq1ppp/8/8/8/8/PPPQ1PPP/R3K2R w KQkq - 0 10";
+    expect(figures.normalise({ type: "chess", position: both, moves: ["10. Qe2+ Qe7 11. O-O-O"] })).toMatchObject({ ok: true, spec: { moves: "Qe2+ Qe7 O-O-O" }, warnings: [] });
+    // The limit falls inside the castling, whose first half is another move.
+    const comment = `{${"x".repeat(2000 - 'Qe2+ Qe7 O-O'.length - 3)}} `;
+    const cut = drawn({ type: "chess", position: both, moves: `${comment}Qe2+ Qe7 O-O-O` });
+    expect(cut.timeline!.steps.map(({ c }) => c)).toEqual(["10. Qe2+", "10… Qe7"]);
+    expect(cut.mustFix.join()).toMatch(/longer than 2000 characters/);
+    for (const [spec, steps] of [
+      [{ moves: ["e4", "e5", { san: "Nf3" }, "Nc6"] }, 2],
+      [{ moves: 5 }, 0],
+      [{ moves: { a: 1 } }, 0],
+      [{ steps: "e4 e5" }, 0],
+      [{ steps: [{ caption: "A", moves: 5 }] }, 1],
+    ] as const) {
+      const result = drawn({ type: "chess", ...spec });
+      expect(result.mustFix, JSON.stringify(spec)).toHaveLength(1);
+      expect(result.mustFix[0]).not.toMatch(/can't be played/);
+      expect(result.timeline?.steps.length ?? 0).toBe(steps);
+    }
+    expect(drawn({ type: "chess", steps: { moves: "e4" } }).timeline!.steps).toHaveLength(1);
+  });
+
+  it("reads past what a written game has beside its moves", () => {
+    for (const [moves, sans] of [
+      ["1. e4 (1. d4 (1. c4 e5) d5 {x (y}) e5 2. Nf3 1–0", "e4 e5 Nf3"],
+      ["1) e4 e5 2) Nf3 ± Nc6 3) Bb5= a6∞ $14", "e4 e5 Nf3 Nc6 Bb5 a6"],
+      ["1.e4 e5 2.Nf3 Nf6 3.Bc4 Bc5 4.O–O", "e4 e5 Nf3 Nf6 Bc4 Bc5 O-O"],
+    ]) expect(figures.normalise({ type: "chess", moves }), moves).toMatchObject({ ok: true, spec: { moves: sans }, warnings: [] });
+    expect(drawn('chess\nposition "4k3/8/8/8/8/8/8/4K2R w K - 0 1000"\nmoves "1000. O-O"').notes).toEqual([]);
+  });
+
+  it("draws forty moves in one step, castling among them", () => {
+    const shuffle = "Rab1 Rab8 Ra1 Ra8 ".repeat(9);
+    const result = drawn(`chess\nposition "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"\nstep "All" moves="O-O Ke7 ${shuffle}Rab1 Rab8"`);
+    expect(result.notes).toEqual([]);
+    expect(boardIn(result)).toBe("1r5r/4k3/8/8/8/8/8/1R3RK1");
+  });
+
+  it("draws steps that change nothing in what is shown", () => {
+    for (const rows of ['squares "a5 c6"\nmoves "e4 e5"', 'squares "a3 h6"\nstep "The middle is empty"', 'position "8/8/8/8/8/8/8/8"\nstep "An empty board"']) {
+      const result = drawn(`chess\n${rows}`);
+      expect(result.notes, rows).toEqual([]);
+      expect(result.timeline!.steps.length).toBeGreaterThan(0);
+    }
+    // A piece that only passes through the part is seen passing.
+    expect(drawn('chess\nposition "7k/8/8/8/8/8/K7/R7 w - - 0 1"\nsquares "c1 f3"\nmoves "Rh1+"').svg).toContain('data-k="p0"');
+  });
+
+  it("says in words how the board is after the step drawn", () => {
+    const label = (step?: number): string => /aria-label="([^"]*)"/.exec(drawn('chess\nmoves "e4 e5"\nstep "Look" arrow="g1>f3"', step === undefined ? {} : { step }).svg)![1]!;
+    expect(label(0)).toMatch(/^Chessboard\. White to move\./);
+    expect(label(1)).toMatch(/After 1\. e4: Black to move\..*pawns a2 b2 c2 d2 f2 g2 h2 e4/);
+    expect(label(1)).not.toContain("Arrows");
+    expect(label()).toMatch(/After 1… e5: White to move\..*Arrows: g1 to f3\.$/);
+  });
+
   it("shows a part of the board, with pieces coming into it and leaving it", () => {
     const script = 'chess\nposition "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"\nsquares "e4 h8"\nmoves "Ra8 Kf7 Rh8 Kg6 Rh1"';
     const { svg, notes } = drawn(script);

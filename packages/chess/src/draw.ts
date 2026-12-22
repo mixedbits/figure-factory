@@ -26,7 +26,7 @@ const SMALL_CELL = 40;
 const NAMED: Readonly<Record<Kind, string>> = { K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
 const ORDER: readonly Kind[] = ["K", "Q", "R", "B", "N", "P"];
 
-export function drawChess(data: Chess, { theme, id, maxWidth }: KindSetting): KindDrawing {
+export function drawChess(data: Chess, { theme, id, maxWidth, played }: KindSetting): KindDrawing {
   const { part, view } = data;
   const files = part.files[1] - part.files[0] + 1;
   const ranks = part.ranks[1] - part.ranks[0] + 1;
@@ -58,7 +58,8 @@ export function drawChess(data: Chess, { theme, id, maxWidth }: KindSetting): Ki
     const { x, y } = cornerOf(square);
     dark += `M${n(x)} ${n(y)}h${cell}v${cell}h${-cell}z`;
   }
-  board += `<path d="${dark}" fill="${colours.dark}"/>`;
+  // Marked, though no step names it, so that a figure with steps always has something that is.
+  board = mark("board", `${board}<path d="${dark}" fill="${colours.dark}"/>`);
   const wash = (square: number, hue: HueName, opacity: number): string => {
     if (!shows(part, square)) return "";
     const { x, y } = cornerOf(square);
@@ -91,7 +92,7 @@ export function drawChess(data: Chess, { theme, id, maxWidth }: KindSetting): Ki
 
   const defs = new Map<Piece, string>();
   let pieces = "";
-  const actors = actorsOf(data.game).actors.filter(({ stands }) => stands.some((square) => shows(part, square)));
+  const actors = actorsOf(data.game).actors.filter(({ stands, passes }) => [...stands, ...passes].some((square) => shows(part, square)));
   // What moves is drawn over what stands, and a knight, which jumps, over everything.
   const over = ({ piece, stands }: (typeof actors)[number]): number => (stands.length === 1 ? 0 : piece.toUpperCase() === "N" ? 2 : 1);
   for (const { key, piece, square } of actors.sort((a, b) => over(a) - over(b))) {
@@ -118,7 +119,7 @@ export function drawChess(data: Chess, { theme, id, maxWidth }: KindSetting): Ki
   const foot = caption(theme, data.caption, SPACE.margin, bottom + CAPTION_GAP, inner);
   if (foot.height > 0) bottom += CAPTION_GAP + foot.height;
   const height = Math.ceil(bottom + SPACE.margin);
-  const opening = openFigure(theme, { id, width, height, dots: false, cards: false, label: describe(data) });
+  const opening = openFigure(theme, { id, width, height, dots: false, cards: false, label: describe(data, played) });
   const places: Record<string, Box> = {};
   for (const square of shown) places[nameOf(square)] = { ...cornerOf(square), w: cell, h: cell };
   const clipped = clip === "" ? "" : `<clipPath id="${clip}"><rect x="${n(left)}" y="${n(top)}" width="${wide}" height="${high}"/></clipPath>`;
@@ -146,10 +147,11 @@ function drawArrow(arrow: Arrow, from: Pt, to: Pt, cell: number, theme: Theme): 
   return { svg, line: { d: `M${at(start, 0)}L${at(length, 0)}`, length: length - start, cover: 2 * wing + 4, box } };
 }
 
-/** The figure in words, for someone who can't see it, as it is after its last step: who is to move, what is shown, where the pieces stand, what is marked. */
-export function describe(data: Chess): string {
-  const { positions, moves } = data.game;
-  const { board, turn } = positions.at(-1)!;
+/** The figure in words, for someone who can't see it, as it is once `played` steps have played: who is to move, what is shown, where the pieces stand, what is marked. */
+export function describe(data: Chess, played: number): string {
+  const step = data.steps[played - 1];
+  const count = step?.moves[1] ?? 0;
+  const { board, turn } = data.game.positions[count]!;
   const side = (white: boolean): string => {
     const kinds = ORDER.flatMap((kind) => {
       const piece = (white ? kind : kind.toLowerCase()) as Piece;
@@ -160,13 +162,12 @@ export function describe(data: Chess): string {
     return `${white ? "White" : "Black"}: ${kinds.join(", ") || "none"}`;
   };
   const title = data.title === "" ? "Chessboard" : data.title;
-  const after = moves.length === 0 ? "" : ` After ${moves.at(-1)!.caption}:`;
+  const after = count === 0 ? "" : ` After ${data.game.moves[count - 1]!.caption}:`;
   const { files, ranks } = data.part;
   const whole = files[1] - files[0] === 7 && ranks[1] - ranks[0] === 7;
   const part = whole ? "" : ` Only ${nameOf(8 * ranks[0] + files[0])} to ${nameOf(8 * ranks[1] + files[1])} is shown.`;
-  // A figure drawn after its last step still points at what that step points at.
-  const marked = [...data.marks, ...(data.steps.at(-1)?.marks ?? [])];
-  const pointed = [...data.arrows, ...(data.steps.at(-1)?.arrows ?? [])];
+  const marked = [...data.marks, ...(step?.marks ?? [])];
+  const pointed = [...data.arrows, ...(step?.arrows ?? [])];
   const marks = marked.length === 0 ? "" : ` Marked: ${marked.map(({ square }) => nameOf(square)).join(" ")}.`;
   const arrows = pointed.length === 0 ? "" : ` Arrows: ${pointed.map(({ from, to }) => `${nameOf(from)} to ${nameOf(to)}`).join(", ")}.`;
   return `${title}.${after} ${turn === "w" ? "White" : "Black"} to move.${part} ${side(true)}. ${side(false)}.${marks}${arrows}`;

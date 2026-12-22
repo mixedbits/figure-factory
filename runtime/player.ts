@@ -383,11 +383,11 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
     const duration = time(action[3]);
     if (still || duration <= 0) return;
     for (const one of marked.get(String(key)) ?? []) {
-      // A thing that changes the same way twice in one step: the first change holds until the second begins, which
-      // then stays. Filled backwards, the second would be seen from the start.
+      // A thing that changes the same way more than once in one step: the first change holds from the start until the
+      // next begins, and each after it stays once it has begun. Filled backwards, a later one would be seen at once.
       const change = `${String(action[0])} ${String(key)}`;
       const before = more.fill === undefined ? changing.get(change)?.filter((each) => (each.effect as KeyframeEffect).target === one) : undefined;
-      for (const each of before ?? []) each.effect?.updateTiming({ fill: "both" });
+      if (before?.length === 1) before[0]!.effect?.updateTiming({ fill: "both" });
       const made = one.animate(frames, { duration, delay: time(action[2]), easing, fill: before?.length ? "forwards" : "backwards", ...more });
       running.push(made);
       changing.set(change, [...(changing.get(change) ?? []), made]);

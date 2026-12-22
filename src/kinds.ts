@@ -35,7 +35,7 @@ const FIELD = /^[A-Za-z][A-Za-z0-9_]*$/;
 const KEY = /^[a-z][a-z0-9]{0,31}$/;
 /** The most steps an add-on's figure is played in, which is the most the player plays, and the most beats of one. */
 const MOST_STEPS = 40;
-const MOST_BEATS = 40;
+const MOST_BEATS = 80;
 
 function isField(name: unknown): name is string {
   return typeof name === "string" && FIELD.test(name) && !Object.hasOwn(Object.prototype, name);
@@ -174,6 +174,11 @@ export function planOf(kind: FigureKind, given: KindSteps): Plan {
 /** What a figure larger than any may be is refused with. */
 export function tooLarge(size: number, most: number): string {
   return `figure: would be ${(size / 1_000_000).toFixed(1)} MB of SVG; the most is ${most / 1_000_000} MB: use fewer or simpler parts`;
+}
+
+/** Whether a plan's steps name anything the drawing should have marked. */
+export function namesSomething(plan: Plan): boolean {
+  return plan.hidden.size > 0 || plan.steps.some(({ show, hide, focus, pose, beats = [] }) => show.length + hide.length + focus.length + pose.size > 0 || beats.some((beat) => beat.pose.size + beat.hide.length + beat.show.length > 0));
 }
 
 /** An add-on's drawing, held to what the engine itself writes. `most` is the most characters a figure may be. */

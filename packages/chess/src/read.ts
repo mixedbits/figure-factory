@@ -1,4 +1,4 @@
-import { type Bag, COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, type HueName, isBag, type KindData, LIMITS, listOf, objectFormat, quoted, readName, type Report, titlesOf, wordOf } from "figurefactory/kind";
+import { type Bag, COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, type HueName, isBag, type KindData, LIMITS, objectFormat, quoted, readName, type Report, titlesOf, wordOf } from "figurefactory/kind";
 import { type Game, playOut, wordsOfMoves } from "./game.ts";
 import { nameOf, type Position, readFen, type Side, squareOf, START, writeFen } from "./rules.ts";
 
@@ -180,10 +180,11 @@ function readSteps(top: Entry, position: Position, part: Chess["part"], out: Rep
   const steps: Step[] = [];
   const game: Game = { positions: [position], moves: [] };
   const played = (value: unknown, where: string, most: number): { sans: string[]; stopped: boolean } => {
-    const words = wordsOfMoves(value, MOST.moveText);
+    const { words, wrong: cut } = wordsOfMoves(value, MOST.moveText);
     const from = game.moves.length;
     let wrong = playOut(game, words.slice(0, Math.min(most, MOST.moves - from)));
     if (wrong === undefined && words.length > game.moves.length - from) wrong = `has more moves than a figure has room for (${most} here, ${MOST.moves} in all): group moves with step, or start from a later position`;
+    wrong ??= cut;
     if (wrong !== undefined) out.leftOut(where, `${wrong}; the board is drawn up to there`);
     return { sans: game.moves.slice(from).map(({ san }) => san), stopped: wrong !== undefined };
   };
@@ -195,7 +196,9 @@ function readSteps(top: Entry, position: Position, part: Chess["part"], out: Rep
     read.sans.forEach((_, k) => steps.push({ caption: game.moves[k]!.caption, moves: [k, k + 1], arrows: [], marks: [] }));
     if (read.sans.length > 0) top.put("moves", read.sans.join(" "));
   }
-  const raw = stopped ? [] : listOf(top.raw("steps"));
+  const list = stopped ? undefined : top.raw("steps");
+  // One step alone may stand without its list.
+  const raw = list === undefined ? [] : Array.isArray(list) ? list : [list];
   const written: Bag[] = [];
   for (const [k, given] of raw.entries()) {
     const where = `steps[${k}]`;
