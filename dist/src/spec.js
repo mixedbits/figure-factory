@@ -9,6 +9,7 @@ import { quoted, Report, shown } from "./report.js";
 import { readMotion } from "./motion/steps.js";
 import { readDrive } from "./motion/drive.js";
 import { readSolidScene } from "./solid/validate.js";
+import { asked, KindFailure, NO_KINDS, planOf } from "./kinds.js";
 import { readMolecule } from "./molecule/validate.js";
 import { HUE_OF } from "./theme.js";
 function open(bag, kind, where, out) {
@@ -638,13 +639,16 @@ function readChart(type, bag, out) {
     return spec;
 }
 /** The spec's type as one of the engine's own words, or "" when it names none. */
-export function typeOf(bag, out) {
+export function typeOf(bag, out, kinds = NO_KINDS) {
     let type = wordOf(bag["type"]);
     type = TYPE_ALIASES[type] ?? type;
     if (type === "chart")
         type = wordOf(bag["chart"]);
     if (ALL_TYPES.includes(type))
         return type;
+    const added = kinds.named(type);
+    if (added !== undefined)
+        return added;
     // A spec that forgot its type but has the parts of an illustration can only be one.
     if (type === "" && (Array.isArray(bag["parts"]) || Array.isArray(bag["panels"]))) {
         out.warn("type", 'missing; read as "illustration" because the spec has parts');
@@ -784,8 +788,22 @@ function trimmed(text) {
         return text;
     return text.slice(from, to);
 }
+/** A spec of an add-on's kind, read by the add-on. */
+function readAdded(kind, bag, out) {
+    const data = asked(kind, "read", () => kind.read(bag, out));
+    if (out.failed)
+        return undefined;
+    if (data === undefined)
+        throw new KindFailure(`${kind.type}: the add-on refused this figure without saying why`);
+    const steps = asked(kind, "plan", () => {
+        const given = kind.steps?.(data);
+        return given === undefined || given.steps.length === 0 ? undefined : planOf(kind, given);
+    });
+    const { title, subtitle, caption } = data;
+    return { type: "added", kind, data, plan: steps, title, subtitle, caption };
+}
 /** Reads a spec given as FigureScript, JSON text or as the value parsed from it, saying what it found into `out`. */
-export function readSpec(given, out) {
+export function readSpec(given, out, kinds = NO_KINDS) {
     let input = given;
     const prepared = ScriptData.unwrap(given);
     let value = prepared ?? given;
@@ -797,7 +815,7 @@ export function readSpec(given, out) {
         // What stands round the JSON and cannot be seen (a byte-order mark, a no-break space, a line separator) is no
         // part of it; `trim` knows all of those but the zero-width space.
         input = trimmed(input);
-        const script = readScript(input);
+        const script = readScript(input, kinds);
         if (!script && namesLaterVersion(input, out))
             return undefined;
         const read = script ?? readJson(input);
@@ -825,7 +843,8 @@ export function readSpec(given, out) {
     // The version comes first: nothing else of a spec means anything until it is known which format it is in.
     if (!readVersion(value, out))
         return undefined;
-    const type = typeOf(value, out);
+    const type = typeOf(value, out, kinds);
+    const added = kinds.get(type);
     let spec;
     if (GRAPH_TYPES.includes(type))
         spec = readGraph(type, value, out);
@@ -839,13 +858,15 @@ export function readSpec(given, out) {
         spec = readSolidScene(value, out);
     else if (type === "molecule")
         spec = readMolecule(value, out);
+    else if (added !== undefined)
+        spec = readAdded(added.kind, value, out);
     else
-        out.error("type", `must be one of: ${ALL_TYPES.join(", ")}`);
+        out.error("type", kinds.missing(wordOf(value["type"])) ?? `must be one of: ${[...ALL_TYPES, ...kinds.types].join(", ")}`);
     if (out.failed || spec === undefined)
         return undefined;
     // Motion is read last and never refuses a figure: a step that cannot be read is left out of a still that stands.
-    // A molecule is not played in steps: its keys say so, as any key it does not have.
-    let motion = spec.type === "molecule" ? { draft: undefined, steps: undefined } : readMotion(value, spec, out);
+    // A molecule is not played in steps: its keys say so, as any key it does not have. An add-on read its own.
+    let motion = spec.type === "molecule" || spec.type === "added" ? { draft: undefined, steps: undefined } : readMotion(value, spec, out);
     // Motion over time is an illustration's: it plays as a loop, walked through by its phases instead of steps.
     const drive = spec.type === "figure" ? readDrive(value, out) : { draft: undefined, written: undefined };
     if (spec.type === "figure" && drive.draft !== undefined) {
@@ -864,6 +885,9 @@ export function readSpec(given, out) {
     spec.motion = motion.draft;
     if (out.spec !== undefined) {
         const written = { version: FORMAT_VERSION, type, ...out.spec };
+        // Whatever an add-on wrote down, these two are the engine's.
+        if (added !== undefined)
+            Object.assign(written, { version: FORMAT_VERSION, type });
         if (motion.steps !== undefined)
             written["steps"] = motion.steps;
         if (motion.draft?.animate === true)
@@ -877,12 +901,17 @@ export function readSpec(given, out) {
 }
 /** Reads a spec on its own, for a caller that wants to check one without drawing it. */
 export function parseSpec(input) {
+    return parseWith(input, NO_KINDS);
+}
+export function parseWith(input, kinds) {
     const out = new Report();
     try {
-        const spec = readSpec(input, out);
+        const spec = readSpec(input, out, kinds);
         return { spec, errors: out.errors, warnings: out.warnings };
     }
-    catch {
+    catch (error) {
+        if (error instanceof KindFailure)
+            return { spec: undefined, errors: [error.message], warnings: out.warnings };
         return { spec: undefined, errors: ["spec: could not be read"], warnings: [] };
     }
 }

@@ -1,3 +1,4 @@
+import { type Kinds } from "./kinds.ts";
 /** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
 export declare const HELP_KINDS: readonly string[];
 /**
@@ -5,3 +6,4 @@ export declare const HELP_KINDS: readonly string[];
  * section of the help, and the list of kinds. For anything that is not a kind, only the list.
  */
 export declare function helpFor(kind: unknown): string;
+export declare function helpWith(kind: unknown, kinds: Kinds): string;

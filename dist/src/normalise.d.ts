@@ -1,3 +1,4 @@
+import { type Kinds } from "./kinds.ts";
 /**
  * A spec as the format has it. The reader is lenient: it reads other spellings of keys and names, mends common
  * slips in the JSON, ignores what it does not know and leaves out what it cannot read. `normalise` gives back the
@@ -22,8 +23,10 @@ export type Normalised = {
  * refuses is refused here, with the same errors.
  */
 export declare function normalise(input: unknown): Normalised;
+export declare function normaliseWith(input: unknown, kinds: Kinds): Normalised;
 /** What is wrong with a spec as an instance of the schema: nothing when it is in the format's own form. */
 export declare function checkSpec(value: unknown): string[];
+export declare function checkWith(value: unknown, kinds: Kinds): string[];
 export type Formatted = {
     ok: true;
     text: string;
@@ -35,3 +38,4 @@ export type Formatted = {
 };
 /** Write validated data as FigureScript for a model or indented JSON for inspection. */
 export declare function formatSpec(input: unknown, format?: "figurescript" | "json"): Formatted;
+export declare function formatWith(input: unknown, format: "figurescript" | "json", kinds: Kinds): Formatted;

@@ -16,7 +16,7 @@ function isResult(figure) {
 export function mount(element, figure, options = {}) {
     if (isResult(figure))
         return play(element, figure, options);
-    const result = renderFigure(figure, options);
+    const result = (options.figures?.renderFigure ?? renderFigure)(figure, options);
     if (!result.ok)
         return undefined;
     return play(element, result, options);

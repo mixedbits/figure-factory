@@ -1,6 +1,7 @@
 import { ScriptData, encode, editValue, writeScript } from "./figurescript.js";
+import { NO_KINDS } from "./kinds.js";
 import { LIMITS } from "./limits.js";
-import { normalise, formatSpec } from "./normalise.js";
+import { formatWith, normaliseWith } from "./normalise.js";
 import { isBag } from "./read.js";
 const namePattern = /^[a-z][a-z0-9_-]{0,39}$/;
 const keyPattern = /^(?:[A-Za-z][A-Za-z0-9_-]{0,39}|0|[1-9][0-9]{0,4})$/;
@@ -70,13 +71,13 @@ function shorthand(name, base, spec, ceiling) {
  * Compile host-owned figures once. A use call can only name a figure in this
  * instance. No global registry, user-selected paths, executable code or I/O.
  */
-export function compileLibrary(definitions) {
+export function compileLibrary(definitions, kinds = NO_KINDS) {
     const entries = new Map();
     let size = 0;
     for (const [name, source] of Object.entries(definitions)) {
         if (!namePattern.test(name) || !allowed(name) || entries.size >= 64)
             throw new Error("Invalid figure library name or count");
-        const result = normalise(source);
+        const result = normaliseWith(source, kinds);
         if (!result.ok || result.warnings.length)
             throw new Error(`Invalid figure template: ${name}`);
         const json = JSON.stringify(result.spec);
@@ -133,11 +134,11 @@ export function compileLibrary(definitions) {
         if (!resolved.ok)
             return resolved;
         if (format !== "figurescript")
-            return formatSpec(resolved.value, format === "full" ? "figurescript" : "json");
-        const result = normalise(resolved.value);
+            return formatWith(resolved.value, format === "full" ? "figurescript" : "json", kinds);
+        const result = normaliseWith(resolved.value, kinds);
         if (!result.ok)
             return result;
-        let text = writeScript(result.spec);
+        let text = writeScript(result.spec, kinds);
         for (const [name, entry] of entries) {
             if (entry.spec.type !== result.spec.type)
                 continue;

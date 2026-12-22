@@ -20,6 +20,10 @@
       "types": "./dist/runtime/mount.d.ts",
       "default": "./dist/runtime/mount.js"
     },
+    "./kind": {
+      "types": "./dist/src/kind.d.ts",
+      "default": "./dist/src/kind.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

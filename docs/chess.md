@@ -1,7 +1,9 @@
 # Chess: the plan
 
-Planned, not built. A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
+Being built. A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
 one after another. The rows and what each must show are in [`PLAN.md`](../PLAN.md) (FE20–FE23).
+
+The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The pieces are drawn and approved.
 
 ## What it is for
 
@@ -72,6 +74,19 @@ figures.renderFigure('chess "The Ruy Lopez"\nmoves "e4 e5 Nf3 Nc6 Bb5"');
 - **A wrong move is a must-fix, never a guess:** `moves: "Nf6" can't be played by White here (move 3)`, with the moves
   that piece could make. The board is drawn up to it. This is where a model errs most, and a wrong board teaches the
   wrong thing.
+
+## Squares and engine moves
+
+The add-on knows the board by its squares, `a1` to `h8`, and works out every place on the page itself. Neither a model
+nor a host ever gives a position in pixels.
+
+- Every row that names a place takes squares: `arrow "f3>e5"`, `mark "e5"`, `squares "e4 h8"`.
+- A move from a chess engine goes in as the engine writes it: `moves "e2e4 e7e5 g1f3"`, with castling as the king's move
+  (`e1g1`) and a promotion with its piece (`e7e8q`). It can stand beside SAN in one line.
+- `figurefactory-chess/rules` plays such a move on a position and gives the next one:
+  `play(position, "e2e4")` answers with the new FEN and the move in SAN, or with why it can't be played. That is all a
+  host needs to pass moves between a chess engine and the board.
+- The files and ranks are written at the board's edge, and turn with `view black`.
 
 ## The rules
 

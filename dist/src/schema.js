@@ -431,6 +431,27 @@ export function definitionName(type) {
         return "seriesChart";
     return `${type}Figure`;
 }
+/** The schema of an engine that also knows `kinds`: this one, with a form for each. */
+export function schemaWith(kinds) {
+    const defs = { ...FIGURE_SCHEMA["$defs"] };
+    const add = (name, schema) => {
+        if (Object.hasOwn(defs, name) || Object.hasOwn(Object.prototype, name))
+            throw new Error(`the schema has a definition "${name}" already`);
+        defs[name] = schema;
+    };
+    const figures = [...FIGURE_SCHEMA["oneOf"]];
+    for (const kind of kinds) {
+        for (const [name, schema] of Object.entries(kind.definitions ?? {}))
+            add(name, schema);
+        const { steps: _steps, animate: _animate, ...every } = everyFigure([kind.type]);
+        const name = definitionName(kind.type);
+        add(name, { type: "object", properties: { ...every, ...kind.properties }, additionalProperties: false, required: ["type", ...(kind.required ?? [])] });
+        figures.push(ref(name));
+    }
+    // It is another schema than the published one, so it doesn't go by that one's address.
+    const { $id: _id, ...published } = FIGURE_SCHEMA;
+    return { ...published, oneOf: figures, $defs: defs };
+}
 /** The names of the definitions, for a test that every one of them is reached. */
 export function definitionNames() {
     return Object.keys(FIGURE_SCHEMA["$defs"]);

@@ -1,6 +1,7 @@
 import { ScriptData, encode, editValue, writeScript } from "./figurescript.ts";
+import { type Kinds, NO_KINDS } from "./kinds.ts";
 import { LIMITS } from "./limits.ts";
-import { normalise, formatSpec, type Formatted } from "./normalise.ts";
+import { formatWith, normaliseWith, type Formatted } from "./normalise.ts";
 import { isBag, type Bag } from "./read.ts";
 
 const namePattern = /^[a-z][a-z0-9_-]{0,39}$/;
@@ -67,12 +68,12 @@ function shorthand(name: string, base: Bag, spec: Bag, ceiling: number): string 
  * Compile host-owned figures once. A use call can only name a figure in this
  * instance. No global registry, user-selected paths, executable code or I/O.
  */
-export function compileLibrary(definitions: Record<string, unknown>) {
+export function compileLibrary(definitions: Record<string, unknown>, kinds: Kinds = NO_KINDS) {
   const entries = new Map<string, { spec: Bag; json: string }>();
   let size = 0;
   for (const [name, source] of Object.entries(definitions)) {
     if (!namePattern.test(name) || !allowed(name) || entries.size >= 64) throw new Error("Invalid figure library name or count");
-    const result = normalise(source);
+    const result = normaliseWith(source, kinds);
     if (!result.ok || result.warnings.length) throw new Error(`Invalid figure template: ${name}`);
     const json = JSON.stringify(result.spec);
     size += json.length;
@@ -120,10 +121,10 @@ export function compileLibrary(definitions: Record<string, unknown>) {
   function format(input: unknown, format: "figurescript" | "json" | "full" = "figurescript"): Formatted {
     const resolved = resolve(input);
     if (!resolved.ok) return resolved;
-    if (format !== "figurescript") return formatSpec(resolved.value, format === "full" ? "figurescript" : "json");
-    const result = normalise(resolved.value);
+    if (format !== "figurescript") return formatWith(resolved.value, format === "full" ? "figurescript" : "json", kinds);
+    const result = normaliseWith(resolved.value, kinds);
     if (!result.ok) return result;
-    let text = writeScript(result.spec);
+    let text = writeScript(result.spec, kinds);
     for (const [name, entry] of entries) {
       if (entry.spec.type !== result.spec.type) continue;
       const candidate = shorthand(name, entry.spec, result.spec, text.length);

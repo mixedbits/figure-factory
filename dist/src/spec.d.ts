@@ -3,6 +3,9 @@ import { type Bag } from "./read.ts";
 import { Report } from "./report.ts";
 import { type MotionDraft } from "./motion/steps.ts";
 import type { Scene3 } from "./solid/types.ts";
+import type { FigureKind, KindData } from "./kind.ts";
+import { type Kinds } from "./kinds.ts";
+import type { Plan } from "./motion/plan.ts";
 import type { MoleculeSpec } from "./molecule/types.ts";
 import { type HueName } from "./theme.ts";
 /**
@@ -126,7 +129,16 @@ export interface ChartSpec {
     range: [number, number] | undefined;
     motion?: MotionDraft;
 }
-export type FigureSpec = GraphSpec | SequenceSpec | ChartSpec | Figure | Scene3 | MoleculeSpec;
+/** A figure of an add-on's kind: what the add-on read, which only the add-on looks into. */
+export interface AddedSpec extends KindData {
+    type: "added";
+    kind: FigureKind;
+    data: KindData;
+    plan: Plan | undefined;
+    /** The core's steps, which an add-on's kind has none of: its own are its plan. */
+    motion?: MotionDraft;
+}
+export type FigureSpec = GraphSpec | SequenceSpec | ChartSpec | Figure | Scene3 | MoleculeSpec | AddedSpec;
 export interface Parsed {
     spec: FigureSpec | undefined;
     errors: string[];
@@ -134,8 +146,9 @@ export interface Parsed {
 }
 export declare function article(word: string): string;
 /** The spec's type as one of the engine's own words, or "" when it names none. */
-export declare function typeOf(bag: Bag, out: Report): string;
+export declare function typeOf(bag: Bag, out: Report, kinds?: Kinds): string;
 /** Reads a spec given as FigureScript, JSON text or as the value parsed from it, saying what it found into `out`. */
-export declare function readSpec(given: unknown, out: Report): FigureSpec | undefined;
+export declare function readSpec(given: unknown, out: Report, kinds?: Kinds): FigureSpec | undefined;
 /** Reads a spec on its own, for a caller that wants to check one without drawing it. */
 export declare function parseSpec(input: unknown): Parsed;
+export declare function parseWith(input: unknown, kinds: Kinds): Parsed;

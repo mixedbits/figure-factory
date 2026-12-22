@@ -5,7 +5,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright-core";
-import { renderFigure } from "../src/index.ts";
+import { createFigures, renderFigure } from "../src/index.ts";
+import { beads, BEADS_SCRIPT } from "./beads-kind.ts";
 import { mountScript, runtimeScript } from "./motion-runtime.ts";
 
 const EXAMPLES = new URL("../examples/", import.meta.url).pathname;
@@ -788,6 +789,24 @@ const TESTS: Test[] = [
       check(!(await mountIn(page, { type: "solid", solids: "none" })), "a spec that is refused");
       check(!(await mountIn(page, { svg: "<svg onload='window.pwned=true' xmlns='http://www.w3.org/2000/svg'/>" })), "a result whose SVG is hostile");
       check((await page.evaluate(() => window.pwned)) === undefined, "nothing ran");
+    },
+  },
+  {
+    name: "a figure of an add-on's kind is mounted and stepped, as a result or drawn by the engine given",
+    run: async (browser, scripts) => {
+      const result = createFigures({ kinds: [beads] }).renderFigure(BEADS_SCRIPT);
+      if (!result.ok) throw new Error(result.errors.join(" | "));
+      const page = await open(browser, scripts.mount);
+      check(await mountIn(page, result), "a result");
+      same(await page.evaluate(() => window.player!.steps), 2, "its steps");
+      await page.evaluate(() => window.player!.go(1));
+      check((await page.evaluate(() => getComputedStyle(document.querySelector('#host [data-k="b1"]')!).transform)).includes("80"), "a bead slid two units");
+      check(!(await mountIn(page, BEADS_SCRIPT)), "the core alone doesn't know the kind");
+      const given = await page.evaluate(
+        ({ spec, drawn }) => window.FiguresMount.mount(document.getElementById("host")!, spec, { autoplay: false, figures: { renderFigure: () => drawn } }) !== undefined,
+        { spec: BEADS_SCRIPT, drawn: result },
+      );
+      check(given, "the engine given draws it");
     },
   },
 ];

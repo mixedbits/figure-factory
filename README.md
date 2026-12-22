@@ -94,6 +94,9 @@ needsRevision(result); // whether to ask the writer again, once
 - Options: `maxWidth`, `theme` (`light`, `dark`), `step`, `stepsAsPanels`, `id`, and `print` for paper: a figure
   drawn with nothing a PDF converter commonly drops (no filter, no `paint-order`).
 
+- `createFigures({ kinds, library })` gives an engine that also knows kinds of figure from add-ons, with the same
+  functions. See [add-ons](docs/add-ons.md).
+
 No runtime dependencies. Nothing in a spec is run or becomes markup: it is parsed as data, validated against closed
 lists and hard limits, and all text is escaped.
 

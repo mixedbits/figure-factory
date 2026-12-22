@@ -3,7 +3,7 @@ import type { Figure, LinkEnd, Part, Scene } from "../figure/types.ts";
 import { MATERIAL_ALIASES, VIEW_ALIASES } from "../format.ts";
 import { LIMITS } from "../limits.ts";
 import { quoted, type Report } from "../report.ts";
-import type { ChartSpec, FigureSpec, GraphSpec, SequenceSpec } from "../spec.ts";
+import type { AddedSpec, ChartSpec, FigureSpec as AnySpec, GraphSpec, SequenceSpec } from "../spec.ts";
 import { type Scene3, VIEW_NAMES, type ViewName, VIEWS } from "../solid/types.ts";
 import type { MotionDraft, Offset, StepDraft, ViewDraft } from "./steps.ts";
 import type { CyclePlan } from "./cycle.ts";
@@ -80,6 +80,9 @@ export interface Target {
 }
 
 export type Lookup = (ref: string) => Target | undefined;
+
+/** A figure of the core's own kinds: an add-on's says itself what its steps do. */
+type FigureSpec = Exclude<AnySpec, AddedSpec>;
 
 function emptyStep(caption: string): PlanStep {
   return { caption, show: [], hide: [], focus: [], run: [], pose: new Map(), swap: [] };
