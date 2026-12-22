@@ -1,7 +1,7 @@
 import type { Bag } from "./read.ts";
 import type { Report } from "./report.ts";
 import type { Schema } from "./schema.ts";
-import type { Pt } from "./svg.ts";
+import type { Box, Pt } from "./svg.ts";
 import type { Theme } from "./theme.ts";
 /**
  * What an add-on is written against (`figurefactory/kind`): the shape of a kind of figure, and the pieces of the
@@ -60,6 +60,8 @@ export interface KindDrawing {
     height: number;
     /** Pixels to one unit of a step's `move`; 1 without it. */
     unit?: number;
+    /** Where things are in the drawing, by a name of the add-on's, for a host that puts controls of its own over them. */
+    places?: Readonly<Record<string, Box>>;
 }
 /** A kind of figure from outside the core. */
 export interface FigureKind<Data extends KindData = KindData> {

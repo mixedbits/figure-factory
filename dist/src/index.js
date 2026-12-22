@@ -418,7 +418,10 @@ function finished(spec, drawn, maxWidth, report) {
     noteIfTall(spec, drawn, maxWidth, report);
     const { svg, width, height } = drawn;
     const { warnings, mustFix, advice, notes } = report;
-    return { ok: true, svg, width, height, warnings, mustFix, advice, notes };
+    const result = { ok: true, svg, width, height, warnings, mustFix, advice, notes };
+    if (drawn.places !== undefined)
+        result.places = drawn.places;
+    return result;
 }
 /**
  * Draws a figure that has steps: everything in it marked, as drawn (no step applied), with its timeline. A 3D
@@ -448,7 +451,7 @@ function drawMoving(setting, played, report, bare = false) {
     finally {
         endMarks();
     }
-    return { svg: drawn.svg, width: drawn.width, height: drawn.height, timeline: buildTimeline(plan, marks, theme) };
+    return { ...drawn, timeline: buildTimeline(plan, marks, theme) };
 }
 const IN_SINGLE_QUOTES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;" };
 /** The timeline as an attribute of the SVG: data, escaped like any text, that only `mount` reads. */

@@ -1,0 +1,4 @@
+import { type FigureKind } from "figurefactory/kind";
+import { type Chess } from "./read.ts";
+export declare const HELP = "## `chess`\n\nA chessboard. Say what is on it by the names of squares, `a1` to `h8`; the board, the pieces and their places are drawn for you.\n\n```figurescript\nchess \"The knight takes aim\"\nposition \"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3\"\narrow \"f3>e5\"\nmark \"e5\" color=red\n```\n\n- `position` is FEN. Without it the board is set up for the start of a game. A position made up for an exercise may leave pieces out.\n- `arrow \"f3>e5 c4>f7\"` draws arrows from square to square; `mark \"e5 f7\"` marks squares. Each takes one `color`; use a second row for another.\n- `view black` shows the board from Black's side. `squares \"e4 h8\"` shows only the part between two corners.\n- `title`, `subtitle` and `caption` as for any figure.";
+export declare const chess: FigureKind<Chess>;

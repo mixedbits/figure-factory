@@ -2,6 +2,7 @@ import { type Timeline } from "./motion/timeline.ts";
 import type { FigureKind } from "./kind.ts";
 import { type Normalised } from "./normalise.ts";
 import { type Parsed } from "./spec.ts";
+import { type Box } from "./svg.ts";
 /**
  * Figures from FigureScript or JSON: diagrams (architecture, state, flow, sequence), charts, and illustrations, all drawn
  * from one theme as one SVG string. `HELP.md` is the spec as a model is told to write it; `help.ts` has the same
@@ -64,6 +65,8 @@ export type RenderResult = {
     notes: string[];
     /** For a figure with steps: what happens in each, as data for `mount` to play. The SVG carries the same. */
     timeline?: Timeline;
+    /** For a kind from an add-on that says so: where its things are in the drawing, in its pixels, by the add-on's names. */
+    places?: Readonly<Record<string, Box>>;
     /** For a 3D figure that can be turned: where it is first seen from, in degrees round and degrees up. */
     view?: {
         azimuth: number;

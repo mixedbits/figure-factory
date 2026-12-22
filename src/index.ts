@@ -25,7 +25,7 @@ import { Stage } from "./solid/stage.ts";
 import type { Scene3 } from "./solid/types.ts";
 import type { MoleculeSpec } from "./molecule/types.ts";
 import { type AddedSpec, type FigureSpec, type Parsed, parseWith, readSpec } from "./spec.ts";
-import { esc, hashId, isPlainId } from "./svg.ts";
+import { type Box, esc, hashId, isPlainId } from "./svg.ts";
 import { wellFormed } from "./text.ts";
 import { READABLE, SPACE, type Theme, themeOf, TYPE } from "./theme.ts";
 
@@ -94,6 +94,8 @@ export type RenderResult =
       notes: string[];
       /** For a figure with steps: what happens in each, as data for `mount` to play. The SVG carries the same. */
       timeline?: Timeline;
+      /** For a kind from an add-on that says so: where its things are in the drawing, in its pixels, by the add-on's names. */
+      places?: Readonly<Record<string, Box>>;
       /** For a 3D figure that can be turned: where it is first seen from, in degrees round and degrees up. */
       view?: { azimuth: number; elevation: number };
       /**
@@ -153,6 +155,7 @@ interface Drawn {
   svg: string;
   width: number;
   height: number;
+  places?: Readonly<Record<string, Box>>;
 }
 
 const DEFAULT_WIDTH = 860;
@@ -483,7 +486,9 @@ function finished(spec: FigureSpec, drawn: Drawn, maxWidth: number, report: Repo
   noteIfTall(spec, drawn, maxWidth, report);
   const { svg, width, height } = drawn;
   const { warnings, mustFix, advice, notes } = report;
-  return { ok: true, svg, width, height, warnings, mustFix, advice, notes };
+  const result: RenderResult = { ok: true, svg, width, height, warnings, mustFix, advice, notes };
+  if (drawn.places !== undefined) result.places = drawn.places;
+  return result;
 }
 
 type Moving = Drawn & { timeline: Timeline };
@@ -512,7 +517,7 @@ function drawMoving(setting: Setting, played: number, report: Report, bare: bool
   } finally {
     endMarks();
   }
-  return { svg: drawn.svg, width: drawn.width, height: drawn.height, timeline: buildTimeline(plan, marks, theme) };
+  return { ...drawn, timeline: buildTimeline(plan, marks, theme) };
 }
 
 const IN_SINGLE_QUOTES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;" };

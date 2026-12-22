@@ -5,7 +5,10 @@
  * it comes back with. Not shipped.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { renderFigure } from "../src/index.ts";
+import { createFigures, type FigureKind } from "../src/index.ts";
+import { chess } from "../packages/chess/dist/index.js";
+
+const { renderFigure } = createFigures({ kinds: [chess as unknown as FigureKind] });
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -15,10 +18,10 @@ function median(values: number[]): number {
 const examples = new URL("../examples/", import.meta.url).pathname;
 const rounds = Number(process.argv[2] ?? 300);
 console.log("example".padEnd(24), "median ms".padStart(10), "bytes".padStart(8), "elements".padStart(9), "notes".padStart(6));
-const files = ["", "loops/"].flatMap((folder) => readdirSync(examples + folder).sort().map((name) => folder + name));
-for (const file of files) {
-  if (!file.endsWith(".json")) continue;
-  const text = readFileSync(examples + file, "utf8");
+const files = ["", "loops/"].flatMap((folder) => readdirSync(examples + folder).sort().map((name) => folder + name)).filter((file) => file.endsWith(".json"));
+const specs = files.map((file): [string, string] => [file, readFileSync(examples + file, "utf8")]);
+specs.push(["chess-full-board", 'chess "Full board"\narrow "g1>f3"\nmark "e4 d4"']);
+for (const [file, text] of specs) {
   // Warm up first, so the numbers are the steady state and not the first compile.
   for (let k = 0; k < 60; k++) renderFigure(text);
   const times: number[] = [];
