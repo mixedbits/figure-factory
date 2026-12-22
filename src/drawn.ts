@@ -1,14 +1,15 @@
 import { WRITTEN_SVG } from "./written.ts";
 
 /**
- * Whether an add-on's drawing is one the engine could have written: one element of the engine's own list after
- * another, well formed, with nothing that points outside the figure. The player and the PNG package hold a figure
- * to the same list, and refuse one that breaks it; found here, the whole figure is refused with the reason.
+ * Whether an add-on's drawing is safe to hand on as the engine's own: elements and attributes of the engine's list
+ * alone, well formed, with nothing that points outside the figure. The player and the PNG package hold a figure to
+ * the same list. Found here, the whole figure is refused with the reason. Whether a path or a number says anything
+ * sensible is not asked here: one that doesn't draws nothing, and the PNG package refuses it.
  *
  * One pass over the text. The answer is what is wrong, or nothing.
  */
 
-const TAG = /<(\/?)([A-Za-z]+)((?: [A-Za-z-]+=(?:"[^"<]*"|'[^'<]*'))*)(\/?)>/y;
+const TAG = /<(\/?)([A-Za-z]+)((?: [A-Za-z-]+=(?:"[^"<>]*"|'[^'<>]*'))*)(\/?)>/y;
 const ATTRIBUTE = / ([A-Za-z-]+)=(?:"([^"]*)"|'([^']*)')/g;
 const STRAY = /&(?!(?:amp|lt|gt|quot|apos|#39);)/;
 /** What XML has no place for: control characters, half characters, and two that are no characters. */
@@ -18,6 +19,8 @@ const KEY = /^[A-Za-z][A-Za-z0-9_~-]*$/;
 const STYLE = "font-variant-numeric:tabular-nums;max-width:100%;height:auto";
 /** The most a figure may be along a side, in pixels. */
 const MOST_SIDE = 60_000;
+/** The most elements open inside one another: the PNG package reads 16, and a panel puts a figure one deeper. */
+const MOST_DEPTH = 15;
 
 export function drawingProblem(svg: unknown, width: unknown, height: unknown, id: string): string | undefined {
   if (typeof svg !== "string") return "its drawing is not text";
@@ -56,6 +59,8 @@ export function drawingProblem(svg: unknown, width: unknown, height: unknown, id
     const values = new Map<string, string>();
     for (const [, key, double, single] of written.matchAll(ATTRIBUTE)) {
       const value = double ?? single ?? "";
+      // The engine finds ids again by their double quotes; only a font's name needs the other kind.
+      if (single !== undefined && key !== "font-family") return "it has an attribute in single quotes";
       const problem = attributeProblem(name, key!, value, allowed, own);
       if (problem !== undefined || values.has(key!)) return problem ?? "it is not well formed";
       values.set(key!, value);
@@ -71,10 +76,11 @@ export function drawingProblem(svg: unknown, width: unknown, height: unknown, id
     if (root) {
       const size = `${values.get("width")} ${values.get("height")}`;
       if (values.get("xmlns") === undefined || values.get("viewBox") !== `0 0 ${size}`) return "its svg element is not one openFigure writes";
-      if (Math.abs(Number(values.get("width")) - (width as number)) > 0.01 || Math.abs(Number(values.get("height")) - (height as number)) > 0.01) return "its size is not its svg element's";
+      const near = (written: string | undefined, side: unknown): boolean => Math.abs(Number(written) - (side as number)) <= 0.01;
+      if (!near(values.get("width"), width) || !near(values.get("height"), height)) return "its size is not its svg element's";
     }
     if (name === "use") for (const outer of open) if (outer.id !== undefined) holds.add(outer.id);
-    if (closed === "") open.push({ name, id: named });
+    if (closed === "" && open.push({ name, id: named }) > MOST_DEPTH) return "its elements are nested too deep";
   }
   if (open.length > 0 || at === 0) return "it is not well formed";
   for (const target of refers) if (!ids.has(target)) return "it refers to something that is not in it";

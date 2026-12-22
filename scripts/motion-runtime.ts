@@ -34,6 +34,11 @@ export function mountScript(): Promise<string> {
   return bundled("../runtime/mount.ts");
 }
 
+/** `mount` with an engine that has an add-on, for its test. */
+export function addOnScript(): Promise<string> {
+  return bundled("./beads-page.ts");
+}
+
 function sizes(code: string): string {
   return `${code.length} bytes minified, ${gzipSync(code).length} gzipped`;
 }

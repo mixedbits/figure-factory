@@ -10,7 +10,7 @@ import { planCycle } from "./motion/cycle.js";
 import { buildLoop, loopStateAt, stillTime } from "./motion/loop.js";
 import { Report } from "./report.js";
 import { cameraFor, renderBalls } from "./molecule/balls.js";
-import { drawAdded, KindFailure, Kinds, NO_KINDS } from "./kinds.js";
+import { drawAdded, KindFailure, Kinds, NO_KINDS, tooLarge } from "./kinds.js";
 import { helpWith, HELP_KINDS } from "./help-for.js";
 import { checkWith, normaliseWith } from "./normalise.js";
 import { renderMolecule } from "./molecule/render.js";
@@ -284,8 +284,7 @@ function drawPlainly(input, options, panels) {
 function bounded(result) {
     if (!result.ok || result.svg.length <= MOST_OUTPUT)
         return result;
-    const size = (result.svg.length / 1_000_000).toFixed(1);
-    return { ok: false, errors: [`figure: would be ${size} MB of SVG; the most is ${MOST_OUTPUT / 1_000_000} MB: use fewer or simpler parts`], warnings: result.warnings };
+    return { ok: false, errors: [tooLarge(result.svg.length, MOST_OUTPUT)], warnings: result.warnings };
 }
 function drawRead(spec, input, options, report) {
     const themeName = options.theme === "dark" ? "dark" : "light";
@@ -532,7 +531,7 @@ function drawPanels(setting, report) {
 const MOST_ATTEMPTS = 4;
 /** `svg` with every id the engine made under `from` made under `to` instead: where one is given, and where one is referred to. */
 function withIds(svg, from, to) {
-    return svg.replace(new RegExp(`(id="|#)${from}(?=[-"])`, "g"), (_whole, lead) => lead + to);
+    return svg.replace(new RegExp(`(id="|#)${from}(?=[-")])`, "g"), (_whole, lead) => lead + to);
 }
 /** Says when a figure's steps are not all drawn as panels, and why. */
 function notePanelsLeftOut(steps, panels, most, report) {

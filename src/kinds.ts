@@ -5,6 +5,7 @@ import { LIMITS } from "./limits.ts";
 import type { Plan, PlanStep } from "./motion/plan.ts";
 import { textOf } from "./read.ts";
 import { FIGURE_SCHEMA, schemaWith } from "./schema.ts";
+import { KEYWORDS } from "./schema-check.ts";
 import type { Schema } from "./schema.ts";
 
 /**
@@ -28,12 +29,36 @@ export class KindFailure extends Error {}
 
 const EVERY_FIGURE = ["version", "type", "title", "subtitle", "caption"];
 /** What a spec's first word may be that is no kind. */
-const TAKEN = ["use", "chart", "steps", "figurescript"];
+const TAKEN = ["use", "chart", "steps", "motion", "figurescript"];
 const FIELD = /^[A-Za-z][A-Za-z0-9_]*$/;
 const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
 
 function isField(name: unknown): name is string {
   return typeof name === "string" && FIELD.test(name) && !Object.hasOwn(Object.prototype, name);
+}
+
+/** What is wrong with an add-on's schemas: a word the engine's checker would pass over, or a reference to nothing. */
+function schemaProblem(schemas: Readonly<Record<string, unknown>>, definitions: object): string | undefined {
+  const waiting: unknown[] = Object.values(schemas);
+  while (waiting.length > 0) {
+    const schema = waiting.pop();
+    if (typeof schema !== "object" || schema === null || Array.isArray(schema)) {
+      if (typeof schema === "boolean") continue;
+      return "one of its schemas is not an object";
+    }
+    for (const [word, value] of Object.entries(schema)) {
+      if (!KEYWORDS.includes(word)) return `its schema says "${word.slice(0, 40)}", which the engine doesn't check`;
+      if (word === "$ref" && !(typeof value === "string" && value.startsWith("#/$defs/") && Object.hasOwn(definitions, value.slice(8)))) return `its schema refers to ${String(value).slice(0, 60)}, which is no definition`;
+      if (word === "items" || word === "additionalProperties") waiting.push(value);
+      if (word === "oneOf" || word === "prefixItems") waiting.push(...(value as unknown[]));
+      if (word === "properties") {
+        const bad = Object.keys(value as object).find((name): boolean => !isField(name));
+        if (bad !== undefined) return `"${bad.slice(0, 40)}" can't be a key: FigureScript has no way to write it`;
+        waiting.push(...Object.values(value as object));
+      }
+    }
+  }
+  return undefined;
 }
 
 export class Kinds {
@@ -48,7 +73,7 @@ export class Kinds {
   }
 
   private add(kind: FigureKind): void {
-    const { type, aliases = [], rows = {}, properties } = kind;
+    const { type, aliases = [], rows = {}, properties = {}, required = [] } = kind;
     const wrong = (what: string): never => {
       throw new Error(`figure kind "${String(type).slice(0, 40)}": ${what}`);
     };
@@ -60,9 +85,13 @@ export class Kinds {
       this.words.set(word, type);
     }
     if (typeof kind.help !== "string" || !kind.help.startsWith("## ")) wrong("its help must start with a ## heading");
+    if (typeof kind.read !== "function" || typeof kind.draw !== "function") wrong("it needs a read and a draw");
     for (const name of Object.keys(properties)) {
-      if (!isField(name) || EVERY_FIGURE.includes(name)) wrong(`"${name.slice(0, 40)}" can't be a key of its own`);
+      if (!isField(name) || EVERY_FIGURE.includes(name.toLowerCase())) wrong(`"${name.slice(0, 40)}" can't be a key of its own`);
     }
+    for (const name of required) if (!Object.hasOwn(properties, name)) wrong(`it requires "${name}", which is not one of its keys`);
+    const problem = schemaProblem({ ...properties }, { ...(FIGURE_SCHEMA["$defs"] as object), ...kind.definitions }) ?? schemaProblem({ ...kind.definitions }, { ...(FIGURE_SCHEMA["$defs"] as object), ...kind.definitions });
+    if (problem !== undefined) wrong(problem);
     const table = new Map<string, Row>();
     const commands = new Map<string, string>();
     for (const [word, row] of Object.entries(rows)) {
@@ -133,12 +162,17 @@ export function planOf(kind: FigureKind, given: KindSteps): Plan {
   return { steps, hidden: new Set(keys(given.hidden)), draw: new Set(keys(given.draw)), pulse: new Set(), ring: new Set(), solid: false };
 }
 
+/** What a figure larger than any may be is refused with. */
+export function tooLarge(size: number, most: number): string {
+  return `figure: would be ${(size / 1_000_000).toFixed(1)} MB of SVG; the most is ${most / 1_000_000} MB: use fewer or simpler parts`;
+}
+
 /** An add-on's drawing, held to what the engine itself writes. `most` is the most characters a figure may be. */
 export function drawAdded(kind: FigureKind, data: KindData, setting: KindSetting, most: number): KindDrawing {
   return asked(kind, "draw", () => {
     const drawn = kind.draw(data, setting);
-    // One too large is refused for its size where every figure is, without being read here first.
-    if (typeof drawn.svg === "string" && drawn.svg.length > most) return drawn;
+    if (setting.report.failed) throw new KindFailure(setting.report.errors[0]!);
+    if (typeof drawn.svg === "string" && drawn.svg.length > most) throw new KindFailure(tooLarge(drawn.svg.length, most));
     const problem = drawingProblem(drawn.svg, drawn.width, drawn.height, setting.id);
     if (problem !== undefined) throw new KindFailure(`${kind.type}: the add-on's drawing can't be shown: ${problem}`);
     if (drawn.unit !== undefined && !(drawn.unit > 0 && Number.isFinite(drawn.unit))) throw new KindFailure(`${kind.type}: the add-on's unit is not a size`);

@@ -277,8 +277,9 @@ export function readScript(text, kinds = NO_KINDS) {
     // A prose heading such as "flow diagram:" can also precede a complete JSON spec.
     if (!fence && /^[^\n"{]*(?:\n\s*)?(?:```json\s*)?\{/.test(text))
         return undefined;
+    // Text that only starts with the word may still hold a spec as JSON: the reader looks for that first.
     if (missing)
-        return { ok: false, message: missing };
+        return fence ? { ok: false, message: missing } : undefined;
     const spec = Object.create(null);
     spec.type = type;
     const lists = new Map();

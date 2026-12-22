@@ -32,7 +32,7 @@ engine it uses. [`scripts/beads-kind.ts`](../scripts/beads-kind.ts) is a whole o
 | `rows` | Its FigureScript rows: a word, the list it adds to, the fields that need no name. They are its own, so a word can mean something else in another kind |
 | `properties`, `required`, `definitions` | The JSON Schema of its keys |
 | `help` | Its section of the help, from a `##` heading |
-| `read(bag, out)` | Reads the spec into its own data. It reads through an `Entry`, says what is wrong to `out`, and sets `out.spec` to the entry's `canon` |
+| `read(bag, out)` | Reads the spec into its own plain data, with a `title`, `subtitle` and `caption` (`titlesOf`). It reads through an `Entry`, says what is wrong to `out`, and sets `out.spec` to the entry's `canon` |
 | `steps(data)` | What each step shows, hides, focuses and moves, by key |
 | `draw(data, setting)` | One SVG, begun by `openFigure`, with `mark(key, svg)` round what a step names |
 
@@ -46,7 +46,7 @@ returns. What it gives is checked:
 
 - `createFigures` throws if it takes a name or an alias another kind has, or if its rows and keys don't agree.
 - Its drawing may have only the elements and attributes in `WRITTEN_SVG`, well formed, that refer to nothing outside the
-  figure. The most is 3 MB, as for every figure.
+  figure, nested at most 15 deep. The most is 3 MB, as for every figure.
 - If it throws, or breaks one of these, the figure is refused with an error that names the kind. There is no broken
   picture, and what it threw is not repeated, since that could hold anything.
 

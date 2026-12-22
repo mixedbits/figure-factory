@@ -26,7 +26,7 @@ export { measure, wrap } from "./text.ts";
 export { HUE_OF, type HueName, LEADING, READABLE, SPACE, type Theme, TYPE } from "./theme.ts";
 export { type LineMark, mark, markLine, type MarkOptions } from "./motion/marks.ts";
 
-/** What a kind reads a spec into: anything it likes, with the texts every figure carries. */
+/** What a kind reads a spec into: plain data (it is copied, so an object of a class would lose its methods), with the texts every figure carries. */
 export interface KindData {
   title: string;
   subtitle: string;

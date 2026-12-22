@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright-core";
 import { createFigures, renderFigure } from "../src/index.ts";
 import { beads, BEADS_SCRIPT } from "./beads-kind.ts";
-import { mountScript, runtimeScript } from "./motion-runtime.ts";
+import { addOnScript, mountScript, runtimeScript } from "./motion-runtime.ts";
 
 const EXAMPLES = new URL("../examples/", import.meta.url).pathname;
 const WIDTH = 680;
@@ -39,7 +39,7 @@ interface PagePlayer {
 
 declare global {
   interface Window {
-    FiguresMount: { mount(element: Element, figure: unknown, options?: object): PagePlayer | undefined };
+    FiguresMount: { mount(element: Element, figure: unknown, options?: object): PagePlayer | undefined; figures?: object };
     player: PagePlayer | undefined;
     pwned: boolean | undefined;
     seen: string[];
@@ -802,11 +802,12 @@ const TESTS: Test[] = [
       await page.evaluate(() => window.player!.go(1));
       check((await page.evaluate(() => getComputedStyle(document.querySelector('#host [data-k="b1"]')!).transform)).includes("80"), "a bead slid two units");
       check(!(await mountIn(page, BEADS_SCRIPT)), "the core alone doesn't know the kind");
-      const given = await page.evaluate(
-        ({ spec, drawn }) => window.FiguresMount.mount(document.getElementById("host")!, spec, { autoplay: false, figures: { renderFigure: () => drawn } }) !== undefined,
-        { spec: BEADS_SCRIPT, drawn: result },
-      );
-      check(given, "the engine given draws it");
+      const own = await open(browser, await addOnScript());
+      const steps = await own.evaluate((spec) => {
+        const { mount, figures } = window.FiguresMount;
+        return mount(document.getElementById("host")!, spec, { autoplay: false, figures })?.steps;
+      }, BEADS_SCRIPT);
+      same(steps, 2, "drawn by the engine given, in the page");
     },
   },
 ];

@@ -98,6 +98,9 @@ describe("a kind from an add-on", () => {
       expect(result.ok ? "" : result.errors.join()).toMatch(message);
     }
     expect(drawn(renderFigure('chess clubs {"type":"pie","slices":[{"label":"a","value":1}]}')).ok).toBe(true);
+    // Prose that starts with the word, before a spec of another kind as JSON, is read as it was.
+    const pie = '{"type":"pie","slices":[{"label":"a","value":1}]}';
+    for (const prose of ["chess openings are popular.\n\nHere is a pie:\n```json\n" + pie + "\n```", `chess\nHere it is:\n\n${pie}`, `chess "a" ${pie}`]) expect(drawn(renderFigure(prose)).svg).toContain("<svg");
     expect(createFigures({ kinds: [{ ...beads, type: "chess" }] }).renderFigure("chess\nnode a 1").ok).toBe(true);
   });
 });
@@ -120,8 +123,16 @@ describe("an add-on that is wrong", () => {
       [{ rows: { bead: ["beads", "id", "id"] } }, /can't be one/],
       [{ rows: { bead: ["beads", "toString"] } }, /can't be one/],
       [{ properties: { ...beads.properties, version: {} } }, /key of its own/],
-      [{ definitions: { flowFigure: {} } }, /already/],
-      [{ definitions: { beadsFigure: {} } }, /already/],
+      [{ properties: { ...beads.properties, Version: {} } }, /key of its own/],
+      [{ type: "motion" }, /another kind's name/],
+      [{ required: ["beans"] }, /not one of its keys/],
+      [{ definitions: {} }, /no definition/],
+      [{ properties: { ...beads.properties, wire: { anyOf: [] } } }, /doesn't check/],
+      [{ properties: { ...beads.properties, wire: { type: "object", properties: { "a-b": {} } } } }, /no way to write/],
+      [{ read: undefined }, /a read and a draw/],
+      [{ properties: undefined }, /not one of its keys/],
+      [{ definitions: { ...beads.definitions, flowFigure: {} } }, /already/],
+      [{ definitions: { ...beads.definitions, beadsFigure: {} } }, /already/],
     ];
     for (const [change, message] of wrong) expect(() => createFigures({ kinds: [{ ...beads, ...change } as FigureKind] }), JSON.stringify(change)).toThrow(message);
     expect(() => createFigures({ kinds: [beads, { ...beads, type: "other" }] })).toThrow(/"abacus" is another kind's name/);
@@ -165,6 +176,9 @@ describe("an add-on that is wrong", () => {
       "<path d='M0 0'fill='red'/>",
       '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
       "<SCRIPT/>",
+      '<g data-k="a>b"/>',
+      "<g id='f-q'/>",
+      "<g>".repeat(20) + "</g>".repeat(20),
       "<constructor/>",
     ];
     for (const markup of hostile) {
@@ -175,6 +189,18 @@ describe("an add-on that is wrong", () => {
     for (const change of [() => 5, () => "", () => "text", () => undefined, (svg: string) => `${svg}<g/>`, (svg: string) => ` ${svg}`, (svg: string) => svg.slice(0, -6), (svg: string) => svg.replace("<svg ", "<svg data-timeline='{}' ")]) {
       expect(withDraw(change).renderFigure(SCRIPT).ok).toBe(false);
     }
+    // Panels cut a figure's first element away, so what is in that one matters as much.
+    for (const change of [
+      () => `<svg ${"a".repeat(3_000_001)}><script>alert(1)</script></svg>`,
+      (svg: string) => svg.replace(/aria-label="[^"]*"/, 'aria-label="a > b"'),
+      (svg: string) => svg.replace(/width="\d+" height="\d+" viewBox="0 0 \d+ \d+"/, 'width="banana" height="50%" viewBox="0 0 banana 50%"'),
+    ]) {
+      for (const stepsAsPanels of [false, true]) expect(withDraw(change).renderFigure(SCRIPT, { stepsAsPanels }).ok).toBe(false);
+    }
+    // Deep nesting is refused before it costs anything.
+    const started = performance.now();
+    expect(withDraw((svg, id) => inside(`${"<g>".repeat(100_000)}${`<use href="#${id}-bead"/>`.repeat(80_000)}${"</g>".repeat(100_000)}`)(svg)).renderFigure(SCRIPT).ok).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1000);
     // A `use` in what a `use` draws doubles at every turn.
     const nested = withDraw((svg, id) => inside(`<g id="${id}-a"><use href="#${id}-bead"/></g><use href="#${id}-a"/>`)(svg));
     expect(nested.renderFigure(SCRIPT).ok).toBe(false);
@@ -206,6 +232,27 @@ describe("an add-on that is wrong", () => {
     }
     const silent = createFigures({ kinds: [{ ...beads, read: () => undefined }] }).renderFigure(SCRIPT);
     expect(silent.ok ? "" : silent.errors[0]).toMatch(/without saying why/);
+  });
+
+  it("is told what it left out, by name", () => {
+    const reading = (change: (data: Beads, out: Report) => unknown) => createFigures({ kinds: [{ ...beads, read: (bag: Bag, out: Report) => change(readBeads(bag, out)!, out) as Beads }] });
+    const wrong: [ReturnType<typeof reading>, RegExp][] = [
+      [reading(() => null), /no title/],
+      [reading(({ beads: only }) => ({ beads: only, slides: [], wire: true })), /no title/],
+    ];
+    for (const [engine, message] of wrong) {
+      const result = engine.renderFigure(SCRIPT, { stepsAsPanels: true });
+      expect(result.ok ? "" : result.errors[0]).toMatch(message);
+    }
+    const unwritten = reading((data, out) => ((out.spec = undefined), data)).normalise(SCRIPT);
+    expect(unwritten.ok ? "" : unwritten.errors[0]).toMatch(/^beads: the add-on failed to write/);
+    const big = reading((data, out) => ((out.spec = { beads: 5n }), data)).formatSpec(SCRIPT);
+    expect(big.ok ? "" : big.errors[0]).toMatch(/^beads: the add-on failed to write/);
+    // A field left undefined is one that isn't there.
+    const sparse = reading((data, out) => ((out.spec = { beads: [{ id: undefined, at: 1, color: undefined }] }), data)).formatSpec(SCRIPT);
+    expect(sparse.ok && sparse.text).toBe("beads\nnode at=1");
+    const refusing = createFigures({ kinds: [{ ...beads, draw: (data: Beads, setting: KindSetting) => (setting.report.error("beads", "don't fit"), drawBeads(data, setting)) }] }).renderFigure(SCRIPT);
+    expect(refusing).toMatchObject({ ok: false, errors: ["beads: don't fit"] });
   });
 
   it("gives a refusal for steps the engine can't play", () => {

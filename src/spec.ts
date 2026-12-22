@@ -891,6 +891,12 @@ function readAdded(kind: FigureKind, bag: Bag, out: Report): AddedSpec | undefin
   const data = asked(kind, "read", () => kind.read(bag, out));
   if (out.failed) return undefined;
   if (data === undefined) throw new KindFailure(`${kind.type}: the add-on refused this figure without saying why`);
+  if (!isBag(data) || ![data.title, data.subtitle, data.caption].every((text) => typeof text === "string")) throw new KindFailure(`${kind.type}: the add-on read no title, subtitle and caption, not even empty ones`);
+  if (out.writes) {
+    // As JSON has it: what an add-on wrote down is data from here on, whatever it was.
+    out.spec = asked(kind, "write", () => JSON.parse(JSON.stringify(out.spec)) as Bag);
+    if (!isBag(out.spec)) throw new KindFailure(`${kind.type}: the add-on wrote down no spec`);
+  }
   const steps = asked(kind, "plan", () => {
     const given = kind.steps?.(data);
     return given === undefined || given.steps.length === 0 ? undefined : planOf(kind, given);
@@ -916,7 +922,7 @@ export function readSpec(given: unknown, out: Report, kinds: Kinds = NO_KINDS): 
     if (!script && namesLaterVersion(input as string, out)) return undefined;
     const read = script ?? readJson(input as string);
     if (!read.ok) {
-      out.error("spec", read.message);
+      out.error("spec", kinds.missing(/^[a-z]+(?=\s|$)/.exec(input as string)?.[0] ?? "") ?? read.message);
       return undefined;
     }
     for (const repair of read.repairs) out.warn("spec", `repaired: ${repair}`);

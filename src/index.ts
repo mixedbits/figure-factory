@@ -12,7 +12,7 @@ import { buildLoop, loopStateAt, stillTime } from "./motion/loop.ts";
 import { Report } from "./report.ts";
 import { cameraFor, renderBalls } from "./molecule/balls.ts";
 import type { FigureKind } from "./kind.ts";
-import { drawAdded, KindFailure, Kinds, NO_KINDS } from "./kinds.ts";
+import { drawAdded, KindFailure, Kinds, NO_KINDS, tooLarge } from "./kinds.ts";
 import { helpWith, HELP_KINDS } from "./help-for.ts";
 import { checkWith, normaliseWith, type Normalised } from "./normalise.ts";
 import { renderMolecule } from "./molecule/render.ts";
@@ -348,8 +348,7 @@ function drawPlainly(input: unknown, options: RenderOptions, panels: number): Re
 /** A figure too large to hand to anything is not handed over: it is refused, saying how large it would be. */
 function bounded(result: RenderResult): RenderResult {
   if (!result.ok || result.svg.length <= MOST_OUTPUT) return result;
-  const size = (result.svg.length / 1_000_000).toFixed(1);
-  return { ok: false, errors: [`figure: would be ${size} MB of SVG; the most is ${MOST_OUTPUT / 1_000_000} MB: use fewer or simpler parts`], warnings: result.warnings };
+  return { ok: false, errors: [tooLarge(result.svg.length, MOST_OUTPUT)], warnings: result.warnings };
 }
 
 function drawRead(spec: FigureSpec, input: unknown, options: RenderOptions, report: Report): RenderResult {
@@ -594,7 +593,7 @@ const MOST_ATTEMPTS = 4;
 
 /** `svg` with every id the engine made under `from` made under `to` instead: where one is given, and where one is referred to. */
 function withIds(svg: string, from: string, to: string): string {
-  return svg.replace(new RegExp(`(id="|#)${from}(?=[-"])`, "g"), (_whole, lead: string) => lead + to);
+  return svg.replace(new RegExp(`(id="|#)${from}(?=[-")])`, "g"), (_whole, lead: string) => lead + to);
 }
 
 /** Says when a figure's steps are not all drawn as panels, and why. */
