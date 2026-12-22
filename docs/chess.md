@@ -1,0 +1,113 @@
+# Chess: the plan
+
+Planned, not built. A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
+one after another. The rows and what each must show are in [`PLAN.md`](../PLAN.md) (FE20–FE23).
+
+## What it is for
+
+A model explains an opening, a tactic or an endgame, and the reader sees the board. The model writes the moves, which
+it knows well. It never places a piece by coordinates or draws one: the board, the pieces, the arrows and the motion
+are in the package.
+
+```figurescript
+chess "The Ruy Lopez"
+moves "e4 e5 Nf3 Nc6 Bb5"
+```
+
+These two lines are the whole figure: five moves to step through, each piece sliding to its square, with the last move
+marked. Drawing the same as an `illustration` would take a part for every square and piece, and a path for each move.
+
+## An add-on, not a kind of the core
+
+The core stays small and has no runtime dependencies. PNG output and the MCP server are packages of their own, and
+chess is one too: `figurefactory-chess`, installed by who wants it.
+
+Today every kind is built into the core: the reader, the drawing, the schema and the help each name `molecule`. There is
+no way to add a kind from outside, so that comes first (FE20):
+
+```js
+import { createFigures } from "figurefactory";
+import { chess } from "figurefactory-chess";
+
+const figures = createFigures({ kinds: [chess] });
+figures.renderFigure('chess "The Ruy Lopez"\nmoves "e4 e5 Nf3 Nc6 Bb5"');
+```
+
+- **Bound to an instance.** Like `createFigureLibrary`, nothing is registered globally: `renderFigure` on its own does
+  what it did, and two hosts in one process don't change each other.
+- **First class once added.** The instance's reader, `normalise`, `formatSpec`, `checkSpec`, schema, `helpFor`, steps,
+  stills, panels and `mount` all know the kind, as they know the core's own.
+- **What an add-on gives:** its type and aliases, its FigureScript rows, its part of the schema, its help, a reader from
+  a spec to checked data, a drawing from that data, and what its steps do.
+- **What it is held to.** An add-on is code the host chose to install, so it is trusted as any package is. Its output is
+  still checked: only the elements and attributes in `WRITTEN_SVG`, the size limit, the work budget, and notes in the
+  engine's form. It gets the reader, the theme, text measuring and the marks for motion through one documented entry
+  point, `figurefactory/kind`, and not the engine's insides.
+- **Not installed.** A `chess` spec given to an engine without the add-on is refused, and the error names the package.
+
+## What a spec says
+
+| Row or field | Example | What it does |
+| --- | --- | --- |
+| `position` | `position "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"` | The position to start from, as FEN; the usual starting position without it |
+| `moves` | `moves "e4 e5 Nf3"` | Moves played from there, one a step |
+| `step` | `step "Develop, and attack e5" moves="Nf3"` | Moves played together under a caption |
+| `arrow` | `arrow f3 e5 red` | An arrow from square to square: an idea or a threat, with no move made |
+| `mark` | `mark e5 f7 red` | Marked squares |
+| `view` | `view black` | Seen from Black's side |
+
+- Moves are standard algebraic notation (`Nf3`, `exd5`, `O-O`, `e8=Q+`), as models and books write them, or from and to
+  (`g1f3`, `e7e8q`), as chess engines do. Move numbers, `!`, `?` and a result are read past.
+- Arrows and marks can belong to a step: `step "The fork" moves="Nxf7" arrow=["f7>d8","f7>h8"]`. A step may have only
+  arrows, to talk about a position before playing on.
+- A figure can show some squares only, and a position that isn't a legal game (three pieces for an exercise) is drawn. Moves
+  need legal ones.
+- **A wrong move is a must-fix, never a guess:** `moves: "Nf6" can't be played by White here (move 3)`, with the moves
+  that piece could make. The board is drawn up to it. This is where a model errs most, and a wrong board teaches the
+  wrong thing.
+
+## The rules
+
+SAN can't be read without the rules: `Nf3` means the one knight that can go there without leaving its king in check. The
+package has a small module of its own for positions, legal moves, SAN and FEN, with no drawing in it and no dependency.
+It is an entry point of its own, `figurefactory-chess/rules`, so a host can use it without a figure.
+
+It is checked against published move counts (perft), which catch mistakes in castling, en passant, pins and promotion.
+
+It is not a chess engine: it doesn't judge a position or choose a move. Positions are FEN and moves can be from and to, which is
+what chess engines read and write, so a host can put one beside it. The drawing tells a host where every square is. Playing on the board with the mouse
+is not in these rows.
+
+## The pieces
+
+One set, drawn for this project: twelve pieces as filled paths, in the engine's flat style, made to be told apart at
+28 px a square and to look good at 90. White pieces have a dark edge and Black's a light one, so both stand out on both
+colours of square, in the light and dark themes and in print. They are defined once in the SVG and placed with `use`,
+which the engine already writes.
+
+Drawn here rather than taken from an existing set for two reasons: the best-known free sets come under several licences,
+some of which would bind what ships with them, and a set of our own can match the engine's colours. If ours doesn't come
+out well enough, the fallback is an existing set under a permissive licence, checked before use, its notice carried.
+
+**The owner approves the pieces** from a sheet of all twelve, at three sizes and in both themes, before FE21 merges.
+
+## Motion
+
+Everything uses what the player has: a move slides its piece, a captured piece fades as the other arrives, castling moves
+two pieces, a promotion fades one into the other. An arrow draws itself. The squares of the last move are tinted, and a
+king in check is marked. Next, Back and Replay work as for any figure; with reduced motion each step shows its end. Without
+the player, the figure is a still after the last move, and `stepsAsPanels` gives a board a step, for print.
+
+A figure's limit is 20 steps. A game is longer, so moves can be grouped with `step`; whether chess gets a higher limit is
+settled in FE22 by measuring.
+
+## What it costs a model
+
+- The two lines above are under 60 characters. A position with an arrow and two marked squares is under 150.
+- The help for `chess` is under 1,500 characters (other kinds have up to 3,500) and is sent only when the add-on is
+  installed. The core's help and brief don't grow.
+
+## Left out
+
+A chess engine, playing on the board, clocks, whole PGN files with variations, other variants, a 3D board, and more
+than one set of pieces. Each can come later without changing a spec written for these rows.
