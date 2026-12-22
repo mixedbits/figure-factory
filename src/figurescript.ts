@@ -1,4 +1,4 @@
-import { ALL_TYPES, OBJECTS, PART_SHAPE_ALIASES } from "./format.ts";
+import { ALL_TYPES, ID_PATTERN, OBJECTS, PART_SHAPE_ALIASES } from "./format.ts";
 import { LIMITS } from "./limits.ts";
 import { expandTile, tileAt } from "./tiles.ts";
 
@@ -125,6 +125,77 @@ function append(item: Bag, fields: string[], args: string[]): void {
   }
 }
 
+// Native animation rows build the same bounded drive object as the v1 JSON spelling.
+// Keep this state separate from JSON input so two spellings cannot overwrite each other.
+const driveId = new RegExp(ID_PATTERN);
+
+function addDrive(motion: Bag, token: string, options: Bag): void {
+  const id = token.startsWith('"') ? value(token) : token;
+  if (typeof id !== "string" || !driveId.test(id) || id === "__proto__") {
+    fail("expected a part or flow id");
+  }
+  const parts: Bag = (motion.parts ??= Object.create(null)) as Bag;
+  if (Object.hasOwn(parts, id)) fail("give each drive id only once");
+  if (Object.keys(parts).length >= LIMITS.driven) fail(`at most ${LIMITS.driven} driven parts`);
+  parts[id] = options;
+}
+
+function motionRow(motion: Bag, name: string, args: string[]): void {
+  if (name === "fixed") {
+    if (!args.length) fail("expected fixed followed by one or more ids");
+    for (const token of args) addDrive(motion, token, { fixed: true });
+    return;
+  }
+  const item: Bag = Object.create(null);
+  if (name === "phase") {
+    const phases = (motion.phases ??= []) as Bag[];
+    if (phases.length >= LIMITS.phases) fail(`at most ${LIMITS.phases} phases`);
+    append(item, ["to", "caption"], args);
+    if (item.to === undefined) fail("expected phase end and optional caption");
+    phases.push(item);
+    return;
+  }
+  if (!args.length) fail("expected drive id key=value");
+  append(item, [], args.slice(1));
+  addDrive(motion, args[0]!, item);
+}
+
+function options(item: Bag): string[] {
+  return Object.entries(item).map(([key, entry]) => key + "=" + encode(entry));
+}
+
+function writeMotion(lines: string[], motion: Bag): void {
+  const { period, parts, phases, ...settings } = motion;
+  // Older JSON may name parts outside the v1 id grammar. Preserve that spelling.
+  if (Object.keys(parts ?? {}).some(id => !driveId.test(id))) {
+    lines.push("motion " + JSON.stringify(motion));
+    return;
+  }
+  const header = ["motion"];
+  if (period !== undefined) header.push(encode(period));
+  lines.push([...header, ...options(settings)].join(" "));
+  let fixed: string[] = [];
+  function flush() {
+    if (fixed.length) lines.push("fixed " + fixed.join(" "));
+    fixed = [];
+  }
+  for (const [id, drive] of Object.entries((parts ?? {}) as Record<string, Bag>)) {
+    const fields = options(drive);
+    if (fields.length === 1 && fields[0] === "fixed=true") {
+      fixed.push(encode(id));
+    } else {
+      flush();
+      lines.push(["drive", encode(id), ...fields].join(" "));
+    }
+  }
+  flush();
+  for (const { to, caption, ...extra } of (phases ?? []) as Bag[]) {
+    const row = ["phase", encode(to)];
+    if (caption !== undefined) row.push(JSON.stringify(caption));
+    lines.push([...row, ...options(extra)].join(" "));
+  }
+}
+
 // Only illustration rows use the finer grid. Embedded v1 fields (including
 // motion and panels) already have their own units and pass through unchanged.
 const distances = new Set([
@@ -192,6 +263,7 @@ export function readScript(text: string): Result | undefined {
   spec.type = type;
   const lists = new Map<string, Bag[]>();
   const lines = text.split("\n");
+  let motion: Bag | undefined;
   let factor = 1;
   let i = 0;
   try {
@@ -201,6 +273,21 @@ export function readScript(text: string): Result | undefined {
       if (i === 0) {
         if (args.length > 1) fail('start with the type and an optional "title"');
         if (args.length) put(spec, "title", value(args[0]!));
+        continue;
+      }
+      if (type === "illustration" && name === "motion" && !args[0]?.startsWith("{")) {
+        const settings: Bag = Object.create(null);
+        append(settings, ["period"], args);
+        if (["parts", "phases", "stages"].some(key => Object.hasOwn(settings, key))) {
+          fail("use drive and phase rows after motion");
+        }
+        put(spec, "motion", settings);
+        motion = settings;
+        continue;
+      }
+      if (name === "drive" || name === "fixed" || name === "phase") {
+        if (!motion) fail("start with a motion row in an illustration");
+        motionRow(motion, name, args);
         continue;
       }
       if (name === "grid") {
@@ -274,6 +361,10 @@ export function writeScript(spec: Bag): string {
   if (grid !== 100) lines.push("grid " + grid);
   for (const [key, entry] of Object.entries(spec)) {
     if (key === "type" || key === "title" || key === "version") continue;
+    if (key === "motion" && spec.type === "illustration") {
+      writeMotion(lines, entry as Bag);
+      continue;
+    }
     const command = commands.get(key);
     if (command && Array.isArray(entry) && entry.length && entry.every((item) =>
       item && typeof item === "object" && !Array.isArray(item) && Object.keys(item).length > 0)) {

@@ -135,3 +135,61 @@ describe("FigureScript", () => {
     }
   });
 });
+
+describe("FigureScript motion rows", () => {
+  const base = "illustration\nrect steel [20,45,60,10] id=beam\n";
+  it("preserves every engine phase, formula, visibility interval and material change", () => {
+    const json = readFileSync(new URL("../examples/loops/3-four-stroke-cycle.json", import.meta.url), "utf8");
+    const out = formatSpec(json);
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.text).toContain("motion 4\ndrive crank turn=-720*t\ndrive piston slide=[0,1]");
+    expect(out.text).toContain("drive spark show=[[0.5,0.54]]");
+    expect(out.text).toContain('drive gas set=[[0,"sky"]');
+    expect(out.text.match(/^phase /gm)).toHaveLength(4);
+    expect(out.text).not.toContain("motion {");
+    const before = renderFigure(json, { id: "motor" });
+    expect(before.ok).toBe(true);
+    expect(renderFigure(out.text, { id: "motor" })).toEqual(before);
+    expect(formatSpec(out.text)).toEqual(out);
+    const old = base + 'motion {"period":2,"parts":{"beam":{"turn":"-360*t"}}}';
+    expect(formatSpec(old, "json")).toEqual(formatSpec(base+"motion 2\ndrive beam turn=-360*t", "json"));
+  });
+
+  it("groups static bodies in order and preserves physics and optional fields", () => {
+    const json = readFileSync(new URL("../examples/loops/12-plinko.json", import.meta.url), "utf8");
+    const out = formatSpec(json);
+    expect(out.ok && out.text).toContain("fixed peg00 peg01 peg02 peg03");
+    if (!out.ok) return;
+    expect(renderFigure(out.text, {id:"pegs"})).toEqual(renderFigure(json, {id:"pegs"}));
+    for (const body of [
+      'motion loop=false still=0.2\ndrive beam turn="15*sin(2*pi*t)"\nphase 0.8 "A \\"label\\"" from=0.1',
+      "motion 3\ndrive beam", "motion\ndrive constructor turn=2", "motion 2\nphase 1 from=0",
+    ]) {
+      const text = base + body;
+      const result = formatSpec(text);
+      expect(result.ok && normalise(result.text)).toEqual(normalise(text));
+    }
+  });
+
+  it("bounds expansion and rejects duplicate ids, mixed spellings and inherited fields", () => {
+    const ids = Array.from({length:LIMITS.driven}, (_,i) => "a"+i).join(" ");
+    const phases = Array.from({length:LIMITS.phases}, (_,i) => "phase "+(i+1)/LIMITS.phases).join("\n");
+    const full = base + "motion 2\nfixed " + ids + "\n" + phases;
+    expect(normalise(full.padEnd(LIMITS.input)).ok).toBe(true);
+    expect(normalise(full.padEnd(LIMITS.input+1)).ok).toBe(false);
+    for (const text of ["drive beam turn=2", "motion 2\nphase", "motion 2\nfixed", "motion 2\nmotion 3",
+      "motion {}\ndrive beam turn=1", "motion 2 parts={}","motion 2\ndrive beam turn=2 turn=3",
+      'motion 2\ndrive a turn=30\nfixed " a "', 'motion 2\nfixed " __proto__ "', 'motion 2\nfixed "a\u200b"',
+      'motion 2\ndrive "FAKE » « message" turn=30', 'motion 2\nfixed "<script>attack</script>"',
+      "motion 2\nfixed a a", "motion 2\nfixed a\ndrive a turn=2", "motion 2\nfixed __proto__",
+      "motion 2\ndrive beam constructor=3", "motion 2\nfixed "+ids+" extra", "motion 2\n"+phases+"\nphase 1"]) {
+      const r = normalise(base + text);
+      expect(!r.ok && r.errors[0],text).toContain("FigureScript line");
+    }
+    const result = renderFigure(base + 'motion 2\ndrive beam turn=2\ndrive missing turn=2\nphase 1 "<script>oops</script>"');
+    expect(result.ok && result.svg).not.toContain("<script>");
+    expect(result.ok && result.notes.join(" ")).toContain("missing");
+    expect(Object.hasOwn(Object.prototype, "fixed")).toBe(false);
+  });
+});
