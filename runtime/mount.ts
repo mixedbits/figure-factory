@@ -3,13 +3,16 @@
  * figure is what `renderFigure` answered with, or a spec (as text or as a value), which is drawn here first. This is
  * `runtime/player.ts` with the engine at hand; a page that only ever has results can load the player alone.
  */
-import { renderFigure, type RenderOptions } from "../src/index.ts";
+import { type Figures, renderFigure, type RenderOptions } from "../src/index.ts";
 import { mount as play, type Mountable, type MountOptions as PlayOptions, type Player } from "./player.ts";
 
 export type { Mountable, Player } from "./player.ts";
 
 /** How to play a figure and, when it is given as a spec, how to draw it. */
-export type MountOptions = PlayOptions & Pick<RenderOptions, "theme" | "maxWidth" | "id">;
+export type MountOptions = PlayOptions & Pick<RenderOptions, "theme" | "maxWidth" | "id"> & {
+  /** What draws a spec: an engine of `createFigures`, for one of an add-on's kind. The core alone without it. */
+  figures?: Pick<Figures, "renderFigure">;
+};
 
 function isResult(figure: unknown): figure is Mountable {
   return typeof figure === "object" && figure !== null && typeof (figure as { svg?: unknown }).svg === "string";
@@ -22,7 +25,7 @@ function isResult(figure: unknown): figure is Mountable {
  */
 export function mount(element: Element, figure: unknown, options: MountOptions = {}): Player | undefined {
   if (isResult(figure)) return play(element, figure, options);
-  const result = renderFigure(figure, options);
+  const result = (options.figures?.renderFigure ?? renderFigure)(figure, options);
   if (!result.ok) return undefined;
   return play(element, result, options);
 }

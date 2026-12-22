@@ -1,7 +1,7 @@
 import { writeScript } from "./figurescript.ts";
+import { KindFailure, type Kinds, NO_KINDS } from "./kinds.ts";
 import { LIMITS } from "./limits.ts";
 import { Report } from "./report.ts";
-import { FIGURE_SCHEMA } from "./schema.ts";
 import { checkAgainst } from "./schema-check.ts";
 import { readSpec } from "./spec.ts";
 
@@ -25,21 +25,30 @@ export type Normalised =
  * refuses is refused here, with the same errors.
  */
 export function normalise(input: unknown): Normalised {
+  return normaliseWith(input, NO_KINDS);
+}
+
+export function normaliseWith(input: unknown, kinds: Kinds): Normalised {
   const report = new Report();
   report.writes = true;
   try {
-    const read = readSpec(input, report);
+    const read = readSpec(input, report, kinds);
     if (read === undefined || report.spec === undefined) return { ok: false, errors: report.errors, warnings: report.warnings };
     return { ok: true, spec: report.spec, warnings: report.warnings };
-  } catch {
+  } catch (error) {
+    if (error instanceof KindFailure) return { ok: false, errors: [error.message], warnings: report.warnings };
     return { ok: false, errors: ["spec: could not be read"], warnings: [] };
   }
 }
 
 /** What is wrong with a spec as an instance of the schema: nothing when it is in the format's own form. */
 export function checkSpec(value: unknown): string[] {
+  return checkWith(value, NO_KINDS);
+}
+
+export function checkWith(value: unknown, kinds: Kinds): string[] {
   try {
-    return checkAgainst(FIGURE_SCHEMA, value);
+    return checkAgainst(kinds.schema, value);
   } catch {
     return ["spec: could not be checked"];
   }
@@ -51,9 +60,13 @@ export type Formatted =
 
 /** Write validated data as FigureScript for a model or indented JSON for inspection. */
 export function formatSpec(input: unknown, format: "figurescript" | "json" = "figurescript"): Formatted {
-  const result = normalise(input);
+  return formatWith(input, format, NO_KINDS);
+}
+
+export function formatWith(input: unknown, format: "figurescript" | "json", kinds: Kinds): Formatted {
+  const result = normaliseWith(input, kinds);
   if (!result.ok) return result;
-  const text = format === "json" ? JSON.stringify(result.spec, null, 2) : writeScript(result.spec);
+  const text = format === "json" ? JSON.stringify(result.spec, null, 2) : writeScript(result.spec, kinds);
   if (text.length > LIMITS.input) {
     return { ok: false, errors: [`spec: formatted text exceeds ${LIMITS.input} characters`], warnings: result.warnings };
   }

@@ -1,4 +1,5 @@
 import { FIGURES_HELP_FULL } from "./help.js";
+import { NO_KINDS } from "./kinds.js";
 function sectionsOf(help) {
     const [opening, ...rest] = help.split(/\n(?=## )/);
     const sections = rest.map((text) => {
@@ -12,19 +13,28 @@ function sectionsOf(help) {
 const { opening, sections } = sectionsOf(FIGURES_HELP_FULL);
 /** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
 export const HELP_KINDS = sections.flatMap((section) => section.kinds);
-const KIND_LIST = `Kinds: ${HELP_KINDS.join(", ")}.`;
+function listOf(kinds) {
+    return `Kinds: ${[...HELP_KINDS, ...kinds.types].join(", ")}.`;
+}
 /**
  * The instructions for one kind (a type such as `flow` or `bar`, or `steps`): what every figure needs, that kind's
  * section of the help, and the list of kinds. For anything that is not a kind, only the list.
  */
 export function helpFor(kind) {
+    return helpWith(kind, NO_KINDS);
+}
+export function helpWith(kind, kinds) {
     const name = typeof kind === "string" ? kind.trim().toLowerCase() : "";
+    const list = listOf(kinds);
+    const added = kinds.get(kinds.named(name) ?? "");
+    if (added !== undefined)
+        return `${opening}\n\n${added.kind.help.trim()}\n\n${list}`;
     const section = sections.find((each) => each.kinds.includes(name));
     if (section === undefined)
-        return `No help for that kind. ${KIND_LIST}`;
+        return `No help for that kind. ${list}`;
     // Shared sections teach the same fields. Send just the requested example.
     const body = section.kinds.length === 1 ? section.text : section.text
         .replace(/```figurescript\n([a-z]+)[\s\S]*?\n```\n*/g, (block, type) => type === name ? block : "")
         .trim();
-    return `${opening}\n\n${body}\n\n${KIND_LIST}`;
+    return `${opening}\n\n${body}\n\n${list}`;
 }

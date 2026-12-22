@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Kinds from add-ons: `createFigures({ kinds, library })` gives an engine that also knows the kinds it is handed, with
+  no global registry. An add-on is written against `figurefactory/kind`. `mount` takes such an engine as `figures`.
+- A spec of a kind that is an add-on not installed is refused with the name of its package.
+
 ## figurefactory 0.2.0, figurefactory-mcp 0.2.0, figurefactory-png 0.2.0 (2026-12-22)
 
 - Write figures in FigureScript, the default output for models. Existing v1 JSON still renders and remains available on request.

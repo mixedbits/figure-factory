@@ -2,7 +2,7 @@ import { compileLibrary } from "./library.js";
 import { renderChart } from "./charts.js";
 import { renderDiagram } from "./diagram.js";
 import { renderIllustration } from "./figure/render.js";
-import { beginMarks, endMarks, Marks } from "./motion/marks.js";
+import { beginMarks, endMarks, marking, Marks } from "./motion/marks.js";
 import { renderStepPanels } from "./motion/panels.js";
 import { bodyKey, planMotion } from "./motion/plan.js";
 import { applyStates, buildTimeline, stateAt } from "./motion/timeline.js";
@@ -10,13 +10,16 @@ import { planCycle } from "./motion/cycle.js";
 import { buildLoop, loopStateAt, stillTime } from "./motion/loop.js";
 import { Report } from "./report.js";
 import { cameraFor, renderBalls } from "./molecule/balls.js";
+import { drawAdded, KindFailure, Kinds, NO_KINDS, tooLarge } from "./kinds.js";
+import { helpWith, HELP_KINDS } from "./help-for.js";
+import { checkWith, normaliseWith } from "./normalise.js";
 import { renderMolecule } from "./molecule/render.js";
 import { renderSequence } from "./sequence.js";
 import { renderSolid } from "./solid/render.js";
 import { setPrinting } from "./print.js";
 import { beginWork, endWork, Work } from "./solid/work.js";
 import { Stage } from "./solid/stage.js";
-import { readSpec } from "./spec.js";
+import { parseWith, readSpec } from "./spec.js";
 import { esc, hashId, isPlainId } from "./svg.js";
 import { wellFormed } from "./text.js";
 import { READABLE, SPACE, themeOf, TYPE } from "./theme.js";
@@ -47,6 +50,35 @@ export function createFigureLibrary(definitions) {
         },
     };
 }
+/**
+ * An engine that also knows the kinds of `kinds` (add-ons, see `figurefactory/kind`) and the named figures of
+ * `library`. Bound to what it is given: nothing is registered for `renderFigure` on its own, or for another engine.
+ * Throws when an add-on can't be used: it takes a name another kind has, or its rows and schema don't agree.
+ */
+export function createFigures(options = {}) {
+    const kinds = new Kinds(options.kinds);
+    const library = compileLibrary(options.library ?? {}, kinds);
+    return {
+        /** The schema of a spec this engine reads. Treat it as read-only. */
+        schema: kinds.schema,
+        helpKinds: [...HELP_KINDS, ...kinds.types],
+        helpFor: (kind) => helpWith(kind, kinds),
+        formatSpec: library.format,
+        checkSpec: (value) => checkWith(value, kinds),
+        normalise(input) {
+            const result = library.resolve(input);
+            return result.ok ? normaliseWith(result.value, kinds) : result;
+        },
+        parseSpec(input) {
+            const result = library.resolve(input);
+            return result.ok ? parseWith(result.value, kinds) : { spec: undefined, errors: result.errors, warnings: result.warnings };
+        },
+        renderFigure(input, given) {
+            const result = library.resolve(input);
+            return result.ok ? render(result.value, given, kinds) : result;
+        },
+    };
+}
 const DEFAULT_WIDTH = 860;
 function drawSpec(spec, theme, id, maxWidth, report, turn) {
     if (spec.type === "figure")
@@ -57,11 +89,22 @@ function drawSpec(spec, theme, id, maxWidth, report, turn) {
         return renderBalls(spec, theme, id, maxWidth, report);
     if (spec.type === "molecule")
         return renderMolecule(spec, theme, id, maxWidth, report);
+    if (spec.type === "added")
+        return drawKind(spec, theme, id, maxWidth, report);
     if ("nodes" in spec)
         return renderDiagram(spec, theme, id, maxWidth, report);
     if ("participants" in spec)
         return renderSequence(spec, theme, id, maxWidth, report);
     return renderChart(spec, theme, id, maxWidth, report);
+}
+/** A figure of an add-on's kind, under the titles the spec has now: a panel is drawn without them. */
+function drawKind(spec, theme, id, maxWidth, report) {
+    const { title, subtitle, caption } = spec;
+    const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report }, MOST_OUTPUT);
+    const marks = marking();
+    if (marks !== undefined)
+        marks.unit = drawn.unit ?? 1;
+    return drawn;
 }
 const TOO_WIDE_ADVICE = {
     graph: "use fewer nodes or shorter labels",
@@ -151,10 +194,15 @@ function idSource(input, themeName, maxWidth, options) {
  * a bad spec: it answers with the errors, worded for whoever wrote the spec to fix it.
  */
 export function renderFigure(input, given = {}) {
+    return render(input, given, NO_KINDS);
+}
+function render(input, given, kinds) {
     try {
-        return drawFigure(input, optionsOf(given));
+        return drawFigure(input, optionsOf(given), kinds);
     }
-    catch {
+    catch (error) {
+        if (error instanceof KindFailure)
+            return { ok: false, errors: [error.message], warnings: [] };
         // Nothing a spec or a host can say should get here; if something does, the answer is still an answer.
         return { ok: false, errors: ["spec: could not be drawn"], warnings: [] };
     }
@@ -174,6 +222,8 @@ function mostPanels(spec) {
 function panelCount(spec) {
     if (spec.type === "figure" && spec.drive !== undefined)
         return Math.max(spec.drive.phases.length, QUARTERS.length);
+    if (spec.type === "added")
+        return spec.plan?.steps.length ?? 1;
     return spec.motion?.steps.length ?? 1;
 }
 /** The times the panels of a cycle without phases show. */
@@ -191,9 +241,9 @@ function panelSteps(steps, panels) {
         chosen.push(Math.round((k * (steps - 1)) / (panels - 1)));
     return chosen;
 }
-function drawFigure(input, options) {
+function drawFigure(input, options, kinds) {
     const report = new Report();
-    const spec = readSpec(input, report);
+    const spec = readSpec(input, report, kinds);
     if (spec === undefined)
         return { ok: false, errors: report.errors, warnings: report.warnings };
     // Everything this call draws shares one count of its work, however many views and panels that is.
@@ -234,8 +284,7 @@ function drawPlainly(input, options, panels) {
 function bounded(result) {
     if (!result.ok || result.svg.length <= MOST_OUTPUT)
         return result;
-    const size = (result.svg.length / 1_000_000).toFixed(1);
-    return { ok: false, errors: [`figure: would be ${size} MB of SVG; the most is ${MOST_OUTPUT / 1_000_000} MB: use fewer or simpler parts`], warnings: result.warnings };
+    return { ok: false, errors: [tooLarge(result.svg.length, MOST_OUTPUT)], warnings: result.warnings };
 }
 function drawRead(spec, input, options, report) {
     const themeName = options.theme === "dark" ? "dark" : "light";
@@ -246,7 +295,11 @@ function drawRead(spec, input, options, report) {
     if (typeof id !== "string")
         throw new Error("a figure has an id");
     const theme = options.print === true ? { ...themeOf(themeName), print: true } : themeOf(themeName);
-    const plan = spec.type === "figure" && spec.drive !== undefined ? planCycle(spec, report) : planMotion(spec, spec.motion, report);
+    let plan;
+    if (spec.type === "added")
+        plan = spec.plan;
+    else
+        plan = spec.type === "figure" && spec.drive !== undefined ? planCycle(spec, report) : planMotion(spec, spec.motion, report);
     const setting = { spec, plan, stage: undefined, theme, id, maxWidth };
     if (spec.type === "solid" && plan !== undefined)
         setting.stage = new Stage(spec, plan);
@@ -478,7 +531,7 @@ function drawPanels(setting, report) {
 const MOST_ATTEMPTS = 4;
 /** `svg` with every id the engine made under `from` made under `to` instead: where one is given, and where one is referred to. */
 function withIds(svg, from, to) {
-    return svg.replace(new RegExp(`(id="|#)${from}(?=[-"])`, "g"), (_whole, lead) => lead + to);
+    return svg.replace(new RegExp(`(id="|#)${from}(?=[-")])`, "g"), (_whole, lead) => lead + to);
 }
 /** Says when a figure's steps are not all drawn as panels, and why. */
 function notePanelsLeftOut(steps, panels, most, report) {

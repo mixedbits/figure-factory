@@ -1,3 +1,4 @@
+import type { FigureKind } from "./kind.ts";
 /**
  * The JSON Schema (draft 2020-12) of a spec, version 1: the strict form of what the reader reads. It is built here
  * from the format's own tables (`format.ts`) and the engine's limits: every object's properties are the keys the
@@ -16,5 +17,7 @@ export type Schema = {
 /** The JSON Schema of a spec, version 1. One object, built once; treat it as read-only. */
 export declare const FIGURE_SCHEMA: Schema;
 export declare function definitionName(type: string): string;
+/** The schema of an engine that also knows `kinds`: this one, with a form for each. */
+export declare function schemaWith(kinds: readonly FigureKind[]): Schema;
 /** The names of the definitions, for a test that every one of them is reached. */
 export declare function definitionNames(): string[];

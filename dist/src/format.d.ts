@@ -33,6 +33,12 @@ export interface ObjectFormat {
     /** For each key the reader may read: every spelling it is read under, the format's own first. */
     spellings: Readonly<Record<string, readonly string[]>>;
 }
+/** The keys of an object of an add-on's kind, and other spellings of them. */
+export declare function objectFormat(keys: readonly string[], aliases?: Record<string, string>): ObjectFormat;
+/** The keys of a figure of an add-on's kind: its own, after the ones every figure has. */
+export declare function figureFormat(keys: readonly string[], aliases?: Record<string, string>): ObjectFormat;
+/** Kinds that are add-ons of this project's: a spec of one that isn't there is told which package has it. */
+export declare const KNOWN_ADD_ONS: Readonly<Record<string, string>>;
 export declare const PART_SHAPES: readonly ["blob", "poly", "path", "ellipse", "rect", "capsule", "ring", "sector", "band", "tube", "tree", "link"];
 export type PartShape = (typeof PART_SHAPES)[number];
 export declare const PART_SHAPE_ALIASES: Readonly<Record<string, PartShape>>;

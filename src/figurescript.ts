@@ -1,4 +1,5 @@
 import { ALL_TYPES, ID_PATTERN, OBJECTS, PART_SHAPE_ALIASES } from "./format.ts";
+import { type Kinds, NO_KINDS, type Row } from "./kinds.ts";
 import { LIMITS } from "./limits.ts";
 import { expandTile, tileAt } from "./tiles.ts";
 
@@ -20,8 +21,6 @@ export class ScriptData {
     return this.#data;
   }
 }
-
-type Row = readonly [list: string, ...fields: string[]];
 
 // A row appends to a v1 list. Only the leading fields are positional. The same
 // table drives both directions so new v1 properties need no grammar changes.
@@ -247,18 +246,23 @@ function gridFor(spec: Bag): number {
 }
 
 /** Called on bounded input. Leave JSON (including the reader's prose and fence repairs) to readJson. */
-export function readScript(text: string): Result | undefined {
+export function readScript(text: string, kinds: Kinds = NO_KINDS): Result | undefined {
   const fence = /^```figurescript[ \t]*\r?\n/i.exec(text);
   if (fence) {
     if (!text.endsWith("\n```")) return { ok: false, message: "FigureScript: close the code fence" };
     text = text.slice(fence[0].length, -3).trim();
   }
   const type = /^[a-z]+(?=\s|$)/.exec(text)?.[0];
-  if (!type || !(ALL_TYPES as readonly string[]).includes(type)) {
+  // A kind from an add-on has rows of its own, and none of the core's.
+  const added = type ? kinds.get(type) : undefined;
+  const missing = type ? kinds.missing(type) : undefined;
+  if (!type || !((ALL_TYPES as readonly string[]).includes(type) || added || missing)) {
     return fence ? { ok: false, message: "FigureScript line 1: start with a figure type" } : undefined;
   }
   // A prose heading such as "flow diagram:" can also precede a complete JSON spec.
   if (!fence && /^[^\n"{]*(?:\n\s*)?(?:```json\s*)?\{/.test(text)) return undefined;
+  // Text that only starts with the word may still hold a spec as JSON: the reader looks for that first.
+  if (missing) return fence ? { ok: false, message: missing } : undefined;
   const spec: Bag = Object.create(null);
   spec.type = type;
   const lists = new Map<string, Bag[]>();
@@ -285,12 +289,12 @@ export function readScript(text: string): Result | undefined {
         motion = settings;
         continue;
       }
-      if (name === "drive" || name === "fixed" || name === "phase") {
+      if (!added && (name === "drive" || name === "fixed" || name === "phase")) {
         if (!motion) fail("start with a motion row in an illustration");
         motionRow(motion, name, args);
         continue;
       }
-      if (name === "grid") {
+      if (!added && name === "grid") {
         if (type !== "illustration" || factor !== 1 || lists.size || args.length !== 1 ||
             (args[0] !== "1000" && args[0] !== "10000")) {
           fail("use grid 1000 or grid 10000 once before illustration rows");
@@ -299,9 +303,9 @@ export function readScript(text: string): Result | undefined {
         continue;
       }
       const tile = name === "tile" && type === "illustration";
-      const row = rows.get(tile ? args[4] ?? "" : name);
+      const row = (added?.rows ?? rows).get(tile ? args[4] ?? "" : name);
       if (tile && row?.[0] !== "parts") fail("tile expects columns rows dx dy and a shape");
-      if (!row || (name === "series" && args.length === 1 && args[0]!.startsWith("["))) {
+      if (!row || (!added && name === "series" && args.length === 1 && args[0]!.startsWith("["))) {
         if (args.length !== 1) fail('use one field and one value, e.g. caption "Cache hit"');
         put(spec, name.toLowerCase() === "version" ? "version" : name, value(args[0]!));
         continue;
@@ -339,11 +343,11 @@ export function encode(v: unknown): string {
   return JSON.stringify(v);
 }
 
-function writeRow(command: string, item: Bag): string {
-  if (command === "part" && Object.hasOwn(item, "material")) {
+function writeRow(command: string, item: Bag, table: ReadonlyMap<string, Row>): string {
+  if (table === rows && command === "part" && Object.hasOwn(item, "material")) {
     command = shapes.find((shape) => Object.hasOwn(item, shape)) ?? command;
   }
-  const [, ...fields] = rows.get(command)!;
+  const [, ...fields] = table.get(command)!;
   const words = [command];
   const rest = new Set(Object.keys(item));
   for (const key of fields) {
@@ -355,7 +359,8 @@ function writeRow(command: string, item: Bag): string {
 }
 
 /** Only called on canonical v1 data. Any other top-level field fits in one property line. */
-export function writeScript(spec: Bag): string {
+export function writeScript(spec: Bag, kinds: Kinds = NO_KINDS): string {
+  const added = kinds.get(String(spec.type));
   const lines = [String(spec.type) + (spec.title === undefined ? "" : " " + JSON.stringify(spec.title))];
   const grid = gridFor(spec);
   if (grid !== 100) lines.push("grid " + grid);
@@ -365,14 +370,14 @@ export function writeScript(spec: Bag): string {
       writeMotion(lines, entry as Bag);
       continue;
     }
-    const command = commands.get(key);
+    const command = (added?.commands ?? commands).get(key);
     if (command && Array.isArray(entry) && entry.length && entry.every((item) =>
       item && typeof item === "object" && !Array.isArray(item) && Object.keys(item).length > 0)) {
-      const scaled = grid !== 100 && (key === "parts" || key === "flows");
+      const scaled = !added && grid !== 100 && (key === "parts" || key === "flows");
       const items = scaled ? entry.map(item => geometry(item, n => Math.round(n * (grid / 100)))) : entry;
       for (let i = 0; i < items.length; i++) {
-        const tile = key === "parts" ? tileAt(items, i) : undefined;
-        const row = writeRow(command, items[i]);
+        const tile = !added && key === "parts" ? tileAt(items, i) : undefined;
+        const row = writeRow(command, items[i], added?.rows ?? rows);
         if (tile) {
           lines.push(`tile ${tile.columns} ${tile.rows} ${tile.dx} ${tile.dy} ${row}`);
           i += tile.rows * tile.columns - 1;

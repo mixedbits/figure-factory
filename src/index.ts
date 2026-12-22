@@ -3,7 +3,7 @@ import { renderChart } from "./charts.ts";
 import { renderDiagram } from "./diagram.ts";
 import { renderIllustration } from "./figure/render.ts";
 import type { Figure } from "./figure/types.ts";
-import { beginMarks, endMarks, Marks } from "./motion/marks.ts";
+import { beginMarks, endMarks, marking, Marks } from "./motion/marks.ts";
 import { type PanelPicture, renderStepPanels } from "./motion/panels.ts";
 import { bodyKey, type Plan, planMotion } from "./motion/plan.ts";
 import { applyStates, buildTimeline, stateAt, type Timeline } from "./motion/timeline.ts";
@@ -11,6 +11,10 @@ import { planCycle } from "./motion/cycle.ts";
 import { buildLoop, loopStateAt, stillTime } from "./motion/loop.ts";
 import { Report } from "./report.ts";
 import { cameraFor, renderBalls } from "./molecule/balls.ts";
+import type { FigureKind } from "./kind.ts";
+import { drawAdded, KindFailure, Kinds, NO_KINDS, tooLarge } from "./kinds.ts";
+import { helpWith, HELP_KINDS } from "./help-for.ts";
+import { checkWith, normaliseWith, type Normalised } from "./normalise.ts";
 import { renderMolecule } from "./molecule/render.ts";
 import { renderSequence } from "./sequence.ts";
 import type { Kept } from "./solid/labels.ts";
@@ -20,7 +24,7 @@ import { beginWork, endWork, Work } from "./solid/work.ts";
 import { Stage } from "./solid/stage.ts";
 import type { Scene3 } from "./solid/types.ts";
 import type { MoleculeSpec } from "./molecule/types.ts";
-import { type FigureSpec, readSpec } from "./spec.ts";
+import { type AddedSpec, type FigureSpec, type Parsed, parseWith, readSpec } from "./spec.ts";
 import { esc, hashId, isPlainId } from "./svg.ts";
 import { wellFormed } from "./text.ts";
 import { READABLE, SPACE, type Theme, themeOf, TYPE } from "./theme.ts";
@@ -42,6 +46,7 @@ export { FIGURE_SCHEMA } from "./schema.ts";
 export { WRITTEN_SVG } from "./written.ts";
 export { parseSpec } from "./spec.ts";
 export type { FigureSpec } from "./spec.ts";
+export type { FigureKind } from "./kind.ts";
 export { DARK, LIGHT } from "./theme.ts";
 export type { Theme } from "./theme.ts";
 export type { Timeline } from "./motion/timeline.ts";
@@ -112,6 +117,38 @@ export function createFigureLibrary(definitions: Record<string, unknown>) {
   };
 }
 
+/**
+ * An engine that also knows the kinds of `kinds` (add-ons, see `figurefactory/kind`) and the named figures of
+ * `library`. Bound to what it is given: nothing is registered for `renderFigure` on its own, or for another engine.
+ * Throws when an add-on can't be used: it takes a name another kind has, or its rows and schema don't agree.
+ */
+export function createFigures(options: { kinds?: readonly FigureKind[]; library?: Record<string, unknown> } = {}) {
+  const kinds = new Kinds(options.kinds);
+  const library = compileLibrary(options.library ?? {}, kinds);
+  return {
+    /** The schema of a spec this engine reads. Treat it as read-only. */
+    schema: kinds.schema,
+    helpKinds: [...HELP_KINDS, ...kinds.types] as readonly string[],
+    helpFor: (kind: unknown): string => helpWith(kind, kinds),
+    formatSpec: library.format,
+    checkSpec: (value: unknown): string[] => checkWith(value, kinds),
+    normalise(input: unknown): Normalised {
+      const result = library.resolve(input);
+      return result.ok ? normaliseWith(result.value, kinds) : result;
+    },
+    parseSpec(input: unknown): Parsed {
+      const result = library.resolve(input);
+      return result.ok ? parseWith(result.value, kinds) : { spec: undefined, errors: result.errors, warnings: result.warnings };
+    },
+    renderFigure(input: unknown, given?: RenderOptions): RenderResult {
+      const result = library.resolve(input);
+      return result.ok ? render(result.value, given, kinds) : result;
+    },
+  };
+}
+
+export type Figures = ReturnType<typeof createFigures>;
+
 interface Drawn {
   svg: string;
   width: number;
@@ -125,9 +162,19 @@ function drawSpec(spec: FigureSpec, theme: Theme, id: string, maxWidth: number, 
   if (spec.type === "solid") return renderSolid(spec, theme, id, maxWidth, report, turn);
   if (spec.type === "molecule" && spec.view === "3d") return renderBalls(spec, theme, id, maxWidth, report);
   if (spec.type === "molecule") return renderMolecule(spec, theme, id, maxWidth, report);
+  if (spec.type === "added") return drawKind(spec, theme, id, maxWidth, report);
   if ("nodes" in spec) return renderDiagram(spec, theme, id, maxWidth, report);
   if ("participants" in spec) return renderSequence(spec, theme, id, maxWidth, report);
   return renderChart(spec, theme, id, maxWidth, report);
+}
+
+/** A figure of an add-on's kind, under the titles the spec has now: a panel is drawn without them. */
+function drawKind(spec: AddedSpec, theme: Theme, id: string, maxWidth: number, report: Report): Drawn {
+  const { title, subtitle, caption } = spec;
+  const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report }, MOST_OUTPUT);
+  const marks = marking();
+  if (marks !== undefined) marks.unit = drawn.unit ?? 1;
+  return drawn;
 }
 
 const TOO_WIDE_ADVICE = {
@@ -216,9 +263,14 @@ function idSource(input: unknown, themeName: string, maxWidth: number, options: 
  * a bad spec: it answers with the errors, worded for whoever wrote the spec to fix it.
  */
 export function renderFigure(input: unknown, given: RenderOptions = {}): RenderResult {
+  return render(input, given, NO_KINDS);
+}
+
+function render(input: unknown, given: RenderOptions | undefined, kinds: Kinds): RenderResult {
   try {
-    return drawFigure(input, optionsOf(given));
-  } catch {
+    return drawFigure(input, optionsOf(given), kinds);
+  } catch (error) {
+    if (error instanceof KindFailure) return { ok: false, errors: [error.message], warnings: [] };
     // Nothing a spec or a host can say should get here; if something does, the answer is still an answer.
     return { ok: false, errors: ["spec: could not be drawn"], warnings: [] };
   }
@@ -238,6 +290,7 @@ function mostPanels(spec: FigureSpec): number {
 /** How many panels a figure's motion makes: one a step, or one a phase of its cycle (four without phases). */
 function panelCount(spec: FigureSpec): number {
   if (spec.type === "figure" && spec.drive !== undefined) return Math.max(spec.drive.phases.length, QUARTERS.length);
+  if (spec.type === "added") return spec.plan?.steps.length ?? 1;
   return spec.motion?.steps.length ?? 1;
 }
 
@@ -256,9 +309,9 @@ function panelSteps(steps: number, panels: number): number[] {
   return chosen;
 }
 
-function drawFigure(input: unknown, options: RenderOptions): RenderResult {
+function drawFigure(input: unknown, options: RenderOptions, kinds: Kinds): RenderResult {
   const report = new Report();
-  const spec = readSpec(input, report);
+  const spec = readSpec(input, report, kinds);
   if (spec === undefined) return { ok: false, errors: report.errors, warnings: report.warnings };
   // Everything this call draws shares one count of its work, however many views and panels that is.
   const panels = options.stepsAsPanels === true ? Math.min(mostPanels(spec), panelCount(spec)) : 1;
@@ -295,8 +348,7 @@ function drawPlainly(input: unknown, options: RenderOptions, panels: number): Re
 /** A figure too large to hand to anything is not handed over: it is refused, saying how large it would be. */
 function bounded(result: RenderResult): RenderResult {
   if (!result.ok || result.svg.length <= MOST_OUTPUT) return result;
-  const size = (result.svg.length / 1_000_000).toFixed(1);
-  return { ok: false, errors: [`figure: would be ${size} MB of SVG; the most is ${MOST_OUTPUT / 1_000_000} MB: use fewer or simpler parts`], warnings: result.warnings };
+  return { ok: false, errors: [tooLarge(result.svg.length, MOST_OUTPUT)], warnings: result.warnings };
 }
 
 function drawRead(spec: FigureSpec, input: unknown, options: RenderOptions, report: Report): RenderResult {
@@ -306,7 +358,9 @@ function drawRead(spec: FigureSpec, input: unknown, options: RenderOptions, repo
   if (typeof id !== "string" || !isPlainId(id)) id = hashId(idSource(input, themeName, maxWidth, options));
   if (typeof id !== "string") throw new Error("a figure has an id");
   const theme: Theme = options.print === true ? { ...themeOf(themeName), print: true } : themeOf(themeName);
-  const plan = spec.type === "figure" && spec.drive !== undefined ? planCycle(spec, report) : planMotion(spec, spec.motion, report);
+  let plan: Plan | undefined;
+  if (spec.type === "added") plan = spec.plan;
+  else plan = spec.type === "figure" && spec.drive !== undefined ? planCycle(spec, report) : planMotion(spec, spec.motion, report);
   const setting: Setting = { spec, plan, stage: undefined, theme, id, maxWidth };
   if (spec.type === "solid" && plan !== undefined) setting.stage = new Stage(spec, plan);
   if (plan === undefined) {
@@ -539,7 +593,7 @@ const MOST_ATTEMPTS = 4;
 
 /** `svg` with every id the engine made under `from` made under `to` instead: where one is given, and where one is referred to. */
 function withIds(svg: string, from: string, to: string): string {
-  return svg.replace(new RegExp(`(id="|#)${from}(?=[-"])`, "g"), (_whole, lead: string) => lead + to);
+  return svg.replace(new RegExp(`(id="|#)${from}(?=[-")])`, "g"), (_whole, lead: string) => lead + to);
 }
 
 /** Says when a figure's steps are not all drawn as panels, and why. */

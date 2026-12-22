@@ -1,4 +1,7 @@
 import { type Timeline } from "./motion/timeline.ts";
+import type { FigureKind } from "./kind.ts";
+import { type Normalised } from "./normalise.ts";
+import { type Parsed } from "./spec.ts";
 /**
  * Figures from FigureScript or JSON: diagrams (architecture, state, flow, sequence), charts, and illustrations, all drawn
  * from one theme as one SVG string. `HELP.md` is the spec as a model is told to write it; `help.ts` has the same
@@ -16,6 +19,7 @@ export { FIGURE_SCHEMA } from "./schema.ts";
 export { WRITTEN_SVG } from "./written.ts";
 export { parseSpec } from "./spec.ts";
 export type { FigureSpec } from "./spec.ts";
+export type { FigureKind } from "./kind.ts";
 export { DARK, LIGHT } from "./theme.ts";
 export type { Theme } from "./theme.ts";
 export type { Timeline } from "./motion/timeline.ts";
@@ -81,6 +85,26 @@ export declare function createFigureLibrary(definitions: Record<string, unknown>
     formatSpec: (input: unknown, format?: "figurescript" | "json" | "full") => import("./normalise.ts").Formatted;
     renderFigure(input: unknown, options?: RenderOptions): RenderResult;
 };
+/**
+ * An engine that also knows the kinds of `kinds` (add-ons, see `figurefactory/kind`) and the named figures of
+ * `library`. Bound to what it is given: nothing is registered for `renderFigure` on its own, or for another engine.
+ * Throws when an add-on can't be used: it takes a name another kind has, or its rows and schema don't agree.
+ */
+export declare function createFigures(options?: {
+    kinds?: readonly FigureKind[];
+    library?: Record<string, unknown>;
+}): {
+    /** The schema of a spec this engine reads. Treat it as read-only. */
+    schema: import("./schema.ts").Schema;
+    helpKinds: readonly string[];
+    helpFor: (kind: unknown) => string;
+    formatSpec: (input: unknown, format?: "figurescript" | "json" | "full") => import("./normalise.ts").Formatted;
+    checkSpec: (value: unknown) => string[];
+    normalise(input: unknown): Normalised;
+    parseSpec(input: unknown): Parsed;
+    renderFigure(input: unknown, given?: RenderOptions): RenderResult;
+};
+export type Figures = ReturnType<typeof createFigures>;
 /**
  * Draws a figure of any kind from a spec (JSON text, or the value parsed from it) as an SVG string. Never throws on
  * a bad spec: it answers with the errors, worded for whoever wrote the spec to fix it.

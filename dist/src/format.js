@@ -34,6 +34,16 @@ function object(keys, aliases = {}, renamed = {}, otherForms = [], style = []) {
 }
 /** What every kind of figure may carry, whatever its type. */
 const EVERY_FIGURE = ["version", "type", "title", "subtitle", "caption"];
+/** The keys of an object of an add-on's kind, and other spellings of them. */
+export function objectFormat(keys, aliases = {}) {
+    return object(keys, aliases);
+}
+/** The keys of a figure of an add-on's kind: its own, after the ones every figure has. */
+export function figureFormat(keys, aliases = {}) {
+    return object([...EVERY_FIGURE, ...keys], aliases);
+}
+/** Kinds that are add-ons of this project's: a spec of one that isn't there is told which package has it. */
+export const KNOWN_ADD_ONS = table({ chess: "figurefactory-chess" });
 /** What every kind of figure may carry to be played in steps. */
 const MOTION = ["steps", "animate"];
 // ---------------------------------------------------------------------------------------------------------------

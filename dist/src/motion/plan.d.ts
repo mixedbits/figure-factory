@@ -1,6 +1,6 @@
 import type { Part, Scene } from "../figure/types.ts";
 import { type Report } from "../report.ts";
-import type { FigureSpec } from "../spec.ts";
+import type { AddedSpec, FigureSpec as AnySpec } from "../spec.ts";
 import type { MotionDraft, Offset, StepDraft } from "./steps.ts";
 import type { CyclePlan } from "./cycle.ts";
 /**
@@ -71,6 +71,8 @@ export interface Target {
     part?: number;
 }
 export type Lookup = (ref: string) => Target | undefined;
+/** A figure of the core's own kinds: an add-on's says itself what its steps do. */
+type FigureSpec = Exclude<AnySpec, AddedSpec>;
 /** The key of the body a part is drawn in: its own, or that of the part it is fused to. */
 export declare function bodyKey(parts: readonly Part[], index: number): string;
 export declare function figureLookup(scene: Scene): Lookup;
@@ -89,3 +91,4 @@ export declare function draftStep(caption: string): StepDraft;
 export declare function planMotion(spec: FigureSpec, motion: MotionDraft | undefined, out: Report): Plan | undefined;
 /** The keys that follow a part's pose without being named: the copies of it in other materials. */
 export declare function variantKeys(scene: Scene, key: string): string[];
+export {};
