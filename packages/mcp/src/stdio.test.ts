@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -142,5 +142,34 @@ describe("figurefactory-mcp over stdio", () => {
       expect(refused.status, name).toBe(2);
       expect(refused.stderr).toMatch(/--add-on (is one of: chess|needs a value)/);
     }
+  });
+
+  it("comes without the add-on, and says what to download when asked for it", () => {
+    const base = scratch();
+    const own = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { dependencies: Record<string, string> };
+    expect(Object.keys(own.dependencies).sort()).toEqual(["@modelcontextprotocol/server", "figurefactory", "figurefactory-png"]);
+    // The server as someone has it who didn't take the add-on: its files, beside what it depends on.
+    cpSync(fileURLToPath(new URL("../dist", import.meta.url)), join(base, "dist"), { recursive: true });
+    cpSync(fileURLToPath(new URL("../package.json", import.meta.url)), join(base, "package.json"));
+    mkdirSync(join(base, "node_modules", "@modelcontextprotocol"), { recursive: true });
+    for (const name of Object.keys(own.dependencies)) symlinkSync(realpathSync(fileURLToPath(new URL(`../node_modules/${name}`, import.meta.url))), join(base, "node_modules", name));
+    const start = (args: string[]) => spawnSync(process.execPath, [join(base, "dist", "main.js"), "--out", join(base, "out"), ...args], { env: { PATH: process.env["PATH"] ?? "", HOME: base }, encoding: "utf8", input: "" });
+    const refused = start(["--add-on", "chess"]);
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toMatch(/--add-on chess needs figurefactory-chess, which isn't here\. Download figurefactory-chess \d+\.\d+\.\d+ from https:\/\/github\.com\//);
+    // One of another release, and one that is broken, are said to be that.
+    const addOn = join(base, "node_modules", "figurefactory-chess");
+    mkdirSync(addOn);
+    const manifest = (version: string) => writeFileSync(join(addOn, "package.json"), JSON.stringify({ name: "figurefactory-chess", version, type: "module", exports: { ".": "./index.js", "./package.json": "./package.json" } }));
+    manifest("9.9.9");
+    expect(start(["--add-on", "chess"]).stderr).toContain("is of another version than this server goes with");
+    manifest((JSON.parse(readFileSync(fileURLToPath(new URL("../../chess/package.json", import.meta.url)), "utf8")) as { version: string }).version);
+    for (const code of ["export const other = 1;", "not javascript"]) {
+      writeFileSync(join(addOn, "index.js"), code);
+      const broken = start(["--add-on", "chess"]);
+      expect(broken.status).toBe(2);
+      expect(broken.stderr).toContain("can't be loaded");
+    }
+    expect(start([]).status).toBe(0);
   });
 });

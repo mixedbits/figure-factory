@@ -3,6 +3,14 @@
 Chessboards for FigureFactory. A model says what is on the board by the names of squares; the board, the pieces and
 every place on the page are the package's.
 
+It is an add-on: FigureFactory comes without it. Install it beside the engine, at the same version:
+
+```sh
+pnpm add "github:mixedbits/figure-factory#<tag>" "github:mixedbits/figure-factory#<tag>&path:/packages/chess"
+```
+
+For the MCP server, see [its add-ons](../mcp/README.md#add-ons).
+
 ```js
 import { createFigures } from "figurefactory";
 import { chess } from "figurefactory-chess";

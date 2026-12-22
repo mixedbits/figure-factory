@@ -9,7 +9,8 @@
 - `figurefactory-chess`: a chessboard on which the moves of a game are played in steps, with arrows and marked squares,
   and the rules of chess as a module of their own. A game with more moves
   than there is room for beside its other steps, 40 in all, is grouped by itself.
-- The MCP server draws chess when started with `--add-on chess`; the package comes with it. Without the option, its tools are as they were.
+- The MCP server draws chess when started with `--add-on chess`, once the add-on, a download of its own, is unpacked into
+  it. Neither the engine nor the server comes with it, and without the option the tools are as they were.
 - In an add-on's kind, a word with signs in it (`Rd8#`, `f3>e5`) needs no quotes in FigureScript. One with an `=` in it
   needs them where a row's first values stand without a name, since `a=b` there names a field.
 - A result can say where an add-on's things are in the drawing (`places`).

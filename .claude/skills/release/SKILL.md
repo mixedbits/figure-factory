@@ -34,7 +34,7 @@ A release is public and can't be taken back. Follow these steps in order; stop a
 - The format's version (`"version": 1` in a spec, `FORMAT_VERSION` in `src/format.ts`) is not a package version and
   does not change with a release. Within format version 1 a change only adds.
 - When the core's version changes, update the exact `figurefactory` version that `figurefactory-png` and `figurefactory-chess` (peer) and the
-  MCP server (dependency) name, then `pnpm install` so `pnpm-lock.yaml` follows.
+  MCP server (dependency) name, and the `figurefactory-chess` version the MCP server names (peer and dev), then `pnpm install` so `pnpm-lock.yaml` follows.
 - At the first release (FE11), remove `"private": true` from each package to be published.
 - Add an entry at the top of `CHANGELOG.md` (create it at the first release): the version, the date, and what
   changed for someone using the package, one line each.
@@ -131,6 +131,12 @@ For each platform:
    other hits are e-mail examples in `zod`'s tests). A hit in FigureFactory's own files, in a dot-folder or in a file not verified as published always fails.
 3. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`, list the
    archive (`tar -tzf` or `unzip -l`) and check the names hold no path of this machine.
+
+Each add-on (`figurefactory-chess`) is a download of its own, and **no bundle holds one**: check that
+`out/bundle/*/node_modules` has no add-on's folder. Pack it with `pnpm --filter figurefactory-chess pack
+--pack-destination "$PWD/out/release"`, run the scan of step 3 over what it holds, and try it as
+`packages/mcp/README.md` says, in a server unpacked from its archive: without it `--add-on chess` says what to
+download, and with it a board is drawn.
 
 Then `cd out/release && shasum -a 256 * > SHA256SUMS`.
 

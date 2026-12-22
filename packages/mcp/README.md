@@ -76,9 +76,9 @@ figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <n>] [--
 - `--show-paths`: `draw` gives the saved files' full paths; by default only their names, so the model is not told
   where the directory is.
 
-- `--add-on chess`: the server also draws chessboards, with [`figurefactory-chess`](../chess/README.md), which comes
-  with it and is not loaded otherwise. `figure_help` then lists
-  `chess`, and the description of `draw` names it. Without the option the tools are as they were.
+- `--add-on chess`: the server also draws chessboards. `figure_help` then lists `chess`, and the description of `draw`
+  names it. Without the option the tools are as they were. The add-on is not part of the server; see
+  [Add-ons](#add-ons).
 
 Under Node's permission model the server needs `--allow-fs-write` for its directory, and `--allow-child-process`,
 `--allow-worker` and `--allow-addons`: the PNG is drawn in processes apart so it can be stopped, and resvg is a native
@@ -125,6 +125,23 @@ protocol's revisions from 2024-10-07 to 2025-11-25; a client that negotiates the
 
 After the first release, `npx -y figurefactory-mcp --out <dir>` takes the place of `node <repo>/packages/mcp/dist/main.js --out <dir>`,
 and a download for each platform holds the server with everything it needs.
+
+## Add-ons
+
+An add-on draws figures most people don't need, so it is a package of its own, and the server comes without it. There is
+one: [`figurefactory-chess`](../chess/README.md), for chessboards. To add it to a downloaded server, get
+`figurefactory-chess-<version>.tgz` from the same [release](https://github.com/mixedbits/figure-factory/releases) and
+unpack it in the server's folder:
+
+```sh
+mkdir -p node_modules/figurefactory-chess
+tar -xzf figurefactory-chess-<version>.tgz -C node_modules/figurefactory-chess --strip-components 1
+```
+
+In Windows PowerShell the first line is `mkdir node_modules/figurefactory-chess`. The add-on and the server have to be of
+one release.
+
+Then start the server with `--add-on chess`. In a clone of the repository it is there already.
 
 ## Licence
 
