@@ -16,6 +16,8 @@ const ADD_ONS: Readonly<Record<string, { package: string; load: () => Promise<Fi
   chess: { package: "figurefactory-chess", load: async () => (await import("figurefactory-chess")).chess as FigureKind },
 };
 
+const RELEASES = "https://github.com/mixedbits/figure-factory/releases";
+
 async function addOnsOf(names: ReadonlySet<string>): Promise<FigureKind[]> {
   return Promise.all(
     [...names].map(async (name) => {
@@ -23,7 +25,8 @@ async function addOnsOf(names: ReadonlySet<string>): Promise<FigureKind[]> {
       try {
         return await load();
       } catch {
-        throw new Error(`--add-on ${name} needs the package ${from}, which could not be loaded beside the server`);
+        // An add-on is not part of the server: only who wants it has it.
+        throw new Error(`--add-on ${name} needs ${from}, which isn't here. Download it from ${RELEASES} and unpack it as node_modules/${from} in the server's folder`);
       }
     }),
   );
@@ -38,7 +41,7 @@ Usage: figurefactory-mcp [--out <dir>] [--timeout <ms>] [--keep <n>] [--max-mb <
   --keep <n>      the most figures kept in the directory, 200 by default; the oldest are removed (0: no limit)
   --max-mb <n>    the most megabytes of figures kept, 500 by default (0: no limit)
   --show-paths    give the model the saved files' full paths, not only their names
-  --add-on <name> also draw what an add-on draws: ${Object.keys(ADD_ONS).join(", ")}
+  --add-on <name> also draw what an add-on draws, which is a download of its own: ${Object.keys(ADD_ONS).join(", ")}
   --help          this text
 
 It listens on nothing, makes no network request and writes only into the --out directory.`;

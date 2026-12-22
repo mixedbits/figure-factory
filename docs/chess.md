@@ -5,7 +5,7 @@ one after another. The rows and what each must show are in [`PLAN.md`](../PLAN.m
 
 The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The board, the pieces, the rules (FE21) and moves in
 steps (FE22) are in [`packages/chess`](../packages/chess/README.md). The MCP server draws chess when started with
-`--add-on chess` (FE23). First released in 0.3.0.
+`--add-on chess` (FE23), and comes without it: the add-on is a download of its own. First released in 0.3.0.
 
 ## What it is for
 

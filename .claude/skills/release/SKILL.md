@@ -132,6 +132,12 @@ For each platform:
 3. Archive it as `figurefactory-mcp-<version>-<platform>.tar.gz` (`.zip` for Windows) in `out/release/`, list the
    archive (`tar -tzf` or `unzip -l`) and check the names hold no path of this machine.
 
+Each add-on (`figurefactory-chess`) is a download of its own, and **no bundle holds one**: check that
+`out/bundle/*/node_modules` has no add-on's folder. Pack it with `pnpm --filter figurefactory-chess pack
+--pack-destination "$PWD/out/release"`, run the scan of step 3 over what it holds, and try it as
+`packages/mcp/README.md` says, in a server unpacked from its archive: without it `--add-on chess` says what to
+download, and with it a board is drawn.
+
 Then `cd out/release && shasum -a 256 * > SHA256SUMS`.
 
 ## 5. Publish to npm (only when the owner says go)
