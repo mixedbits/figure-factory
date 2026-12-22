@@ -150,20 +150,21 @@ describe("figurefactory-mcp over stdio", () => {
     expect(Object.keys(own.dependencies).sort()).toEqual(["@modelcontextprotocol/server", "figurefactory", "figurefactory-png"]);
     // The server as someone has it who didn't take the add-on: its files, beside what it depends on.
     cpSync(fileURLToPath(new URL("../dist", import.meta.url)), join(base, "dist"), { recursive: true });
-    cpSync(fileURLToPath(new URL("../package.json", import.meta.url)), join(base, "package.json"));
+    // A bundle's manifest names no peers (pnpm leaves them out of what it deploys).
+    writeFileSync(join(base, "package.json"), JSON.stringify({ name: "figurefactory-mcp", version: "0.0.0", type: "module" }));
     mkdirSync(join(base, "node_modules", "@modelcontextprotocol"), { recursive: true });
     for (const name of Object.keys(own.dependencies)) symlinkSync(realpathSync(fileURLToPath(new URL(`../node_modules/${name}`, import.meta.url))), join(base, "node_modules", name));
     const start = (args: string[]) => spawnSync(process.execPath, [join(base, "dist", "main.js"), "--out", join(base, "out"), ...args], { env: { PATH: process.env["PATH"] ?? "", HOME: base }, encoding: "utf8", input: "" });
     const refused = start(["--add-on", "chess"]);
     expect(refused.status).toBe(2);
-    expect(refused.stderr).toMatch(/--add-on chess needs figurefactory-chess, which isn't here\. Download figurefactory-chess \d+\.\d+\.\d+ from https:\/\/github\.com\//);
+    expect(refused.stderr).toMatch(/--add-on chess needs figurefactory-chess, which isn't here\. Download figurefactory-chess from the release of figurefactory \d+\.\d+\.\d+ at https:\/\/github\.com\//);
     // One of another release, and one that is broken, are said to be that.
     const addOn = join(base, "node_modules", "figurefactory-chess");
     mkdirSync(addOn);
-    const manifest = (version: string) => writeFileSync(join(addOn, "package.json"), JSON.stringify({ name: "figurefactory-chess", version, type: "module", exports: { ".": "./index.js", "./package.json": "./package.json" } }));
+    const manifest = (engine: string) => writeFileSync(join(addOn, "package.json"), JSON.stringify({ name: "figurefactory-chess", version: "1.0.0", type: "module", peerDependencies: { figurefactory: engine }, exports: { ".": "./index.js", "./package.json": "./package.json" } }));
     manifest("9.9.9");
-    expect(start(["--add-on", "chess"]).stderr).toContain("is of another version than this server goes with");
-    manifest((JSON.parse(readFileSync(fileURLToPath(new URL("../../chess/package.json", import.meta.url)), "utf8")) as { version: string }).version);
+    expect(start(["--add-on", "chess"]).stderr).toContain("is for another version of figurefactory");
+    manifest((JSON.parse(readFileSync(fileURLToPath(new URL("../../../package.json", import.meta.url)), "utf8")) as { version: string }).version);
     for (const code of ["export const other = 1;", "not javascript"]) {
       writeFileSync(join(addOn, "index.js"), code);
       const broken = start(["--add-on", "chess"]);
