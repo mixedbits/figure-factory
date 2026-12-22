@@ -417,7 +417,7 @@ describe("the help a model is given", () => {
 
   it("has a worked example that draws clean, the turn beside the array", () => {
     const example = /```figurescript\n(illustration[\s\S]*?)\n```/.exec(FIGURES_HELP)?.[1] ?? "";
-    expect(example).toContain('ellipse vapour [0,0,2.4,1.6] turn=20');
+    expect(example).toContain('ellipse vapour [0,0,24,16] turn=20');
     const result = onCard(example);
     expect(result.warnings).toEqual([]);
     expect(result.mustFix).toEqual([]);

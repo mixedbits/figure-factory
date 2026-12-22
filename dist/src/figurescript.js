@@ -1,4 +1,4 @@
-import { ALL_TYPES } from "./format.js";
+import { ALL_TYPES, OBJECTS, PART_SHAPE_ALIASES } from "./format.js";
 // A row appends to a v1 list. Only the leading fields are positional. The same
 // table drives both directions so new v1 properties need no grammar changes.
 const rows = new Map([
@@ -94,6 +94,60 @@ function append(item, fields, args) {
         }
     }
 }
+// Only illustration rows use the finer grid. Embedded v1 fields (including
+// motion and panels) already have their own units and pass through unchanged.
+const distances = new Set([
+    ...shapes, ...Object.keys(PART_SHAPE_ALIASES), ...OBJECTS.flow.spellings.path,
+    "width", "length", "r", "inner", "anchor",
+]);
+function geometry(item, convert) {
+    function numbers(v) {
+        if (Array.isArray(v))
+            return v.map(numbers);
+        return typeof v === "number" ? convert(v) : v;
+    }
+    const result = { ...item };
+    for (const [key, v] of Object.entries(item)) {
+        if (key === "repeat" && v && typeof v === "object" && Object.hasOwn(v, "along")) {
+            result[key] = { ...v, along: numbers(v.along) };
+        }
+        else if (key === "sector" && Array.isArray(v)) {
+            result[key] = v.map((n, i) => i < 3 ? numbers(n) : n);
+        }
+        else if (key === "path" && typeof v === "string") {
+            result[key] = v.replace(/-?(?:\d+\.?\d*|\.\d+)/g, token => {
+                // In SVG a minus sign may also separate two coordinates (e.g. L200-0).
+                const n = convert(Number(token));
+                return Object.is(n, -0) ? "-0" : String(n);
+            });
+        }
+        else if (distances.has(key)) {
+            result[key] = numbers(v);
+        }
+    }
+    return result;
+}
+/** Pick the smallest exact grid, retaining the original spelling for higher precision. */
+function gridFor(spec) {
+    if (spec.type !== "illustration")
+        return 100;
+    let factor = 1;
+    for (const list of [spec.parts, spec.flows]) {
+        if (!Array.isArray(list))
+            continue;
+        for (const item of list) {
+            const mapped = geometry(item, n => {
+                while (factor <= 100 && Math.round(n * factor) / factor !== n)
+                    factor *= 10;
+                return n;
+            });
+            // Rewriting a noncanonical SVG path could change its spelling or token boundaries.
+            if (factor > 100 || (typeof item.path === "string" && mapped.path !== item.path))
+                return 100;
+        }
+    }
+    return 100 * factor;
+}
 /** Called on bounded input. Leave JSON (including the reader's prose and fence repairs) to readJson. */
 export function readScript(text) {
     const fence = /^```figurescript[ \t]*\r?\n/i.exec(text);
@@ -113,6 +167,7 @@ export function readScript(text) {
     spec.type = type;
     const lists = new Map();
     const lines = text.split("\n");
+    let factor = 1;
     let i = 0;
     try {
         for (; i < lines.length; i++) {
@@ -124,6 +179,14 @@ export function readScript(text) {
                     fail('start with the type and an optional "title"');
                 if (args.length)
                     put(spec, "title", value(args[0]));
+                continue;
+            }
+            if (name === "grid") {
+                if (type !== "illustration" || factor !== 1 || lists.size || args.length !== 1 ||
+                    (args[0] !== "1000" && args[0] !== "10000")) {
+                    fail("use grid 1000 or grid 10000 once before illustration rows");
+                }
+                factor = Number(args[0]) / 100;
                 continue;
             }
             const row = rows.get(name);
@@ -143,7 +206,12 @@ export function readScript(text) {
                 put(spec, list, entries);
                 lists.set(list, entries);
             }
-            lists.get(list).push(item);
+            const scaled = factor > 1 && (list === "parts" || list === "flows");
+            lists.get(list).push(scaled ? geometry(item, n => {
+                if (!Number.isSafeInteger(n))
+                    fail("use whole numbers for grid coordinates");
+                return n / factor;
+            }) : item);
         }
         return { ok: true, value: spec, repairs: [] };
     }
@@ -177,13 +245,18 @@ function writeRow(command, item) {
 /** Only called on canonical v1 data. Any other top-level field fits in one property line. */
 export function writeScript(spec) {
     const lines = [String(spec.type) + (spec.title === undefined ? "" : " " + JSON.stringify(spec.title))];
+    const grid = gridFor(spec);
+    if (grid !== 100)
+        lines.push("grid " + grid);
     for (const [key, entry] of Object.entries(spec)) {
         if (key === "type" || key === "title" || key === "version")
             continue;
         const command = commands.get(key);
         if (command && Array.isArray(entry) && entry.length && entry.every((item) => item && typeof item === "object" && !Array.isArray(item) && Object.keys(item).length > 0)) {
-            for (const item of entry)
-                lines.push(writeRow(command, item));
+            const scaled = grid !== 100 && (key === "parts" || key === "flows");
+            for (const item of entry) {
+                lines.push(writeRow(command, scaled ? geometry(item, n => Math.round(n * (grid / 100))) : item));
+            }
         }
         else {
             lines.push(key + " " + encode(entry));

@@ -45,6 +45,21 @@ node its shape. Try changing the question. The edges still work because they ref
 - Write arrays and objects as JSON on one line. For example, `x ["Jan","Feb"]` supplies two axis labels.
 - Choose short, unique ids using letters, digits, underscores and hyphens. Reuse the exact id in references.
 
+### Whole-number coordinates
+
+Use integers from 0 to 100 for ordinary drawings. For smaller details, put `grid 1000` or `grid 10000`
+before the first row. In this example the blue circle is centred at 58.84% of the width.
+
+```figurescript
+illustration "Position on a scale"
+grid 10000
+rect steel [1000,4900,8000,200]
+ellipse blue [5884,5000,420]
+```
+
+FigureFactory converts drawing coordinates and sizes back to standard units before rendering. Keep angles,
+repeat counts and motion settings in their usual units. See the [grid rules](../SPEC.md#whole-number-illustration-rows).
+
 ### Choosing a figure type
 
 | Goal | First word | Common rows or fields |
