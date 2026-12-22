@@ -37,12 +37,15 @@ figures.renderFigure('chess "The Ruy Lopez"\nmoves "e4 e5 Nf3 Nc6 Bb5"');
   what it did, and two hosts in one process don't change each other.
 - **First class once added.** The instance's reader, `normalise`, `formatSpec`, `checkSpec`, schema, `helpFor`, steps,
   stills, panels and `mount` all know the kind, as they know the core's own.
-- **What an add-on gives:** its type and aliases, its FigureScript rows, its part of the schema, its help, a reader from
+- **What an add-on gives:** its type and aliases, its FigureScript rows (its own under its type: `arrow` is already a row of an
+  illustration, and means another thing there), its part of the schema, its help, a reader from
   a spec to checked data, a drawing from that data, and what its steps do.
 - **What it is held to.** An add-on is code the host chose to install, so it is trusted as any package is. Its output is
   still checked: only the elements and attributes in `WRITTEN_SVG`, the size limit, the work budget, and notes in the
   engine's form. It gets the reader, the theme, text measuring and the marks for motion through one documented entry
   point, `figurefactory/kind`, and not the engine's insides.
+- **With a library.** `createFigures({ kinds, library })` takes the named figures of `createFigureLibrary` too, and a template can be of
+  an add-on's kind. The MCP server draws through a library, so FE23 needs this.
 - **Not installed.** A `chess` spec given to an engine without the add-on is refused, and the error names the package.
 
 ## What a spec says
@@ -52,16 +55,20 @@ figures.renderFigure('chess "The Ruy Lopez"\nmoves "e4 e5 Nf3 Nc6 Bb5"');
 | `position` | `position "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"` | The position to start from, as FEN; the usual starting position without it |
 | `moves` | `moves "e4 e5 Nf3"` | Moves played from there, one a step |
 | `step` | `step "Develop, and attack e5" moves="Nf3"` | Moves played together under a caption |
-| `arrow` | `arrow f3 e5 red` | An arrow from square to square: an idea or a threat, with no move made |
-| `mark` | `mark e5 f7 red` | Marked squares |
+| `arrow` | `arrow "f3>e5 c4>f7" color=red` | Arrows from square to square: an idea or a threat, with no move made |
+| `mark` | `mark "e5 f7" color=red` | Marked squares |
 | `view` | `view black` | Seen from Black's side |
+| `squares` | `squares "e4 h8"` | Only the part of the board between two corners |
 
 - Moves are standard algebraic notation (`Nf3`, `exd5`, `O-O`, `e8=Q+`), as models and books write them, or from and to
   (`g1f3`, `e7e8q`), as chess engines do. Move numbers, `!`, `?` and a result are read past.
-- Arrows and marks can belong to a step: `step "The fork" moves="Nxf7" arrow=["f7>d8","f7>h8"]`. A step may have only
+- Arrows and marks are written the same in a step: `step "The fork" moves="Nxf7" arrow="f7>d8 f7>h8"`. Those outside a step
+  are there from the start.
+- `moves` comes first, whatever the order of the lines, and the steps play on from where it ends.
+- A step may have only
   arrows, to talk about a position before playing on.
-- A figure can show some squares only, and a position that isn't a legal game (three pieces for an exercise) is drawn. Moves
-  need legal ones.
+- A position that couldn't come up in a game (three pieces for an exercise) is drawn. Moves are played only from one with
+  a king each side.
 - **A wrong move is a must-fix, never a guess:** `moves: "Nf6" can't be played by White here (move 3)`, with the moves
   that piece could make. The board is drawn up to it. This is where a model errs most, and a wrong board teaches the
   wrong thing.
@@ -75,7 +82,8 @@ It is an entry point of its own, `figurefactory-chess/rules`, so a host can use 
 It is checked against published move counts (perft), which catch mistakes in castling, en passant, pins and promotion.
 
 It is not a chess engine: it doesn't judge a position or choose a move. Positions are FEN and moves can be from and to, which is
-what chess engines read and write, so a host can put one beside it. The drawing tells a host where every square is. Playing on the board with the mouse
+what chess engines read and write, so a host can put one beside it. The result of drawing says where every
+square is, so a host can put its own controls over the board. Playing on the board with the mouse
 is not in these rows.
 
 ## The pieces
