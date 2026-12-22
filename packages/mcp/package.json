@@ -1,6 +1,6 @@
 {
   "name": "figurefactory-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "FigureFactory's MCP server: lets any model that speaks MCP draw diagrams, charts, illustrations and 3D figures, locally, over stdio.",
   "license": "Apache-2.0",
@@ -24,8 +24,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
-    "figurefactory": "workspace:*",
-    "figurefactory-png": "workspace:*"
+    "figurefactory": "workspace:0.2.0",
+    "figurefactory-png": "workspace:0.2.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.6.0"
