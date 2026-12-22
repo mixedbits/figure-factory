@@ -258,9 +258,13 @@ describe("an add-on that is wrong", () => {
   it("gives a refusal for steps the engine can't play", () => {
     const stepping = (steps: unknown) => createFigures({ kinds: [{ ...beads, steps: () => steps as { steps: KindStep[] } }] }).renderFigure(SCRIPT);
     const wrong: unknown[] = [
-      { steps: Array.from({ length: LIMITS.steps + 1 }, () => ({ caption: "" })) },
+      { steps: Array.from({ length: 41 }, () => ({ caption: "" })) },
       { steps: [{ caption: "", show: ['a"b'] }] },
       { steps: [{ caption: "", show: ["b0~m"] }] },
+      // Keys a still would not find again.
+      { steps: [{ caption: "", show: ["B0"] }] },
+      { steps: [{ caption: "", beats: [{ hide: ["b-0"] }] }] },
+      { steps: [{ caption: "", beats: Array.from({ length: 81 }, () => ({})) }] },
       { hidden: [5], steps: [{ caption: "" }] },
       { steps: [{ caption: "", move: { b0: [] } }] },
       { steps: [{ caption: "", move: { b0: [{ x: Number.NaN, y: 0 }] } }] },
@@ -268,7 +272,9 @@ describe("an add-on that is wrong", () => {
       5,
     ];
     for (const steps of wrong) expect(stepping(steps).ok, JSON.stringify(steps)).toBe(false);
-    const quoted = drawn(stepping({ steps: [{ caption: "'><script>", show: ["not-there"] }] }));
+    const unmarked = createFigures({ kinds: [{ ...beads, draw: (data: Beads, setting: KindSetting) => drawBeads({ ...data, beads: [], wire: false }, setting) }] }).renderFigure(SCRIPT);
+    expect(unmarked.ok ? "" : unmarked.errors[0]).toMatch(/two copies of figurefactory/);
+    const quoted = drawn(stepping({ steps: [{ caption: "'><script>", show: ["b9"] }] }));
     expect(quoted.svg).not.toContain("<script>");
   });
 

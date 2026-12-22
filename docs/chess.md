@@ -3,8 +3,8 @@
 Being built. A chess add-on: a board, a set of good-looking pieces, arrows and marked squares, and moves played
 one after another. The rows and what each must show are in [`PLAN.md`](../PLAN.md) (FE20–FE23).
 
-The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The board, the pieces and the rules (FE21) are in
-[`packages/chess`](../packages/chess/README.md). Moves in steps (FE22) come next: `moves` and `step` are not read yet.
+The add-on support (FE20) is built: see [`add-ons.md`](add-ons.md). The board, the pieces, the rules (FE21) and moves in
+steps (FE22) are in [`packages/chess`](../packages/chess/README.md). The MCP server and the release (FE23) come next.
 
 ## What it is for
 
@@ -124,10 +124,13 @@ played. A model writes the moves and nothing about the motion, so motion costs i
 Everything uses what the player has: a move slides its piece, a captured piece fades as the other arrives, castling moves
 two pieces, a promotion fades one into the other. An arrow draws itself. The squares of the last move are tinted, and a
 king in check is marked. Next, Back and Replay work as for any figure; with reduced motion each step shows its end. Without
-the player, the figure is a still after the last move, and `stepsAsPanels` gives a board a step, for print.
+the player, the figure is a still after the last move, and `stepsAsPanels` gives a board a step, for print: eight at
+most, as for any figure, spread evenly over a longer game.
 
-A figure's limit is 20 steps. A game is longer, so moves can be grouped with `step`; whether chess gets a higher limit is
-settled in FE22 by measuring.
+A chess figure has at most 40 steps, which is the most the player plays: each move of `moves` is one, and a `step` is one
+however many moves it has (at most 40, and 200 in all). Measured on 2026-12-22: 33 moves in 33 steps, a whole game, are
+158 characters to write, 28 KB of SVG and 2 ms to draw, so the 20 steps of other figures would save little here. A longer
+game is grouped with `step`, or starts from a later `position`.
 
 ## What it costs a model
 

@@ -347,7 +347,7 @@ export function play(from, written) {
         return { ok: false, error: `no move can be played from here: ${why}` };
     const legal = legalMoves(position);
     const given = written.trim();
-    const text = given.slice(0, MOST_WRITTEN).replace(/[+#!?]+$/, "");
+    const text = given.slice(0, MOST_WRITTEN).replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[+#!?=\u00b1\u2213\u2a72\u2a71\u25a1\u221e]+$/, "");
     const shown = `"${text.replace(/[^\x21-\x7e]|["<>&]/g, " ")}"`;
     const side = position.turn === "w" ? "White" : "Black";
     if (given.length <= MOST_WRITTEN && legal.length === 0)

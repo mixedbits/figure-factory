@@ -33,15 +33,28 @@ export interface KindData {
   caption: string;
 }
 
-/** One step: what changes in it, by the keys the drawing gives to `mark` and `markLine`. */
+/** A thing's way, by its key: offsets from where it was drawn, the points it passes through, the last where it stays. */
+export type KindMoves = Readonly<Record<string, readonly Pt[]>>;
+
+/** A part of a step that is played before the next one starts. What it hides and shows changes as its moves arrive. */
+export interface KindBeat {
+  move?: KindMoves;
+  hide?: readonly string[];
+  show?: readonly string[];
+}
+
+/**
+ * One step: what changes in it, by the keys the drawing gives to `mark` and `markLine`. A key is lower-case letters
+ * and digits. First goes what the step hides, then its beats are played in turn, then comes what it shows.
+ */
 export interface KindStep {
   caption: string;
+  beats?: readonly KindBeat[];
   show?: readonly string[];
   hide?: readonly string[];
   /** What stays lit while everything else dims. A key that starts with `g` is never dimmed. */
   focus?: readonly string[];
-  /** Where a thing goes, as offsets from where it was drawn: the points it passes through, the last where it stays. */
-  move?: Readonly<Record<string, readonly Pt[]>>;
+  move?: KindMoves;
 }
 
 export interface KindSteps {
@@ -58,6 +71,8 @@ export interface KindSetting {
   id: string;
   maxWidth: number;
   report: Report;
+  /** How many steps have been played in the picture this is for: what its label in words should say. The drawing itself is as before the first. */
+  played: number;
 }
 
 export interface KindDrawing {

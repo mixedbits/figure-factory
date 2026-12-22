@@ -15,7 +15,7 @@ const STRAY = /&(?!(?:amp|lt|gt|quot|apos|#39);)/;
 /** What XML has no place for: control characters, half characters, and two that are no characters. */
 // eslint-disable-next-line no-control-regex
 const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
-const KEY = /^[A-Za-z][A-Za-z0-9_~-]*$/;
+const KEY = /^[a-z][a-z0-9~]*$/;
 const STYLE = "font-variant-numeric:tabular-nums;max-width:100%;height:auto";
 /** The most a figure may be along a side, in pixels. */
 const MOST_SIDE = 60_000;
@@ -94,7 +94,7 @@ function attributeProblem(name: string, key: string, value: string, allowed: rea
   if (!allowed.includes(key) || key === "data-timeline") return `it has ${key.slice(0, 40)} on a <${name}>, which no figure has`;
   if (key === "aria-label" || key === "font-family") return undefined;
   if (key === "id") return own(value) ? undefined : "an id in it does not start with the figure's";
-  if (key === "data-k") return KEY.test(value) ? undefined : "a key in it is not letters and digits";
+  if (key === "data-k") return KEY.test(value) ? undefined : "a key in it is not lower-case letters and digits";
   if (key === "style") return value === STYLE ? undefined : "it has a style of its own";
   if (key === "href") return value.startsWith("#") && own(value.slice(1)) ? undefined : "it refers to something outside itself";
   if (key.endsWith("Units")) return value === "userSpaceOnUse" ? undefined : `its ${key} are not userSpaceOnUse`;

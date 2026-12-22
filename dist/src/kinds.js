@@ -11,7 +11,11 @@ const EVERY_FIGURE = ["version", "type", "title", "subtitle", "caption"];
 /** What a spec's first word may be that is no kind. */
 const TAKEN = ["use", "chart", "steps", "motion", "figurescript"];
 const FIELD = /^[A-Za-z][A-Za-z0-9_]*$/;
-const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
+/** The keys a still finds again (`applyStates`), without the `~` the engine puts in its own. */
+const KEY = /^[a-z][a-z0-9]{0,31}$/;
+/** The most steps an add-on's figure is played in, which is the most the player plays, and the most beats of one. */
+const MOST_STEPS = 40;
+const MOST_BEATS = 80;
 function isField(name) {
     return typeof name === "string" && FIELD.test(name) && !Object.hasOwn(Object.prototype, name);
 }
@@ -139,26 +143,36 @@ export function planOf(kind, given) {
         const all = [...new Set(list ?? [])];
         for (const key of all)
             if (typeof key !== "string" || !KEY.test(key))
-                wrong("name a key that is not letters and digits");
+                wrong("name a key that is not lower-case letters and digits");
         return all;
     };
-    if (given.steps.length > LIMITS.steps)
-        wrong(`are ${given.steps.length}; the most is ${LIMITS.steps}`);
-    const steps = given.steps.map((step) => {
+    if (given.steps.length > MOST_STEPS)
+        wrong(`are ${given.steps.length}; the most is ${MOST_STEPS}`);
+    const posesOf = (moves) => {
         const pose = new Map();
-        for (const [key, way] of Object.entries(step.move ?? {})) {
+        for (const [key, way] of Object.entries(moves ?? {})) {
             keys([key]);
             if (way.length === 0 || way.length > LIMITS.movePoints || !way.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)))
                 wrong("move something along what is no way");
             pose.set(key, { way: way.map(({ x, y }) => ({ x, y })), rot: 0, scale: 1 });
         }
-        return { caption: textOf(step.caption, LIMITS.note), show: keys(step.show), hide: keys(step.hide), focus: keys(step.focus), run: [], pose, swap: [] };
+        return pose;
+    };
+    const steps = given.steps.map((step) => {
+        const beats = (step.beats ?? []).map((beat) => ({ pose: posesOf(beat.move), hide: keys(beat.hide), show: keys(beat.show) }));
+        if (beats.length > MOST_BEATS)
+            wrong(`have ${beats.length} beats in one; the most is ${MOST_BEATS}`);
+        return { caption: textOf(step.caption, LIMITS.note), show: keys(step.show), hide: keys(step.hide), focus: keys(step.focus), run: [], pose: posesOf(step.move), swap: [], ...(beats.length > 0 ? { beats } : {}) };
     });
     return { steps, hidden: new Set(keys(given.hidden)), draw: new Set(keys(given.draw)), pulse: new Set(), ring: new Set(), solid: false };
 }
 /** What a figure larger than any may be is refused with. */
 export function tooLarge(size, most) {
     return `figure: would be ${(size / 1_000_000).toFixed(1)} MB of SVG; the most is ${most / 1_000_000} MB: use fewer or simpler parts`;
+}
+/** Whether a plan's steps name anything the drawing should have marked. */
+export function namesSomething(plan) {
+    return plan.hidden.size > 0 || plan.steps.some(({ show, hide, focus, pose, beats = [] }) => show.length + hide.length + focus.length + pose.size > 0 || beats.some((beat) => beat.pose.size + beat.hide.length + beat.show.length > 0));
 }
 /** An add-on's drawing, held to what the engine itself writes. `most` is the most characters a figure may be. */
 export function drawAdded(kind, data, setting, most) {

@@ -1,11 +1,16 @@
-import { COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, isBag, objectFormat, quoted, readName, titlesOf, wordOf } from "figurefactory/kind";
+import { COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, isBag, LIMITS, objectFormat, quoted, readName, titlesOf, wordOf } from "figurefactory/kind";
+import { playOut, wordsOfMoves } from "./game.js";
 import { nameOf, readFen, squareOf, START, writeFen } from "./rules.js";
-/** The most rows of arrows, and of marks, and the most arrows and marked squares in all. */
-export const MOST = { rows: 24, arrows: 24, marks: 64, squares: 400 };
+/**
+ * The most rows of arrows, and of marks, and the most arrows and marked squares in all or in one step; the longest
+ * list of squares and of moves; the most steps, moves of one step and moves of a figure.
+ */
+export const MOST = { rows: 24, arrows: 24, marks: 64, squares: 400, moveText: 2000, steps: 40, stepMoves: 40, moves: 200 };
 export const VIEWS = ["white", "black"];
 const VIEW_WORDS = Object.freeze(Object.assign(Object.create(null), { w: "white", b: "black" }));
-const TOP = figureFormat(["position", "view", "squares", "marks", "arrows"], { fen: "position", orientation: "view", mark: "marks", arrow: "arrows" });
+const TOP = figureFormat(["position", "moves", "steps", "view", "squares", "marks", "arrows"], { fen: "position", orientation: "view", mark: "marks", arrow: "arrows" });
 const ROW = objectFormat(["squares", "color"], { colour: "color" });
+const STEP = objectFormat(["caption", "moves", "arrow", "mark", "color"], { arrows: "arrow", marks: "mark", colour: "color", move: "moves" });
 /** The words of a list of squares: as text with spaces or commas, or as a list of such texts. */
 function wordsOf(value, where, out) {
     if (value === undefined)
@@ -64,57 +69,143 @@ export function shows(part, square) {
     const [file, rank] = [square & 7, square >> 3];
     return file >= part.files[0] && file <= part.files[1] && rank >= part.ranks[0] && rank <= part.ranks[1];
 }
+/** The marks `words` ask for, added to `marks`; answers with the squares as the format writes them. */
+function addMarks(marks, { words, hue, where }, part, out) {
+    const kept = new Set();
+    for (const word of words) {
+        const square = squareOf(word);
+        if (square === undefined)
+            out.leftOut(where, `"${quoted(word)}" is not a square (a1 to h8); left out`);
+        else if (!shows(part, square))
+            out.leftOut(where, `${nameOf(square)} is outside the part of the board shown; left out`);
+        else {
+            // Marked twice, a square has the later colour.
+            marks.set(square, { square, hue });
+            kept.add(nameOf(square));
+        }
+    }
+    return [...kept];
+}
 function readMarks(top, part, out) {
     const marks = new Map();
     const written = [];
-    for (const { words, hue, where, entry } of rowsOf(top, "marks", out)) {
-        const kept = new Set();
-        for (const word of words) {
-            const square = squareOf(word);
-            if (square === undefined)
-                out.leftOut(where, `"${quoted(word)}" is not a square (a1 to h8); left out`);
-            else if (!shows(part, square))
-                out.leftOut(where, `${nameOf(square)} is outside the part of the board shown; left out`);
-            else {
-                // Marked twice, a square has the later colour.
-                marks.set(square, { square, hue });
-                kept.add(nameOf(square));
-            }
-        }
-        entry.put("squares", [...kept].join(" "));
-        if (kept.size > 0 && entry.canon !== undefined)
+    for (const row of rowsOf(top, "marks", out)) {
+        const { entry } = row;
+        const kept = addMarks(marks, row, part, out);
+        entry.put("squares", kept.join(" "));
+        if (kept.length > 0 && entry.canon !== undefined)
             written.push(entry.canon);
     }
     if (written.length > 0)
         top.put("marks", written);
     return [...marks.values()];
 }
+/** The arrows `words` ask for, added to `arrows`; answers with them as the format writes them. */
+function addArrows(arrows, { words, hue, where }, part, out) {
+    const kept = new Set();
+    for (const word of words) {
+        const ends = /^([a-h][1-8])[>-]?([a-h][1-8])$/i.exec(word);
+        const [from, to] = [squareOf(ends?.[1] ?? ""), squareOf(ends?.[2] ?? "")];
+        if (from === undefined || to === undefined || from === to)
+            out.leftOut(where, `"${quoted(word)}" is not an arrow from one square to another, such as f3>e5; left out`);
+        else if (!shows(part, from) || !shows(part, to))
+            out.leftOut(where, `${nameOf(from)}>${nameOf(to)} goes outside the part of the board shown; left out`);
+        else if (arrows.size >= MOST.arrows && !arrows.has(`${from}>${to}`))
+            out.leftOut(where, `${nameOf(from)}>${nameOf(to)} is past the ${MOST.arrows} arrows a board has room for; left out`);
+        else {
+            arrows.set(`${from}>${to}`, { from, to, hue });
+            kept.add(`${nameOf(from)}>${nameOf(to)}`);
+        }
+    }
+    return [...kept];
+}
 function readArrows(top, part, out) {
     const arrows = new Map();
     const written = [];
-    for (const { words, hue, where, entry } of rowsOf(top, "arrows", out)) {
-        const kept = new Set();
-        for (const word of words) {
-            const ends = /^([a-h][1-8])[>-]?([a-h][1-8])$/i.exec(word);
-            const [from, to] = [squareOf(ends?.[1] ?? ""), squareOf(ends?.[2] ?? "")];
-            if (from === undefined || to === undefined || from === to)
-                out.leftOut(where, `"${quoted(word)}" is not an arrow from one square to another, such as f3>e5; left out`);
-            else if (!shows(part, from) || !shows(part, to))
-                out.leftOut(where, `${nameOf(from)}>${nameOf(to)} goes outside the part of the board shown; left out`);
-            else if (arrows.size >= MOST.arrows && !arrows.has(`${from}>${to}`))
-                out.leftOut(where, `${nameOf(from)}>${nameOf(to)} is past the ${MOST.arrows} arrows a board has room for; left out`);
-            else {
-                arrows.set(`${from}>${to}`, { from, to, hue });
-                kept.add(`${nameOf(from)}>${nameOf(to)}`);
-            }
-        }
-        entry.put("squares", [...kept].join(" "));
-        if (kept.size > 0 && entry.canon !== undefined)
+    for (const row of rowsOf(top, "arrows", out)) {
+        const { entry } = row;
+        const kept = addArrows(arrows, row, part, out);
+        entry.put("squares", kept.join(" "));
+        if (kept.length > 0 && entry.canon !== undefined)
             written.push(entry.canon);
     }
     if (written.length > 0)
         top.put("arrows", written);
     return [...arrows.values()];
+}
+/**
+ * What is played: `moves`, a step each, and then the steps. A move that can't be played ends it there, since every
+ * move after it was meant for another board; the figure says which move, and is drawn up to it.
+ */
+function readSteps(top, position, part, out) {
+    const steps = [];
+    const game = { positions: [position], moves: [] };
+    const played = (value, where, most) => {
+        const { words, wrong: cut } = wordsOfMoves(value, MOST.moveText);
+        const from = game.moves.length;
+        let wrong = playOut(game, words.slice(0, Math.min(most, MOST.moves - from)));
+        if (wrong === undefined && words.length > game.moves.length - from)
+            wrong = `has more moves than a figure has room for (${most} here, ${MOST.moves} in all): group moves with step, or start from a later position`;
+        wrong ??= cut;
+        if (wrong !== undefined)
+            out.leftOut(where, `${wrong}; the board is drawn up to there`);
+        return { sans: game.moves.slice(from).map(({ san }) => san), stopped: wrong !== undefined };
+    };
+    const line = top.raw("moves");
+    let stopped = false;
+    if (line !== undefined) {
+        const read = played(line, "moves", MOST.steps);
+        stopped = read.stopped;
+        read.sans.forEach((_, k) => steps.push({ caption: game.moves[k].caption, moves: [k, k + 1], arrows: [], marks: [] }));
+        if (read.sans.length > 0)
+            top.put("moves", read.sans.join(" "));
+    }
+    const list = stopped ? undefined : top.raw("steps");
+    // One step alone may stand without its list.
+    const raw = list === undefined ? [] : Array.isArray(list) ? list : [list];
+    const written = [];
+    for (const [k, given] of raw.entries()) {
+        const where = `steps[${k}]`;
+        if (steps.length >= MOST.steps) {
+            out.leftOut("steps", `are more than the ${MOST.steps} a figure plays, counting each of its moves; the rest are left out`);
+            break;
+        }
+        if (!isBag(given)) {
+            out.leftOut(where, "is not an object; left out");
+            continue;
+        }
+        const entry = new Entry(given, STEP, where, out);
+        const color = readName(entry, "color", COLORS, COLOR_ALIASES, "drawn in the usual colour", out);
+        const hue = color === undefined ? undefined : HUE_OF[color];
+        const from = game.moves.length;
+        const moves = entry.raw("moves");
+        const read = moves === undefined ? { sans: [], stopped: false } : played(moves, `${where}.moves`, MOST.stepMoves);
+        if (read.sans.length > 0)
+            entry.put("moves", read.sans.join(" "));
+        const arrows = new Map();
+        const marks = new Map();
+        // What a step points at was meant for the board after its moves.
+        if (!read.stopped) {
+            const pointed = addArrows(arrows, { words: wordsOf(entry.raw("arrow"), `${where}.arrow`, out), hue, where: `${where}.arrow` }, part, out);
+            if (pointed.length > 0)
+                entry.put("arrow", pointed.join(" "));
+            const marked = addMarks(marks, { words: wordsOf(entry.raw("mark"), `${where}.mark`, out), hue, where: `${where}.mark` }, part, out);
+            if (marked.length > 0)
+                entry.put("mark", marked.join(" "));
+        }
+        const caption = entry.text("caption", LIMITS.note);
+        if (caption !== "" || read.sans.length > 0 || arrows.size > 0 || marks.size > 0) {
+            const own = game.moves.slice(from).map((move, at) => (at > 0 && move.side === "b" ? move.san : move.caption)).join(" ");
+            steps.push({ caption: caption || own.slice(0, LIMITS.note), moves: [from, game.moves.length], arrows: [...arrows.values()], marks: [...marks.values()] });
+            if (entry.canon !== undefined)
+                written.push(entry.canon);
+        }
+        if (read.stopped)
+            break;
+    }
+    if (written.length > 0)
+        top.put("steps", written);
+    return { game, steps };
 }
 export function readChess(bag, out) {
     const top = new Entry(bag, TOP, "spec", out);
@@ -137,8 +228,9 @@ export function readChess(bag, out) {
         top.put("position", writeFen(read.position));
     const view = readName(top, "view", VIEWS, VIEW_WORDS, "seen from White's side", out) === "black" ? "b" : "w";
     const part = partOf(top, out);
+    const played = readSteps(top, read.position, part, out);
     const marks = readMarks(top, part, out);
     const arrows = readArrows(top, part, out);
     out.spec = top.canon;
-    return { ...titles, position: read.position, view, part, arrows, marks };
+    return { ...titles, position: read.position, view, part, arrows, marks, ...played };
 }

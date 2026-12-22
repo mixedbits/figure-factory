@@ -10,7 +10,7 @@ import { planCycle } from "./motion/cycle.js";
 import { buildLoop, loopStateAt, stillTime } from "./motion/loop.js";
 import { Report } from "./report.js";
 import { cameraFor, renderBalls } from "./molecule/balls.js";
-import { drawAdded, KindFailure, Kinds, NO_KINDS, tooLarge } from "./kinds.js";
+import { drawAdded, KindFailure, Kinds, namesSomething, NO_KINDS, tooLarge } from "./kinds.js";
 import { helpWith, HELP_KINDS } from "./help-for.js";
 import { checkWith, normaliseWith } from "./normalise.js";
 import { renderMolecule } from "./molecule/render.js";
@@ -80,7 +80,7 @@ export function createFigures(options = {}) {
     };
 }
 const DEFAULT_WIDTH = 860;
-function drawSpec(spec, theme, id, maxWidth, report, turn) {
+function drawSpec(spec, theme, id, maxWidth, report, turn, played) {
     if (spec.type === "figure")
         return renderIllustration(spec, theme, id, maxWidth, report);
     if (spec.type === "solid")
@@ -90,7 +90,7 @@ function drawSpec(spec, theme, id, maxWidth, report, turn) {
     if (spec.type === "molecule")
         return renderMolecule(spec, theme, id, maxWidth, report);
     if (spec.type === "added")
-        return drawKind(spec, theme, id, maxWidth, report);
+        return drawKind(spec, theme, id, maxWidth, report, played);
     if ("nodes" in spec)
         return renderDiagram(spec, theme, id, maxWidth, report);
     if ("participants" in spec)
@@ -98,12 +98,16 @@ function drawSpec(spec, theme, id, maxWidth, report, turn) {
     return renderChart(spec, theme, id, maxWidth, report);
 }
 /** A figure of an add-on's kind, under the titles the spec has now: a panel is drawn without them. */
-function drawKind(spec, theme, id, maxWidth, report) {
+function drawKind(spec, theme, id, maxWidth, report, played) {
     const { title, subtitle, caption } = spec;
-    const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report }, MOST_OUTPUT);
+    const drawn = drawAdded(spec.kind, { ...spec.data, title, subtitle, caption }, { theme, id, maxWidth, report, played: played ?? 0 }, MOST_OUTPUT);
     const marks = marking();
-    if (marks !== undefined)
+    if (marks !== undefined) {
+        // With a copy of the engine of its own, an add-on marks what it draws for nobody, and its steps would do nothing.
+        if (marks.order.length === 0 && namesSomething(marks.plan))
+            throw new KindFailure(`${spec.kind.type}: the add-on has steps and marks nothing they could name: it doesn't use mark, or there are two copies of figurefactory here`);
         marks.unit = drawn.unit ?? 1;
+    }
     return drawn;
 }
 const TOO_WIDE_ADVICE = {
@@ -446,7 +450,7 @@ function drawMoving(setting, played, report, bare = false) {
     beginMarks(marks);
     let drawn;
     try {
-        drawn = drawSpec(spec, theme, id, maxWidth, report, turn);
+        drawn = drawSpec(spec, theme, id, maxWidth, report, turn, played);
     }
     finally {
         endMarks();

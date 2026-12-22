@@ -38,5 +38,7 @@ export declare function asked<T>(kind: FigureKind, what: string, run: () => T): 
 export declare function planOf(kind: FigureKind, given: KindSteps): Plan;
 /** What a figure larger than any may be is refused with. */
 export declare function tooLarge(size: number, most: number): string;
+/** Whether a plan's steps name anything the drawing should have marked. */
+export declare function namesSomething(plan: Plan): boolean;
 /** An add-on's drawing, held to what the engine itself writes. `most` is the most characters a figure may be. */
 export declare function drawAdded(kind: FigureKind, data: KindData, setting: KindSetting, most: number): KindDrawing;

@@ -43,8 +43,16 @@ export interface PlanSwap {
   above: boolean;
 }
 
+/** A part of a step played before the next one starts: only an add-on's kind has them. */
+export interface PlanBeat {
+  pose: Map<string, Pose>;
+  hide: string[];
+  show: string[];
+}
+
 export interface PlanStep {
   caption: string;
+  beats?: PlanBeat[];
   show: string[];
   hide: string[];
   /** What stays lit while everything else dims, when the step asks for it or something runs. */

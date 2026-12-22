@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright-core";
 import { createFigures, renderFigure } from "../src/index.ts";
 import { beads, BEADS_SCRIPT } from "./beads-kind.ts";
-import { addOnScript, mountScript, runtimeScript } from "./motion-runtime.ts";
+import { addOnScript, chessScript, mountScript, runtimeScript } from "./motion-runtime.ts";
 
 const EXAMPLES = new URL("../examples/", import.meta.url).pathname;
 const WIDTH = 680;
@@ -808,6 +808,68 @@ const TESTS: Test[] = [
         return mount(document.getElementById("host")!, spec, { autoplay: false, figures })?.steps;
       }, BEADS_SCRIPT);
       same(steps, 2, "drawn by the engine given, in the page");
+    },
+  },
+  {
+    name: "chess: a game is stepped and replayed, a piece that moves twice in a step goes both ways in turn, and each step ends as its still",
+    run: async (browser) => {
+      const page = await open(browser, await chessScript());
+      const mounted = (spec: string): Promise<number | undefined> =>
+        page.evaluate((text) => {
+          const { mount, figures } = window.FiguresMount;
+          window.player = mount(document.getElementById("host")!, text, { autoplay: false, figures });
+          return window.player?.steps;
+        }, spec);
+      same(await mounted('chess\nmoves "e4 d5 exd5"\nstep "Out and back" moves="Nf6 Nf3 Nxd5 Ng1"'), 4, "its steps");
+      // The player first looks whether it is on screen, and sets what waits going: only then is motion held by hand.
+      await page.waitForTimeout(200);
+      /** Where each piece is on the page, and how seen it is, by its key. */
+      const seen = (): Promise<Record<string, string>> =>
+        page.evaluate(() => Object.fromEntries([...document.querySelectorAll<SVGElement>('#host [data-k^="p"]')].map((one) => [one.dataset["k"]!, `${getComputedStyle(one).transform.replace("none", "matrix(1, 0, 0, 1, 0, 0)")} ${getComputedStyle(one).opacity}`])));
+      /** Plays the step after `step` and holds it `ms` into its motion. */
+      const heldAt = async (step: number, ms: number): Promise<Record<string, string>> => {
+        await page.evaluate(([from, at]) => {
+          window.player!.go(from!);
+          window.player!.next();
+          for (const animation of document.getAnimations()) {
+            animation.pause();
+            animation.currentTime = at!;
+          }
+        }, [step, ms]);
+        return seen();
+      };
+      for (const step of [1, 2, 3, 4]) {
+        const ended = await heldAt(step - 1, 20_000);
+        await page.evaluate((to) => window.player!.go(to), step);
+        const still = await seen();
+        same(Object.keys(still).filter((key) => still[key] !== ended[key]).map((key) => `${key} ${ended[key]} / ${still[key]}`), [], `step ${step} ends as its still`);
+      }
+      await page.evaluate(() => window.player!.go(3));
+      const before = await seen();
+      const start = await heldAt(3, 0);
+      same(start["p6"], before["p6"], "the white knight waits where it stood");
+      same(start["p35"], before["p35"], "and so does the pawn that will be taken");
+      const between = await heldAt(3, 1700);
+      check(between["p6"] !== before["p6"], "the white knight is out while Black's moves");
+      const [x, y] = ((await heldAt(3, 200))["p62"] ?? "").match(/-?[\d.]+/g)!.slice(4, 6).map(Number) as [number, number];
+      check(Math.abs(x) < 0.5 && y > 0, `a knight goes straight first (${x}, ${y})`);
+      // However often a piece moves in a step, the step begins as the one before it ended.
+      await mounted('chess\nmoves "e4"\nstep "A tour" moves="a6 Nf3 a5 Nd4 a4 Nb5 Ra5 Nxc7+"');
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.player!.go(1));
+      const still = await seen();
+      same(await heldAt(1, 0), still, "a tour begins where the pieces stood");
+      await mounted('chess\nmoves "e4 d5 exd5"\nstep "Out and back" moves="Nf6 Nf3 Nxd5 Ng1"');
+      await page.waitForTimeout(200);
+      // Pressed quickly, each step begins where the last was going.
+      await page.evaluate(() => {
+        window.player!.go(0);
+        for (let k = 0; k < 4; k++) window.player!.next();
+        for (const animation of document.getAnimations()) animation.finish();
+      });
+      const quick = await seen();
+      await page.evaluate(() => window.player!.go(4));
+      same(quick, await seen(), "Next pressed quickly ends at the same board");
     },
   },
 ];

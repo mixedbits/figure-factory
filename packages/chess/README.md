@@ -8,21 +8,27 @@ import { createFigures } from "figurefactory";
 import { chess } from "figurefactory-chess";
 
 const figures = createFigures({ kinds: [chess] });
-const result = figures.renderFigure(`chess "The knight takes aim"
-position "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
-arrow "f3>e5"
-mark "e5" color=red`);
+const result = figures.renderFigure(`chess "The Ruy Lopez"
+moves "e4 e5 Nf3 Nc6"
+step "The bishop attacks the knight that guards e5" moves="Bb5" arrow="b5>c6 c6>e5"`);
 
+mount(element, result); // from "figurefactory/mount": the pieces move, with Back, Next and Replay
 result.places.e5; // where the square is in the picture: { x, y, w, h }
 ```
 
 | Row | What it does |
 | --- | --- |
+| `moves "e4 e5 Nf3"` | Plays each move as a step, as SAN or from square to square (`g1f3`) |
+| `step "caption" moves="Nf3 Nc6" arrow="f3>e5" mark="e5" color=red` | Plays its moves in one step, one after another, then points at things until the next step |
 | `position "…"` | The position, as FEN. Without it, the start of a game |
 | `arrow "f3>e5 c4>f7" color=blue` | Arrows from square to square |
 | `mark "e5 f7" color=red` | Marked squares |
 | `view black` | The board from Black's side |
 | `squares "e4 h8"` | Only the part between two corners |
+
+A piece goes as it does in the game: a knight in its L, castling the king and then the rook, and what is taken goes as
+the other arrives. Only legal moves are played. At one that isn't, the figure stops, and `mustFix` says which move and what
+that piece could play. The model writes nothing about motion.
 
 `figures.helpFor("chess")` is what to give a model before it draws one.
 

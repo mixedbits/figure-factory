@@ -264,6 +264,8 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let current = -1;
   let running: Animation[] = [];
+  /** The step's animations by what they change of which key. */
+  const changing = new Map<string, Animation[]>();
   let timer = 0;
   let auto = options.autoplay !== false && !still;
   let onScreen = false;
@@ -324,6 +326,7 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
     clearTimeout(timer);
     for (const animation of running) animation.cancel();
     running = [];
+    changing.clear();
     if (sweeping === 0) return;
     // A move cut short is where it was going.
     cancelAnimationFrame(sweeping);
@@ -380,7 +383,14 @@ export function mount(element: Element, figure: Mountable, options: MountOptions
     const duration = time(action[3]);
     if (still || duration <= 0) return;
     for (const one of marked.get(String(key)) ?? []) {
-      running.push(one.animate(frames, { duration, delay: time(action[2]), easing, fill: "backwards", ...more }));
+      // A thing that changes the same way more than once in one step: the first change holds from the start until the
+      // next begins, and each after it stays once it has begun. Filled backwards, a later one would be seen at once.
+      const change = `${String(action[0])} ${String(key)}`;
+      const before = more.fill === undefined ? changing.get(change)?.filter((each) => (each.effect as KeyframeEffect).target === one) : undefined;
+      if (before?.length === 1) before[0]!.effect?.updateTiming({ fill: "both" });
+      const made = one.animate(frames, { duration, delay: time(action[2]), easing, fill: before?.length ? "forwards" : "backwards", ...more });
+      running.push(made);
+      changing.set(change, [...(changing.get(change) ?? []), made]);
     }
   };
   /** Sets where an action leaves things and, when `moving`, plays how they get there. */

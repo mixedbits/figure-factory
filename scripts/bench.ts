@@ -5,10 +5,12 @@
  * it comes back with. Not shipped.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { createFigures, type FigureKind } from "../src/index.ts";
+import { createFigures } from "../dist/src/index.js";
 import { chess } from "../packages/chess/dist/index.js";
+import { renderFigure as renderCore } from "../src/index.ts";
 
-const { renderFigure } = createFigures({ kinds: [chess as unknown as FigureKind] });
+// An add-on draws with the built engine: the copy its own imports find.
+const withChess = createFigures({ kinds: [chess] });
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -21,7 +23,9 @@ console.log("example".padEnd(24), "median ms".padStart(10), "bytes".padStart(8),
 const files = ["", "loops/"].flatMap((folder) => readdirSync(examples + folder).sort().map((name) => folder + name)).filter((file) => file.endsWith(".json"));
 const specs = files.map((file): [string, string] => [file, readFileSync(examples + file, "utf8")]);
 specs.push(["chess-full-board", 'chess "Full board"\narrow "g1>f3"\nmark "e4 d4"']);
+specs.push(["chess-opening", 'chess "The Ruy Lopez"\nmoves "e4 e5 Nf3 Nc6 Bb5"']);
 for (const [file, text] of specs) {
+  const renderFigure = file.startsWith("chess") ? withChess.renderFigure : renderCore;
   // Warm up first, so the numbers are the steady state and not the first compile.
   for (let k = 0; k < 60; k++) renderFigure(text);
   const times: number[] = [];
