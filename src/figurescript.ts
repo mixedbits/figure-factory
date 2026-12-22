@@ -278,7 +278,7 @@ export function readScript(text: string, kinds: Kinds = NO_KINDS): Result | unde
       if (!name) continue;
       if (i === 0) {
         if (args.length > 1) fail('start with the type and an optional "title"');
-        if (args.length) put(spec, "title", value(args[0]!));
+        if (args.length) put(spec, "title", value(args[0]!, added !== undefined));
         continue;
       }
       if (type === "illustration" && name === "motion" && !args[0]?.startsWith("{")) {

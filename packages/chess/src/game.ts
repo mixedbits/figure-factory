@@ -29,7 +29,8 @@ export function wordsOfMoves(value: unknown, most: number): { words: string[]; w
   for (const entry of entries) {
     // What comes after was meant for the board after this one: nothing is skipped over.
     if (typeof entry !== "string") wrong = "has something that is no text of moves";
-    if (typeof entry !== "string" || text.length > most) break;
+    else if (text.length > most) wrong = `is longer than ${most} characters`;
+    if (typeof entry !== "string" || wrong !== undefined) break;
     text += `${entry.slice(0, most + 1)} `;
   }
   if (text.trimEnd().length > most) {
@@ -37,7 +38,9 @@ export function wordsOfMoves(value: unknown, most: number): { words: string[]; w
     // Cut between two moves: a piece of one can be another.
     text = text.slice(0, most + 1).replace(/[^\s,;]*$/, "");
   }
-  const words = mainLine(text)
+  const line = mainLine(text);
+  if (line.open) wrong ??= "has a bracket or a brace that is not closed, and what follows it can't be told from a comment";
+  const words = line.text
     .replace(/[\u2010-\u2015\u2212]/g, "-")
     .split(/[\s,;]+/)
     .map((word) => word.replace(/^\d{1,4}(?:\.+|…|\))/, ""))
@@ -45,23 +48,24 @@ export function wordsOfMoves(value: unknown, most: number): { words: string[]; w
   return { words, wrong };
 }
 
-/** `text` without its comments, in braces, and its other lines, in brackets that may hold more of them. */
-function mainLine(text: string): string {
+/** `text` without its comments, in braces, and its other lines, in brackets that may hold more; and whether one is left open. */
+function mainLine(text: string): { text: string; open: boolean } {
   let out = "";
   let deep = 0;
   let comment = false;
-  for (const character of text.replace(/(^|\s)(\d{1,4})\)/g, "$1$2.")) {
+  for (const character of text) {
     if (comment) comment = character !== "}";
     else if (character === "{") comment = true;
     else if (character === "(") deep += 1;
-    else if (character === ")") deep = Math.max(0, deep - 1);
+    else if (character === ")" && deep > 0) deep -= 1;
     else if (deep === 0) {
-      out += character;
+      // A bracket that closes nothing is a number's: `3) Bb5`.
+      out += character === ")" ? "." : character;
       continue;
     }
     if (!out.endsWith(" ")) out += " ";
   }
-  return out;
+  return { text: out, open: comment || deep > 0 };
 }
 
 /** Plays `words` on from the game's last position. Stops at a move that can't be played, and says why. */

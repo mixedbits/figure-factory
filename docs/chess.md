@@ -137,9 +137,9 @@ game is grouped with `step`, or starts from a later `position`.
 
 - The two lines above are under 60 characters. A position with an arrow and two marked squares is under 150.
 - Measured on 2026-12-22 with `o200k_base`: the ten figures in [`packages/chess/examples`](../packages/chess/examples) are
-  802 tokens. The same boards as `illustration`s, with plain discs for pieces, no arrows and only the first 20 steps, are
-  3,377: 4.2 times as many, for less.
-- The help for `chess` is under 1,500 characters (other kinds have up to 3,500) and is sent only when the add-on is
+  783 tokens. The same boards as `illustration`s, with plain discs for pieces, no arrows and only the first 20 steps, written by a
+  program as the engine's own shortest FigureScript, are 3,224: 4.1 times as many, for less.
+- `chess`'s section of the help is under 1,500 characters (other kinds have up to 3,500) and is sent only when the add-on is
   installed. The core's help and brief don't grow.
 
 ## Left out
