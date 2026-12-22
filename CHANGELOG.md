@@ -1,6 +1,10 @@
 # Changelog
 
-## figurefactory 0.1.7 (2026-12-21)
+## figurefactory 0.2.0, figurefactory-mcp 0.2.0, figurefactory-png 0.2.0 (2026-12-22)
+
+- Write figures in FigureScript, the default output for models. Existing v1 JSON still renders and remains available on request.
+- Use whole-number grids, tiled parts, reusable figures and native motion rows to shorten scripts.
+- The MCP server teaches FigureScript and supports templates. The PNG package targets core 0.2.0.
 
 - Physics: circles spin and roll. Friction at a touch turns a ball as well as slowing it, so it rolls down a slope
   instead of sliding, and what is fused to it turns with it; its label stays upright. A rod or spring fastened to a
