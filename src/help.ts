@@ -192,7 +192,7 @@ caption "Checkout flow"
 \`\`\`
 
 A field like caption takes one value. Repeat rows like node to add items. Refer to items by id.
-Send the lines as a single string in draw.spec. Use real newlines, or escape them as \`\\n\` in a JSON call.
+Send the lines as a single string in draw.spec. Use real newlines in the script and escape them when encoding JSON.
 Leave off Markdown fences. The header sets the type. Start a new line for each field or row.
 Use double quotes for literal text like "true" and "2025". Write numbers, true and false directly.
 Use no spaces around =. Inside arrays and objects quote keys and text, e.g. \`step "Pay" focus=["b"]\`.
