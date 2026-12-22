@@ -13,5 +13,5 @@ export declare const SQUARES: {
     };
 };
 export declare function drawChess(data: Chess, { theme, id, maxWidth }: KindSetting): KindDrawing;
-/** The position in words, for someone who can't see it: who is to move, and where each side's pieces stand. */
+/** The figure in words, for someone who can't see it: who is to move, what is shown, where the pieces stand, what is marked. */
 export declare function describe(data: Chess): string;

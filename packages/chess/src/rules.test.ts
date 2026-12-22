@@ -100,6 +100,11 @@ describe("the rules", () => {
     for (const [fen, written, message] of [
       [START, "Nf6", /"Nf6" can't be played by White here: their knight moves are Nc3, Na3, Nh3, Nf3/],
       [START, "Bc4", /no bishop of theirs can move/],
+      [START, "Nf3                  Qxh7 nonsense", /is not a move/],
+      [START, `Nf3${"!".repeat(30)}x`, /is not a move/],
+      [START, "Nxf3", /can't be played by White/],
+      [START, "exe4", /can't be played by White/],
+      ["r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "Kg1", /their king moves are .*O-O/],
       [START, "O-O", /no king of theirs can move/],
       [START, "e2e5", /can't be played by White/],
       [START, "e7e5", /can't be played by White/],

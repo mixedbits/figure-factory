@@ -1,4 +1,4 @@
-import { type Bag, COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, type HueName, isBag, type KindData, listOf, objectFormat, quoted, readName, type Report, titlesOf, wordOf } from "figurefactory/kind";
+import { type Bag, COLOR_ALIASES, COLORS, Entry, figureFormat, HUE_OF, type HueName, isBag, type KindData, objectFormat, quoted, readName, type Report, titlesOf, wordOf } from "figurefactory/kind";
 import { nameOf, type Position, readFen, type Side, squareOf, START, writeFen } from "./rules.ts";
 
 /** Reading a `chess` spec: its squares by name, its position from FEN. Nothing here is a place on the page. */
@@ -34,11 +34,18 @@ const ROW = objectFormat(["squares", "color"], { colour: "color" });
 
 /** The words of a list of squares: as text with spaces or commas, or as a list of such texts. */
 function wordsOf(value: unknown, where: string, out: Report): string[] {
-  const text = Array.isArray(value) ? value.slice(0, MOST.marks).filter((entry) => typeof entry === "string").map((entry: string) => entry.slice(0, MOST.squares)).join(" ") : value;
-  if (typeof text !== "string") return [];
-  if (text.length > MOST.squares) out.leftOut(where, `is longer than ${MOST.squares} characters; the rest is left out`);
+  if (value === undefined) return [];
+  const list = Array.isArray(value) ? value : [value];
+  const texts = list.slice(0, MOST.marks).filter((entry) => typeof entry === "string").map((entry: string) => entry.slice(0, MOST.squares + 1));
+  if (texts.length < Math.min(list.length, MOST.marks)) out.leftOut(where, "has something that is not the name of a square; left out");
+  let text = texts.join(" ");
+  if (text.length > MOST.squares || list.length > MOST.marks) {
+    out.leftOut(where, `is longer than ${MOST.squares} characters or ${MOST.marks} entries; the rest is left out`);
+    // Cut between two names, never through one.
+    text = text.slice(0, MOST.squares + 1).replace(/[^\s,;]*$/, "");
+  }
   // An arrow may be written with spaces round it.
-  return text.slice(0, MOST.squares).replace(/\s*(?:->|=>|→|>)\s*/g, ">").split(/[\s,;]+/).filter((word) => word !== "");
+  return text.replace(/\s*(?:->|=>|→|>)\s*/g, ">").split(/[\s,;]+/).filter((word) => word !== "");
 }
 
 interface Row {
@@ -51,7 +58,8 @@ interface Row {
 /** The rows of `mark` or `arrow`, each its squares and their colour. */
 function rowsOf(top: Entry, key: "marks" | "arrows", out: Report): Row[] {
   const value = top.raw(key);
-  const list = typeof value === "string" ? [value] : listOf(value);
+  // One row alone may stand without its list.
+  const list = value === undefined ? [] : Array.isArray(value) ? value : [value];
   if (list.length > MOST.rows) out.leftOut(key, `has ${list.length} rows; only the first ${MOST.rows} are drawn`);
   return list.slice(0, MOST.rows).flatMap((raw, k) => {
     const where = `${key}[${k}]`;
@@ -61,7 +69,9 @@ function rowsOf(top: Entry, key: "marks" | "arrows", out: Report): Row[] {
     }
     const entry = new Entry(isBag(raw) ? raw : { squares: raw }, ROW, where, out);
     const color = readName(entry, "color", COLORS, COLOR_ALIASES, "drawn in the usual colour", out);
-    return [{ words: wordsOf(entry.raw("squares"), `${where}.squares`, out), hue: color === undefined ? undefined : HUE_OF[color], where, entry }];
+    const words = wordsOf(entry.raw("squares"), `${where}.squares`, out);
+    if (words.length === 0) out.leftOut(where, "names no squares; left out");
+    return [{ words, hue: color === undefined ? undefined : HUE_OF[color], where, entry }];
   });
 }
 
@@ -90,7 +100,7 @@ function readMarks(top: Entry, part: Chess["part"], out: Report): Mark[] {
   const marks = new Map<number, Mark>();
   const written: Bag[] = [];
   for (const { words, hue, where, entry } of rowsOf(top, "marks", out)) {
-    const kept: string[] = [];
+    const kept = new Set<string>();
     for (const word of words) {
       const square = squareOf(word);
       if (square === undefined) out.leftOut(where, `"${quoted(word)}" is not a square (a1 to h8); left out`);
@@ -98,11 +108,11 @@ function readMarks(top: Entry, part: Chess["part"], out: Report): Mark[] {
       else {
         // Marked twice, a square has the later colour.
         marks.set(square, { square, hue });
-        kept.push(nameOf(square));
+        kept.add(nameOf(square));
       }
     }
-    entry.put("squares", kept.join(" "));
-    if (kept.length > 0 && entry.canon !== undefined) written.push(entry.canon);
+    entry.put("squares", [...kept].join(" "));
+    if (kept.size > 0 && entry.canon !== undefined) written.push(entry.canon);
   }
   if (written.length > 0) top.put("marks", written);
   return [...marks.values()];
@@ -112,7 +122,7 @@ function readArrows(top: Entry, part: Chess["part"], out: Report): Arrow[] {
   const arrows = new Map<string, Arrow>();
   const written: Bag[] = [];
   for (const { words, hue, where, entry } of rowsOf(top, "arrows", out)) {
-    const kept: string[] = [];
+    const kept = new Set<string>();
     for (const word of words) {
       const ends = /^([a-h][1-8])[>-]?([a-h][1-8])$/i.exec(word);
       const [from, to] = [squareOf(ends?.[1] ?? ""), squareOf(ends?.[2] ?? "")];
@@ -121,11 +131,11 @@ function readArrows(top: Entry, part: Chess["part"], out: Report): Arrow[] {
       else if (arrows.size >= MOST.arrows && !arrows.has(`${from}>${to}`)) out.leftOut(where, `${nameOf(from)}>${nameOf(to)} is past the ${MOST.arrows} arrows a board has room for; left out`);
       else {
         arrows.set(`${from}>${to}`, { from, to, hue });
-        kept.push(`${nameOf(from)}>${nameOf(to)}`);
+        kept.add(`${nameOf(from)}>${nameOf(to)}`);
       }
     }
-    entry.put("squares", kept.join(" "));
-    if (kept.length > 0 && entry.canon !== undefined) written.push(entry.canon);
+    entry.put("squares", [...kept].join(" "));
+    if (kept.size > 0 && entry.canon !== undefined) written.push(entry.canon);
   }
   if (written.length > 0) top.put("arrows", written);
   return [...arrows.values()];
@@ -148,7 +158,7 @@ export function readChess(bag: Bag, out: Report): Chess | undefined {
     out.error("position", read.error);
     return undefined;
   }
-  if (fen !== START) top.put("position", writeFen(read.position));
+  if (writeFen(read.position) !== START) top.put("position", writeFen(read.position));
   const view = readName(top, "view", VIEWS, VIEW_WORDS, "seen from White's side", out) === "black" ? "b" : "w";
   const part = partOf(top, out);
   const marks = readMarks(top, part, out);

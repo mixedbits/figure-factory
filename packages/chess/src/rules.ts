@@ -44,6 +44,8 @@ const FILES = "abcdefgh";
 const PIECES = "PNBRQKpnbrqk";
 /** The longest FEN read: the longest there can be is under 100. */
 const MOST_FEN = 120;
+/** The most either count of moves goes to. */
+const MOST_COUNT = 9999;
 
 export function nameOf(square: number): string {
   return `${FILES[square & 7]}${(square >> 3) + 1}`;
@@ -113,7 +115,7 @@ export function readFen(text: string): Read {
   let enPassant = squareOf(passed);
   if (enPassant === undefined && passed !== "-") return { ok: false, error: 'must give the square to take en passant on, such as "e3", or "-"' };
   if (enPassant !== undefined && !passedOver(board, turn, enPassant)) enPassant = undefined;
-  const count = (field: string | undefined, least: number): number => (field !== undefined && /^\d{1,4}$/.test(field) ? Math.max(least, Number(field)) : least);
+  const count = (field: string | undefined, least: number): number => (field !== undefined && /^\d+$/.test(field) ? Math.max(least, Math.min(MOST_COUNT, Number(field))) : least);
   return { ok: true, position: { board, turn, castling, enPassant, halfmoves: count(fields[4], 0), fullmove: count(fields[5], 1) } };
 }
 
@@ -283,8 +285,8 @@ export function after(position: Position, move: Move): Position {
     turn: other(position.turn),
     castling,
     enPassant: pawn && Math.abs(to - from) === 16 ? (from + to) / 2 : undefined,
-    halfmoves: pawn || move.captured !== undefined ? 0 : position.halfmoves + 1,
-    fullmove: position.fullmove + (position.turn === "b" ? 1 : 0),
+    halfmoves: pawn || move.captured !== undefined ? 0 : Math.min(MOST_COUNT, position.halfmoves + 1),
+    fullmove: Math.min(MOST_COUNT, position.fullmove + (position.turn === "b" ? 1 : 0)),
   };
 }
 
@@ -333,7 +335,9 @@ function plainSan(move: Move, legal: readonly Move[]): string {
 }
 
 const CASTLING = /^[O0o]-?[O0o](-?[O0o])?$/;
-const WRITTEN = /^([KQRBN])?([a-h])?([1-8])?[x:-]?([a-h][1-8])(?:=?\(?([QRBNqrbn])\)?)?$/;
+/** The longest a move is written: more is no move, and is not cut down to one. */
+const MOST_WRITTEN = 20;
+const WRITTEN = /^([KQRBN])?([a-h])?([1-8])?([x:-])?([a-h][1-8])(?:=?\(?([QRBNqrbn])\)?)?$/;
 const NAMES: Readonly<Record<string, string>> = { P: "pawn", N: "knight", B: "bishop", R: "rook", Q: "queen", K: "king" };
 /** The most moves an answer names. */
 const MOST_NAMED = 12;
@@ -357,10 +361,11 @@ export function play(from: Position | string, written: string): Played {
   const why = unplayable(position);
   if (why !== undefined) return { ok: false, error: `no move can be played from here: ${why}` };
   const legal = legalMoves(position);
-  const text = written.slice(0, 20).trim().replace(/[+#!?]+$/, "");
+  const given = written.trim();
+  const text = given.slice(0, MOST_WRITTEN).replace(/[+#!?]+$/, "");
   const shown = `"${text.replace(/[^\x21-\x7e]|["<>&]/g, " ")}"`;
   const side = position.turn === "w" ? "White" : "Black";
-  if (legal.length === 0) return { ok: false, error: `${shown} can't be played: the game is over, by ${inCheck(position) ? "checkmate" : "stalemate"}` };
+  if (given.length <= MOST_WRITTEN && legal.length === 0) return { ok: false, error: `${shown} can't be played: the game is over, by ${inCheck(position) ? "checkmate" : "stalemate"}` };
   const castling = CASTLING.exec(text);
   let fitting: Move[];
   let kind = "K";
@@ -368,9 +373,9 @@ export function play(from: Position | string, written: string): Played {
     const queens = castling[1] !== undefined;
     fitting = legal.filter((move) => move.rook !== undefined && move.rook.from > move.from !== queens);
   } else {
-    const parts = WRITTEN.exec(text);
+    const parts = given.length > MOST_WRITTEN ? null : WRITTEN.exec(text);
     if (parts === null) return { ok: false, error: `${shown} is not a move: write one as Nf3, exd5, O-O or e8=Q, or as g1f3` };
-    const [, letter, file, rank, to, promotion] = parts;
+    const [, letter, file, rank, sign, to, promotion] = parts;
     // From square to square says which piece it is; a square alone is a pawn's move.
     const bySquares = letter === undefined && file !== undefined && rank !== undefined;
     const start = bySquares ? position.board[squareOf(file + rank)!] : undefined;
@@ -379,7 +384,10 @@ export function play(from: Position | string, written: string): Played {
     fitting = legal.filter(
       (move) =>
         nameOf(move.to) === to &&
-        (bySquares || move.piece.toUpperCase() === kind) &&
+        // Castling is written O-O, or from the king's square; Kg1 is a step to the next square.
+        (bySquares || (move.piece.toUpperCase() === kind && move.rook === undefined)) &&
+        // A move written as taking something takes something: written so where nothing is, it was meant for another board.
+        ((sign !== "x" && sign !== ":") || move.captured !== undefined) &&
         (file === undefined || FILES[move.from & 7] === file) &&
         (rank === undefined || String((move.from >> 3) + 1) === rank),
     );

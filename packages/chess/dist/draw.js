@@ -1,5 +1,5 @@
 import { caption, CAPTION_GAP, heading, n, openFigure, SPACE, textAt } from "figurefactory/kind";
-import { pieceShape } from "./pieces.js";
+import { DARK_INK, pieceShape } from "./pieces.js";
 import { shows } from "./read.js";
 import { nameOf } from "./rules.js";
 /** Drawing a board: the squares, what is marked on them, the pieces, the arrows, and the names along two sides. */
@@ -55,7 +55,9 @@ export function drawChess(data, { theme, id, maxWidth }) {
     board += `<path d="${dark}" fill="${colours.dark}"/>`;
     for (const { square, hue } of data.marks) {
         const { x, y } = cornerOf(square);
-        board += `<rect x="${n(x)}" y="${n(y)}" width="${cell}" height="${cell}" fill="${theme.hues[hue ?? "amber"].solid}" opacity="0.65"/>`;
+        const colour = theme.hues[hue ?? "amber"].solid;
+        // A wash of grey is near the squares' own colour, so a marked square has an edge too, and grey a dark one.
+        board += `<path d="M${n(x + 1.5)} ${n(y + 1.5)}h${cell - 3}v${cell - 3}h${3 - cell}z" fill="${colour}" fill-opacity="0.65" stroke="${hue === "slate" ? DARK_INK : colour}" stroke-width="3"/>`;
     }
     let names = "";
     const label = (x, y, text) => textAt(x, y, text, { size: NAME_SIZE, weight: 500, fill: theme.textMuted, anchor: "middle" });
@@ -102,7 +104,7 @@ function drawArrow(arrow, from, to, cell, theme) {
     const d = `M${at(start, -half)}L${at(neck, -half)}L${at(neck, -wing)}L${at(length, 0)}L${at(neck, wing)}L${at(neck, half)}L${at(start, half)}z`;
     return `<path d="${d}" fill="${solid}" stroke="${theme.canvas}" stroke-width="1" stroke-linejoin="round" opacity="0.88"/>`;
 }
-/** The position in words, for someone who can't see it: who is to move, and where each side's pieces stand. */
+/** The figure in words, for someone who can't see it: who is to move, what is shown, where the pieces stand, what is marked. */
 export function describe(data) {
     const { board, turn } = data.position;
     const side = (white) => {
@@ -116,5 +118,10 @@ export function describe(data) {
         return `${white ? "White" : "Black"}: ${kinds.join(", ") || "none"}`;
     };
     const title = data.title === "" ? "Chessboard" : data.title;
-    return `${title}. ${turn === "w" ? "White" : "Black"} to move. ${side(true)}. ${side(false)}.`;
+    const { files, ranks } = data.part;
+    const whole = files[1] - files[0] === 7 && ranks[1] - ranks[0] === 7;
+    const part = whole ? "" : ` Only ${nameOf(8 * ranks[0] + files[0])} to ${nameOf(8 * ranks[1] + files[1])} is shown.`;
+    const marks = data.marks.length === 0 ? "" : ` Marked: ${data.marks.map(({ square }) => nameOf(square)).join(" ")}.`;
+    const arrows = data.arrows.length === 0 ? "" : ` Arrows: ${data.arrows.map(({ from, to }) => `${nameOf(from)} to ${nameOf(to)}`).join(", ")}.`;
+    return `${title}. ${turn === "w" ? "White" : "Black"} to move.${part} ${side(true)}. ${side(false)}.${marks}${arrows}`;
 }

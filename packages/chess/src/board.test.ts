@@ -58,7 +58,7 @@ describe("a chessboard", () => {
     expect(script.length).toBeLessThan(150);
     const { svg, notes } = drawn(script);
     expect(notes).toEqual([]);
-    expect(svg.match(new RegExp(`<rect [^>]*fill="${LIGHT.hues.rose.solid}"`, "g"))).toHaveLength(2);
+    expect(svg.match(new RegExp(`<path [^>]*fill="${LIGHT.hues.rose.solid}"`, "g"))).toHaveLength(2);
     expect(svg).toContain(LIGHT.hues.orange.solid);
     const same = [`chess\nposition "${KNIGHTS}"\nmark "E5, f7" color=red\narrow "f3 -> e5"`, { type: "Chess", fen: KNIGHTS, marks: [{ squares: ["e5", "f7"], colour: "red" }], arrows: "f3e5" }];
     for (const spec of same) expect(figures.normalise(spec)).toMatchObject({ ok: true, spec: { marks: [{ squares: "e5 f7", color: "red" }], arrows: [{ squares: "f3>e5" }] } });
@@ -93,6 +93,12 @@ describe("a chessboard", () => {
       ['squares "e4 h8"\nmark a1', /a1 is outside/],
       ['squares "e4 h8"\narrow "a1>e4"', /goes outside/],
     ] as const) expect(drawn(`chess\n${rows}`).mustFix.join(), rows).toMatch(message);
+    for (const spec of [{ marks: 5 }, { marks: [{ squares: 5 }] }, { marks: [{ color: "red" }] }, { squares: ["e4", 5, null] }, { marks: [{ squares: [...Array(64).fill("e4"), "d5"] }] }]) {
+      expect(drawn({ type: "chess", ...spec }).mustFix, JSON.stringify(spec).slice(0, 60)).not.toEqual([]);
+    }
+    expect(drawn({ type: "chess", arrows: { squares: "f3>e5" } }).svg).toContain("Arrows: f3 to e5.");
+    // A list too long is cut between two names, so what is left out is never called a mistake of the spec's.
+    expect(drawn({ type: "chess", arrows: [{ squares: `${"a1>b2 ".repeat(66)}a1>c2 a1>c3` }] }).mustFix.join()).not.toMatch(/is not an arrow/);
     // Without a king it is still a board to look at.
     expect(drawn('chess\nposition "8/8/8/3N4/8/8/8/8"').notes).toEqual([]);
     expect(drawn('chess\nposition "8/8/8/8/8/8/8/8"').svg).not.toContain("<use");
@@ -121,7 +127,23 @@ describe("a chessboard", () => {
   it("is made a PNG like any figure", async () => {
     for (const options of [{}, { theme: "dark" as const }]) {
       const result = await toPng(drawn(`chess "Board"\nposition "${KNIGHTS}"\narrow "f3>e5"\nmark f7`, options));
-      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.errors.join(" | "));
+      expect(result.png!.length).toBeGreaterThan(5000);
+    }
+  });
+
+  it("says in words what is shown, marked and pointed at", () => {
+    const { svg } = drawn('chess\nposition "6k1/8/8/8/8/8/8/R5K1 w - - 0 1"\nsquares "a1 c3"\narrow "a1>a3"\nmark b2');
+    expect(svg).toContain('aria-label="Chessboard. White to move. Only a1 to c3 is shown. White: rook a1. Black: none. Marked: b2. Arrows: a1 to a3."');
+  });
+
+  it("writes the same thing once, and nothing for the usual start", () => {
+    for (const spec of [{ type: "chess", arrows: [{ squares: "e2e4 ".repeat(80) }] }, { type: "chess", marks: "e4 e4 E4" }, { type: "chess", position: " rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 " }]) {
+      const read = figures.normalise(spec);
+      if (!read.ok) throw new Error(read.errors.join());
+      expect(figures.checkSpec(read.spec)).toEqual([]);
+      expect(figures.normalise(read.spec)).toEqual(read);
+      expect(JSON.stringify(read.spec).length).toBeLessThan(80);
     }
   });
 
@@ -158,6 +180,6 @@ describe("a hostile chess spec", () => {
     expect(many.svg.match(/opacity="0.88"/g)).toHaveLength(24);
     expect(many.mustFix.join()).toMatch(/past the 24 arrows/);
     expect(many.mustFix.join()).toMatch(/only the first 24 are drawn/);
-    expect(drawn({ type: "chess", marks: [names.join(" ")] }).svg.match(/opacity="0.65"/g)).toHaveLength(64);
+    expect(drawn({ type: "chess", marks: [names.join(" ")] }).svg.match(/fill-opacity="0.65"/g)).toHaveLength(64);
   });
 });
