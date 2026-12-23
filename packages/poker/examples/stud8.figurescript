@@ -1,0 +1,10 @@
+poker "Split on seventh street"
+game stud8
+seat A 60 As2c3h
+seat B 60 KdKh5d
+street third "A:a1 B:a1 A:p2 B:c"
+street fourth "A:k B:k" deal="A:4s B:2d"
+street fifth "A:b4 B:c" deal="A:9d B:3d"
+street sixth "A:k B:k" deal="A:Jc B:4c"
+street seventh "A:k B:k" deal="A:6s B:Ks"
+street show "B:h7 A:l7"

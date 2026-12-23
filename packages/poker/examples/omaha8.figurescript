@@ -1,0 +1,9 @@
+poker "High and low"
+game omaha8
+seat A 60 As2dQcJh
+seat B 60 KhKs9d9h
+street pre "A:p1 B:p2 A:c B:k"
+street flop "A:k B:b4 A:c" cards=3c4sKd
+street turn "A:k B:k" cards=8c
+street river "A:k B:k" cards=Td
+street show "B:h6 A:l6"

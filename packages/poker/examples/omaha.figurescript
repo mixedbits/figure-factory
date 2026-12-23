@@ -1,0 +1,9 @@
+poker "Omaha showdown"
+game omaha
+seat A 100 AsKs7h6h
+seat B 100 5c5dJcTd
+street pre "A:p1 B:p2 A:c B:k"
+street flop "A:b4 B:c" cards=2s5s9h
+street turn "A:k B:k" cards=Tc
+street river "A:b8 B:c" cards=Qs
+street show A:w28

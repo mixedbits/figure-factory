@@ -11,6 +11,7 @@ const ENV_OUT = "FIGUREFACTORY_MCP_OUT";
  */
 const ADD_ONS = {
     chess: { package: "figurefactory-chess", load: async () => (await import("figurefactory-chess")).chess },
+    poker: { package: "figurefactory-poker", load: async () => (await import("figurefactory-poker")).poker },
 };
 const RELEASES = "https://github.com/mixedbits/figure-factory/releases";
 /** The manifest of a package that is here; it throws when it isn't. */

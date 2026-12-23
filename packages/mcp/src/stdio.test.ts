@@ -123,14 +123,17 @@ describe("figurefactory-mcp over stdio", () => {
     expect(readdirSync(join(base, "out"))).toHaveLength(7);
   }, 120_000);
 
-  it("draws an add-on's figures when started with it, and loads no other package or file by name", async () => {
+  it.each([
+    ["chess", 'chess\nmoves "e4 e5"'],
+    ["poker", 'poker\nseat A 100 AsKd\nseat B 100\nstreet pre "A:p1 B:p2 A:c"'],
+  ])("draws %s when started with the add-on, and loads no other package or file by name", async (addon, spec) => {
     const base = scratch();
     mkdirSync(join(base, "logs"));
     mkdirSync(join(base, "out"), { mode: 0o700 });
     writeFileSync(join(base, "logs", "network.log"), "");
-    const { client } = await serve(base, ["--add-on", "chess"]);
+    const { client } = await serve(base, ["--add-on", addon]);
     try {
-      const result = (await client.callTool({ name: "draw", arguments: { spec: 'chess\nmoves "e4 e5"' } })) as CallToolResult;
+      const result = (await client.callTool({ name: "draw", arguments: { spec } })) as CallToolResult;
       expect(result.isError).toBeFalsy();
       expect(readdirSync(join(base, "out"))).toHaveLength(2);
       expect(readFileSync(join(base, "logs", "network.log"), "utf8")).toBe("");

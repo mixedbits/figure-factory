@@ -128,8 +128,8 @@ and a download for each platform holds the server with everything it needs.
 
 ## Add-ons
 
-An add-on draws figures most people don't need, so it is a package of its own, and the server comes without it. There is
-one: [`figurefactory-chess`](../chess/README.md), for chessboards. To add it to a downloaded server, get
+Optional add-ons include [`figurefactory-chess`](../chess/README.md) for chess and
+[`figurefactory-poker`](../poker/README.md) for poker hand replays. To add chess to a downloaded server, get
 `figurefactory-chess-<version>.tgz` from the same [release](https://github.com/mixedbits/figure-factory/releases) and
 unpack it in the server's folder:
 
@@ -141,7 +141,9 @@ tar -xzf figurefactory-chess-<version>.tgz -C node_modules/figurefactory-chess -
 In Windows PowerShell the first line is `mkdir node_modules/figurefactory-chess`. The add-on and the server have to be of
 one release.
 
-Then start the server with `--add-on chess`. In a clone of the repository it is there already.
+Then start the server with `--add-on chess`. For Poker, install the matching `figurefactory-poker`
+package into `node_modules/figurefactory-poker` and start the server with `--add-on poker`. Both are
+available in a workspace checkout after installing dependencies and building.
 
 ## Licence
 

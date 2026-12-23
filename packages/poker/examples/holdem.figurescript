@@ -1,0 +1,7 @@
+poker "A flop bet"
+seat A 100 AsKd
+seat B 100
+street pre "A:p1 B:p2 A:c B:k"
+street flop "A:b4 B:c" cards=2c7dJh
+street turn "A:k B:k" cards=Qs
+street river "A:b10 B:f A:u10 A:w12" cards=4c

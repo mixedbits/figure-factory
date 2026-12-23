@@ -225,6 +225,9 @@ importers:
       figurefactory-chess:
         specifier: workspace:0.3.0
         version: link:../chess
+      figurefactory-poker:
+        specifier: workspace:0.3.0
+        version: link:../poker
 
   packages/png:
     dependencies:
@@ -234,6 +237,12 @@ importers:
       '@resvg/resvg-wasm':
         specifier: 2.6.2
         version: 2.6.2
+    devDependencies:
+      figurefactory:
+        specifier: workspace:*
+        version: link:../..
+
+  packages/poker:
     devDependencies:
       figurefactory:
         specifier: workspace:*
