@@ -28,6 +28,19 @@ describe("Poker hand replay", () => {
     expect(final.ok && final.svg).toMatch(/aria-label="[^"]*Pot 0\./);
   });
 
+  test("betting never fades the shared cards or either hand", () => {
+    const result = figures.renderFigure(sample("holdem"));
+    if (!result.ok || !result.timeline) throw Error("Expected a hand replay");
+    const bet = result.timeline.steps.find(step => step.c === "A · Bets 4");
+    expect(bet).toBeDefined();
+    const cardKeys = [...result.svg.matchAll(/<g data-k="([^"]+)"[^>]*>(?:(?!<g data-k=)[\s\S])*?(?:[♠♣♥♦]|-weave\))/g)].map(match => match[1]);
+    expect(cardKeys.length).toBeGreaterThanOrEqual(7);
+    for (const action of bet!.a) {
+      expect(cardKeys).not.toContain(action[1]);
+      expect(action[2]).toBe(0);
+    }
+  });
+
   test("pot totals include posted chips, calls, raises and uncalled returns", () => {
     const script = 'poker\nseat A 100\nseat B 100\nstreet pre "A:p1 B:p2 A:r8 B:c"\nstreet flop "A:b10 B:f A:u10 A:w16" cards=2c3c4c';
     const raised = figures.renderFigure(script, { step: 4 });

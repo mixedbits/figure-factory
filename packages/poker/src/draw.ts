@@ -1,16 +1,23 @@
 import { caption, heading, type KindDrawing, type KindSetting, type KindSteps, mark, n, openFigure, roundedRect, SPACE, textAt } from "figurefactory/kind";
 import { type Frame, GAMES, type Poker } from "./read.ts";
 
+// The player changes only the marks whose values changed. All other artwork stays in place.
 function panels(data: Poker): string[][] {
   const seen = new Map<string, string>();
-  return data.frames.map(frame => [
-    JSON.stringify([frame.street, frame.board, frame.pot, frame.action]),
-    ...frame.seats.map(seat => JSON.stringify([seat, frame.actor === seat.id, frame.street === "Showdown"])),
-  ].map((pane, slot) => {
-    const key = `${slot}:${pane}`;
-    if (!seen.has(key)) seen.set(key, `p${seen.size}`);
-    return seen.get(key)!;
-  }));
+  return data.frames.map(frame => {
+    const values = [
+      frame.street, frame.action, frame.pot, ...Array.from({ length: 5 }, (_, i) => frame.board[i]),
+      ...frame.seats.flatMap(seat => [
+        seat.id === frame.actor, seat.stack, seat.folded ? "folded" : seat.cards.join(""),
+        frame.street === "Showdown" ? 0 : seat.paid,
+      ]),
+    ];
+    return values.map((value, slot) => {
+      const key = `${slot}:${value}`;
+      if (!seen.has(key)) seen.set(key, `p${seen.size}`);
+      return seen.get(key)!;
+    });
+  });
 }
 
 export function stepsOf(data: Poker): KindSteps | undefined {
@@ -23,7 +30,9 @@ export function stepsOf(data: Poker): KindSteps | undefined {
     steps: data.frames.slice(1).map((frame, index) => {
       const before = keys[index]!;
       const after = keys[index + 1]!;
-      return { caption: frame.action, hide: before.filter((key, i) => key !== after[i]), show: after.filter((key, i) => key !== before[i]) };
+      const hide = before.filter((key, i) => key !== after[i]);
+      const show = after.filter((key, i) => key !== before[i]);
+      return { caption: frame.action, beats: [{ hide, show }] };
     }),
   };
 }
@@ -113,24 +122,24 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
   const felt = rail(0, "#132336", "#091a27") + rail(5, "#344054", "#536073")
     + rail(13, "#074338", "#d8b779") + rail(18, "#0c614e", "#0a5645") + rail(29, "none", "#428574");
 
-  function table(frame: Frame): string {
+  function table(frame: Frame): string[] {
     const board = frame.board;
     const scale = Math.min(1, (inner - 52) / 234);
     const slots = community ? 5 : board.length;
-    let art = label(mid, center - 62, frame.street.toUpperCase(), 12, "#a2e4ce");
+    const street = label(mid, center - 62, frame.street.toUpperCase(), 12, "#a2e4ce");
     const pot = `Pot ${frame.pot}`;
-    art += label(mid + (frame.pot ? 34 : 0), center - 34, pot, 18);
-    art += chips(id, mid - pot.length * 5, center - 32, frame.pot);
+    const amount = label(mid + (frame.pot ? 34 : 0), center - 34, pot, 18) + chips(id, mid - pot.length * 5, center - 32, frame.pot);
+    const boardCards = Array<string>(5).fill("");
     for (let i = 0; i < slots; i++) {
       const value = board[i];
-      art += place(mid + (i * 48 - (slots * 48 - 6) / 2) * scale, center - 10,
+      boardCards[i] = place(mid + (i * 48 - (slots * 48 - 6) / 2) * scale, center - 10,
         value ? card(id, value) : box(0, 0, 42, 59, 5, "#0a5848", "#589583"), scale);
     }
-    if (!slots) art += label(mid, center + 16, GAMES[data.game], 15, "#a2e4ce");
-    return art + label(mid, center + 67, frame.action, frame.action.length > 24 ? 11 : 13);
+    if (!slots) boardCards[0] = label(mid, center + 16, GAMES[data.game], 15, "#a2e4ce");
+    return [street, label(mid, center + 67, frame.action, frame.action.length > 24 ? 11 : 13), amount, ...boardCards];
   }
 
-  function seatPanel(frame: Frame, index: number): string {
+  function seatPanel(frame: Frame, index: number): string[] {
     const seat = frame.seats[index]!;
     const lower = index < near;
     const offset = lower ? index : index - near;
@@ -144,10 +153,11 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
     const size = Math.min(1, (lane - 6) / 184);
     const hasButton = index === 0 && !stud;
     const name = `${seat.id}   ·   ${seat.stack}`;
-    const accent = frame.actor === seat.id ? "#ffce72" : "#587183";
-    let art = box(-71, -17, 142, 34, 17, ink, accent, 2)
-      + label(0, 0, name, name.length > 16 ? 11 : 14);
-    if (hasButton) art += disc(-80, 0, 13, white, "#0a1725") + disc(-80, 0, 10, white, "#c2bca9") + label(-80, 0, "D", 13, ink);
+    const accent = frame.actor === seat.id ? box(-71, -17, 142, 34, 17, "none", "#ffce72", 2) : "";
+    let badge = box(-71, -17, 142, 34, 17, ink, "#587183", 2);
+    if (hasButton) badge += disc(-80, 0, 13, white, "#0a1725") + disc(-80, 0, 10, white, "#c2bca9") + label(-80, 0, "D", 13, ink);
+    if (frame === data.frames[0]) fixed += place(x, y, badge, size);
+    let art = "";
     const handY = direction * 53;
     if (seat.folded) art += label(0, handY, "Folded", 14, "#badace");
     else {
@@ -157,24 +167,34 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
         art += place(-span / 2 + gap * i, handY - 29, card(id, value, stud && i >= 2 && i <= 5));
       });
     }
+    let bet = "";
     if (seat.paid && frame.street !== "Showdown") {
-      art += chips(id, -28, direction * 106 + 3, seat.paid) + label(33, direction * 106, String(seat.paid), 12);
+      bet = chips(id, -28, direction * 106 + 3, seat.paid) + label(33, direction * 106, String(seat.paid), 12);
     }
     const compact = inner < 330;
     const bank = columns === 1 && (data.game === "holdem" || inner >= 400)
       ? place(mid + (compact ? 70 : Math.min(120, inner / 2 - 78)), y + direction * 68,
           chips(id, 0, 0, seat.stack), compact ? 0.68 : 1)
       : "";
-    return place(x, y, art, size) + bank;
+    return [
+      place(x, y, accent, size),
+      place(x, y, label(0, 0, name, name.length > 16 ? 11 : 14), size) + bank,
+      place(x, y, art, size),
+      place(x, y, bet, size),
+    ];
   }
 
+  let fixed = "";
   const keys = panels(data);
   const seen = new Set<string>();
-  const content = data.frames.flatMap((frame, index) => keys[index]!.map((key, slot) => {
-    if (seen.has(key)) return "";
-    seen.add(key);
-    return mark(key, slot === 0 ? table(frame) : seatPanel(frame, slot - 1));
-  })).join("");
+  const content = data.frames.map((frame, index) => {
+    const parts = [...table(frame), ...frame.seats.flatMap((_, i) => seatPanel(frame, i))];
+    return keys[index]!.map((key, slot) => {
+      if (seen.has(key)) return "";
+      seen.add(key);
+      return mark(key, parts[slot]!);
+    }).join("");
+  }).join("");
   return { width, height, svg: openFigure(theme, { id, width, height, label: description, dots: false, cards: false })
-    + defs + head.svg + felt + content + footer.svg + "</svg>" };
+    + defs + head.svg + felt + fixed + content + footer.svg + "</svg>" };
 }
