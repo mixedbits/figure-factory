@@ -1,0 +1,4 @@
+import type { FigureKind } from "figurefactory/kind";
+import { type Go } from "./game.ts";
+export declare const HELP = "## `go`\n\nDraw a Go position or replay a sequence. Use columns A\u2013T skipping I, rows from 1 at the bottom.\n\n```figurescript\ngo \"Capture two stones\"\nsize 9\nblack \"C4 D3 E3 F4 D5\"\nwhite \"D4 E4\"\nmoves \"E5\"\n```\n\n- `size` is 9, 13 or 19 (default). Set up stones with `black` and `white`.\n- `turn white` lets White start. Otherwise Black plays first.\n- `moves \"D4 Q16 PASS K10\"` alternates colors, one step per move, up to 40. Captures and the last move indicator are automatic. Occupied points, suicide and immediate ko recapture are illegal.\n- `mark \"C3 F5\"` circles teaching points throughout. Use `caption` for the explanation.";
+export declare const go: FigureKind<Go>;

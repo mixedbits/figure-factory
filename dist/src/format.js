@@ -43,7 +43,7 @@ export function figureFormat(keys, aliases = {}) {
     return object([...EVERY_FIGURE, ...keys], aliases);
 }
 /** Kinds that are add-ons of this project's: a spec of one that isn't there is told which package has it. */
-export const KNOWN_ADD_ONS = table({ chess: "figurefactory-chess", poker: "figurefactory-poker" });
+export const KNOWN_ADD_ONS = table({ chess: "figurefactory-chess", poker: "figurefactory-poker", go: "figurefactory-go" });
 /** What every kind of figure may carry to be played in steps. */
 const MOTION = ["steps", "animate"];
 // ---------------------------------------------------------------------------------------------------------------

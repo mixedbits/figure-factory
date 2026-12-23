@@ -50,6 +50,22 @@ Start the MCP server with `--add-on chess` and call `figure_help` with `{"kind":
 Use the [MCP add-on setup](packages/mcp/README.md#add-ons) to install the matching chess package.
 Browse the [chess examples](packages/chess/examples) for openings, tactics, promotion and a full game.
 
+## Go
+
+The optional [Go add-on](packages/go/README.md) draws 9×9, 13×13 and 19×19 boards.
+Set up a position, mark intersections or step through moves and captures.
+
+```figurescript
+go "Capture two stones"
+size 9
+black "C4 D3 E3 F4 D5"
+white "D4 E4"
+moves E5
+```
+
+Use `createFigures({ kinds: [go] })` or start the workspace MCP server with `--add-on go`.
+[See the example positions](packages/go/examples).
+
 ## Poker
 
 The optional [`figurefactory-poker`](packages/poker/README.md) add-on replays Texas Hold’em, Omaha,

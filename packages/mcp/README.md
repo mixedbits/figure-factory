@@ -128,7 +128,8 @@ and a download for each platform holds the server with everything it needs.
 
 ## Add-ons
 
-Optional add-ons include [`figurefactory-chess`](../chess/README.md) for chess and
+Optional add-ons include [`figurefactory-chess`](../chess/README.md) for chess,
+[`figurefactory-go`](../go/README.md) for Go diagrams and replays, and
 [`figurefactory-poker`](../poker/README.md) for poker hand replays. To add chess to a downloaded server, get
 `figurefactory-chess-<version>.tgz` from the same [release](https://github.com/mixedbits/figure-factory/releases) and
 unpack it in the server's folder:
@@ -142,7 +143,7 @@ In Windows PowerShell the first line is `mkdir node_modules/figurefactory-chess`
 one release.
 
 Then start the server with `--add-on chess`. For Poker, install the matching `figurefactory-poker`
-package into `node_modules/figurefactory-poker` and start the server with `--add-on poker`. Both are
+package into `node_modules/figurefactory-poker` and start the server with `--add-on poker`. Use `--add-on go` for the Go package. All three are
 available in a workspace checkout after installing dependencies and building.
 
 ## Licence

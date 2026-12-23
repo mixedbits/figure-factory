@@ -1,0 +1,6 @@
+go "A ko threat"
+size 13
+black "B3 C2 D3"
+white "C3 B4 D4 C5"
+moves "C4 K10 K9 C3"
+mark C3
