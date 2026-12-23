@@ -30,7 +30,8 @@
   "peerDependencies": {
     "figurefactory-chess": "0.3.0",
     "figurefactory-poker": "0.3.0",
-    "figurefactory-go": "0.3.0"
+    "figurefactory-go": "0.3.0",
+    "figurefactory-blackjack": "0.3.0"
   },
   "peerDependenciesMeta": {
     "figurefactory-chess": {
@@ -41,12 +42,16 @@
     },
     "figurefactory-go": {
       "optional": true
+    },
+    "figurefactory-blackjack": {
+      "optional": true
     }
   },
   "devDependencies": {
     "figurefactory-chess": "workspace:0.3.0",
     "@modelcontextprotocol/client": "2.6.0",
     "figurefactory-poker": "workspace:0.3.0",
-    "figurefactory-go": "workspace:0.3.0"
+    "figurefactory-go": "workspace:0.3.0",
+    "figurefactory-blackjack": "workspace:0.3.0"
   }
 }

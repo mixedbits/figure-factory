@@ -15,6 +15,7 @@ const ENV_OUT = "FIGUREFACTORY_MCP_OUT";
  */
 const ADD_ONS: Readonly<Record<string, { package: string; load: () => Promise<FigureKind> }>> = {
   chess: { package: "figurefactory-chess", load: async () => (await import("figurefactory-chess")).chess as FigureKind },
+  blackjack: { package: "figurefactory-blackjack", load: async () => (await import("figurefactory-blackjack")).blackjack as FigureKind },
   go: { package: "figurefactory-go", load: async () => (await import("figurefactory-go")).go as FigureKind },
   poker: { package: "figurefactory-poker", load: async () => (await import("figurefactory-poker")).poker as FigureKind },
 };

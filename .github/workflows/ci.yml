@@ -22,7 +22,7 @@ jobs:
       - run: pnpm typecheck
       # dist/ is committed so the package installs from a git tag without a build: it must be what the sources build.
       - run: pnpm build
-      - run: git diff --exit-code -- dist packages/png/dist packages/chess/dist packages/poker/dist packages/go/dist packages/mcp/dist && test -z "$(git status --porcelain -- dist packages/png/dist packages/chess/dist packages/poker/dist packages/go/dist packages/mcp/dist)"
+      - run: git diff --exit-code -- dist packages/png/dist packages/chess/dist packages/poker/dist packages/go/dist packages/blackjack/dist packages/mcp/dist && test -z "$(git status --porcelain -- dist packages/png/dist packages/chess/dist packages/poker/dist packages/go/dist packages/blackjack/dist packages/mcp/dist)"
       - run: pnpm test
       - run: pnpm conformance
       - run: pnpm exec playwright-core install --with-deps chromium

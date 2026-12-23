@@ -1,0 +1,4 @@
+import type { FigureKind } from "figurefactory/kind";
+import { type Blackjack } from "./game.ts";
+export declare const HELP = "## `blackjack`\n\nShow one player's deal against the dealer and optionally replay recorded decisions.\n\n```figurescript\nblackjack \"Double on eleven\"\ndealer 6d\nplayer 5s6c\nmoves \"dTh / Ts 9c\"\n```\n\nUse rank and suit (T for ten). Give one dealer upcard and two player cards. Optional `bet 10` sets chips.\nUse `h4h` to hit, `s` to stand, `dTh` to double, `r` to surrender or `p3sKh` to split a pair and deal one card to each hand.\nFinish the left hand first. A bust, 21 or double ends a hand automatically. Split aces get one card each.\nAfter `/`, write the hole card then dealer hits. Dealer stands on all 17s. Up to 40 steps.\nFor a question, stop at the decision and omit all future cards.";
+export declare const blackjack: FigureKind<Blackjack>;
