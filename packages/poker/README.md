@@ -1,7 +1,8 @@
 # figurefactory-poker
 
 Replay a recorded poker hand as a FigureFactory illustration. Each street and betting action is a
-step. The table shows cards, chip stacks, street contributions and a running pot.
+step. The table shows cards, chip stacks, street contributions and a running pot. List the button
+seat first in Hold’em, Omaha and Triple Draw. Chip stacks illustrate the amounts printed beside them.
 
 | Game | `game` | Streets |
 | --- | --- | --- |

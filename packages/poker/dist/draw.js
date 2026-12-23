@@ -27,59 +27,136 @@ export function stepsOf(data) {
         }),
     };
 }
+const white = "#fffdf6";
+const ink = "#132336";
+function box(x, y, w, h, radius, fill, stroke = "none", thickness = 1) {
+    return `<path d="${roundedRect(x, y, w, h, radius)}" fill="${fill}" stroke="${stroke}" stroke-width="${thickness}"/>`;
+}
+function label(x, y, value, size = 14, fill = white) {
+    return textAt(x, y, value, { size, fill, weight: 600, anchor: "middle" });
+}
+function place(x, y, art, scale = 1) {
+    return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(scale)})">${art}</g>`;
+}
+function disc(x, y, radius, fill, stroke) {
+    return `<circle cx="${n(x)}" cy="${n(y)}" r="${radius}" fill="${fill}" stroke="${stroke}"/>`;
+}
+function chipArt(color) {
+    return `<g transform="scale(1 0.62)">${disc(0, 0, 12, color, "#112735")}
+    <path d="M-10 0a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" fill="none" stroke="${white}" stroke-width="3" stroke-dasharray="4 4"/>
+    ${disc(0, 0, 6, color, white)}</g>`.replace(/>\s+</g, "><");
+}
+function chips(id, x, y, amount) {
+    if (!amount)
+        return "";
+    const stacks = Math.min(3, 1 + Math.floor(Math.log10(amount)));
+    let art = "";
+    for (let i = 0; i < stacks; i++) {
+        const count = Math.min(7, Math.ceil(Math.log2(amount + 1)) - i);
+        for (let j = 0; j < count; j++) {
+            art += `<use href="#${id}-chip${i}" transform="translate(${(i - (stacks - 1) / 2) * 19} ${i * 2 - j * 3})"/>`;
+        }
+    }
+    return place(x, y, art);
+}
+function card(id, value, exposed = false) {
+    const face = box(0, 2, 42, 59, 5, "#07392e") + box(0, 0, 42, 59, 5, exposed ? "#d5f9ed" : white, "#bac9c9");
+    if (value === "??") {
+        return face + box(3, 3, 36, 53, 3, "#243977")
+            + box(5, 5, 32, 49, 2, `url(#${id}-weave)`, "#c5d6fb")
+            + `<path d="M21 16l10 13-10 13-10-13Z" fill="#243977" stroke="#f5d692"/>`
+            + label(21, 29, "♦", 14, "#f5d692");
+    }
+    const suit = { c: "♣", d: "♦", h: "♥", s: "♠" }[value[1]];
+    const color = value[1] === "h" || value[1] === "d" ? "#c22642" : ink;
+    return face + label(10, 11, value[0], 16, color) + label(10, 26, suit, 13, color)
+        + label(26, 41, suit, 25, color);
+}
 export function drawPoker(data, { theme, id, maxWidth, played }) {
-    const width = Math.max(280, Math.min(maxWidth, 740));
-    const margin = SPACE.margin;
+    const width = Math.max(280, Math.min(maxWidth, 800));
+    const margin = Math.min(SPACE.margin, Math.floor(width / 22));
     const inner = width - 2 * margin;
     const head = heading(theme, data.title || GAMES[data.game], data.subtitle, margin, margin, inner);
     const top = margin + head.height;
-    const columns = inner >= 470 && data.frames[0].seats.length >= 3 ? 2 : 1;
-    const gap = 10;
-    const seatWidth = (inner - gap * (columns - 1)) / columns;
-    const seatHeight = 86;
-    const seatTop = top + 122;
-    const bottom = seatTop + Math.ceil(data.frames[0].seats.length / columns) * (seatHeight + gap);
-    const footer = caption(theme, data.caption, margin, bottom, inner);
-    const height = bottom + footer.height + margin;
-    const stud = data.game === "stud" || data.game === "stud8";
     const active = data.frames[Math.min(played, data.frames.length - 1)];
-    const label = [
+    const stud = data.game === "stud" || data.game === "stud8";
+    const community = !stud && data.game !== "27";
+    const seats = active.seats.length;
+    // Seat one sits nearest the viewer. Extra rows keep long stud hands legible on narrow screens.
+    const columns = Math.min(Math.ceil(seats / 2), Math.max(1, Math.floor((inner - 32) / (stud ? 170 : 146))));
+    const near = Math.ceil(seats / 2);
+    const rows = Math.ceil(near / columns);
+    const rowHeight = 156;
+    const center = top + (rows - 1) * rowHeight + 228;
+    const bottom = center + (rows - 1) * rowHeight + 228;
+    const footer = caption(theme, data.caption, margin, bottom + 10, inner);
+    const height = bottom + footer.height + margin + 10;
+    const mid = width / 2;
+    const description = [
         data.title || GAMES[data.game], active.street, active.action, `Pot ${active.pot}`,
         active.board.length ? `Board ${active.board.join(" ")}` : "",
-        ...active.seats.map(seat => `${seat.id}, ${seat.stack} chips${seat.folded ? ", folded" : `, ${seat.cards.join(" ")}`}`),
+        ...active.seats.map((seat, index) => `${seat.id}${index === 0 && !stud ? " (dealer)" : ""}, ${seat.stack} chips${seat.folded ? ", folded" : `, ${seat.cards.join(" ")}`}`),
     ].filter(Boolean).join(". ");
-    const rect = (x, y, w, h, fill, stroke = theme.groupBorder) => `<path d="${roundedRect(x, y, w, h, 8)}" fill="${fill}" stroke="${stroke}"/>`;
-    const text = (x, y, value, size = 14, fill = theme.text, weight = 500) => textAt(x, y, value, { size, weight, fill });
-    const chips = (x, y, amount) => {
-        const count = amount > 0 ? Math.min(5, 1 + Math.floor(Math.log10(amount))) : 0;
-        return Array.from({ length: count }, (_, i) => `<path d="M${n(x - 9)} ${n(y - i * 2.5)}a9 4 0 1 0 18 0a9 4 0 1 0 -18 0Z" fill="${theme.hues.amber.solid}" stroke="${theme.canvas}"/>`).join("");
-    };
-    const card = (x, y, value, exposed = false) => {
-        const suit = { c: "♣", d: "♦", h: "♥", s: "♠" }[value[1]];
-        const fill = exposed ? "#dcfaf2" : "#ffffff";
-        return value === "??" ? rect(x, y, 28, 34, theme.hues.slate.tint) + text(x + 9, y + 22, "?", 15)
-            : rect(x, y, 28, 34, fill) + text(x + 4, y + 22, value[0] + suit, 13, value[1] === "h" || value[1] === "d" ? "#a61b36" : "#1b263a", 600);
-    };
-    const table = (frame) => {
-        const x = margin + 12;
-        const y = top;
-        return rect(margin, y, inner, 111, theme.hues.teal.tint)
-            + text(x, y + 21, frame.street, 15, theme.text, 600)
-            + chips(x + 8, y + 42, frame.pot)
-            + text(x + 24, y + 46, `Pot ${frame.pot}`, 17, theme.text, 600)
-            + text(x, y + 66, frame.action, 13, theme.textMuted)
-            + frame.board.map((value, index) => card(x + index * 32, y + 73, value, true)).join("");
-    };
-    const seatPanel = (frame, index) => {
+    const defs = `<defs><pattern id="${id}-weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M0 8L8 0" stroke="#91aaf2" stroke-width="0.9"/></pattern>`
+        + ["#dc4051", "#2474c3", "#e7a432"].map((color, i) => `<g id="${id}-chip${i}">${chipArt(color)}</g>`).join("") + "</defs>";
+    const radius = columns === 1 && rows === 1 ? Math.min(inner * 0.42, 190) : 64;
+    const rail = (inset, fill, stroke) => box(margin + inset, top + 24 + inset, inner - 2 * inset, bottom - top - 48 - 2 * inset, radius - inset, fill, stroke);
+    const felt = rail(0, "#132336", "#091a27") + rail(5, "#344054", "#536073")
+        + rail(13, "#074338", "#d8b779") + rail(18, "#0c614e", "#0a5645") + rail(29, "none", "#428574");
+    function table(frame) {
+        const board = frame.board;
+        const scale = Math.min(1, (inner - 52) / 234);
+        const slots = community ? 5 : board.length;
+        let art = label(mid, center - 62, frame.street.toUpperCase(), 12, "#a2e4ce");
+        const pot = `Pot ${frame.pot}`;
+        art += label(mid + (frame.pot ? 34 : 0), center - 34, pot, 18);
+        art += chips(id, mid - pot.length * 5, center - 32, frame.pot);
+        for (let i = 0; i < slots; i++) {
+            const value = board[i];
+            art += place(mid + (i * 48 - (slots * 48 - 6) / 2) * scale, center - 10, value ? card(id, value) : box(0, 0, 42, 59, 5, "#0a5848", "#589583"), scale);
+        }
+        if (!slots)
+            art += label(mid, center + 16, GAMES[data.game], 15, "#a2e4ce");
+        return art + label(mid, center + 67, frame.action, frame.action.length > 24 ? 11 : 13);
+    }
+    function seatPanel(frame, index) {
         const seat = frame.seats[index];
-        const x = margin + (index % columns) * (seatWidth + gap);
-        const y = seatTop + Math.floor(index / columns) * (seatHeight + gap);
-        return rect(x, y, seatWidth, seatHeight, theme.canvas, seat.id === frame.actor ? theme.hues.teal.solid : theme.groupBorder)
-            + text(x + 11, y + 20, `${seat.id}  ·  ${seat.stack} chips`, 14, theme.text, 600)
-            + (seat.folded ? text(x + 11, y + 49, "Folded", 14, theme.textMuted)
-                : seat.cards.map((value, i) => card(x + 11 + i * 30, y + 27, value, stud && i >= 2 && i <= 5)).join(""))
-            + (seat.paid && frame.street !== "Showdown" ? chips(x + 18, y + 76, seat.paid) + text(x + 33, y + 79, `${seat.paid} in this street`, 12, theme.textMuted) : "");
-    };
+        const lower = index < near;
+        const offset = lower ? index : index - near;
+        const row = Math.floor(offset / columns);
+        const count = Math.min(columns, (lower ? near : seats - near) - row * columns);
+        const lane = (inner - 36) / count;
+        const column = lower ? count - 1 - offset % columns : offset % columns;
+        const x = mid + (column - (count - 1) / 2) * lane;
+        const y = lower ? bottom - 22 - row * rowHeight : top + 22 + row * rowHeight;
+        const direction = lower ? -1 : 1;
+        const size = Math.min(1, (lane - 6) / 184);
+        const hasButton = index === 0 && !stud;
+        const name = `${seat.id}   ·   ${seat.stack}`;
+        const accent = frame.actor === seat.id ? "#ffce72" : "#587183";
+        let art = box(-71, -17, 142, 34, 17, ink, accent, 2)
+            + label(0, 0, name, name.length > 16 ? 11 : 14);
+        if (hasButton)
+            art += disc(-80, 0, 13, white, "#0a1725") + disc(-80, 0, 10, white, "#c2bca9") + label(-80, 0, "D", 13, ink);
+        const handY = direction * 53;
+        if (seat.folded)
+            art += label(0, handY, "Folded", 14, "#badace");
+        else {
+            const gap = Math.min(45, 107 / (seat.cards.length - 1));
+            const span = gap * (seat.cards.length - 1) + 42;
+            seat.cards.forEach((value, i) => {
+                art += place(-span / 2 + gap * i, handY - 29, card(id, value, stud && i >= 2 && i <= 5));
+            });
+        }
+        if (seat.paid && frame.street !== "Showdown") {
+            art += chips(id, -28, direction * 106 + 3, seat.paid) + label(33, direction * 106, String(seat.paid), 12);
+        }
+        const compact = inner < 330;
+        const bank = columns === 1 && (data.game === "holdem" || inner >= 400)
+            ? place(mid + (compact ? 70 : Math.min(120, inner / 2 - 78)), y + direction * 68, chips(id, 0, 0, seat.stack), compact ? 0.68 : 1)
+            : "";
+        return place(x, y, art, size) + bank;
+    }
     const keys = panels(data);
     const seen = new Set();
     const content = data.frames.flatMap((frame, index) => keys[index].map((key, slot) => {
@@ -88,5 +165,6 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
         seen.add(key);
         return mark(key, slot === 0 ? table(frame) : seatPanel(frame, slot - 1));
     })).join("");
-    return { width, height, svg: openFigure(theme, { id, width, height, label, dots: false, cards: false }) + head.svg + content + footer.svg + "</svg>" };
+    return { width, height, svg: openFigure(theme, { id, width, height, label: description, dots: false, cards: false })
+            + defs + head.svg + felt + content + footer.svg + "</svg>" };
 }
