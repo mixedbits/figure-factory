@@ -1,6 +1,15 @@
 import { type Box, caption, heading, type KindDrawing, type KindSetting, type KindSteps, mark, n, openFigure, roundedRect, SPACE, textAt } from "figurefactory/kind";
 import { coordinate, FILES, type Go } from "./game.ts";
 
+function stoneShading(id: string): string {
+  const gradient = (color: string, highlight: string, face: string, edge: string, rim: string) =>
+    `<radialGradient id="${id}-${color}" cx="0.5" cy="0.5" r="0.5" fx="0.32" fy="0.25">`
+    + `<stop offset="0" stop-color="${highlight}"/><stop offset="0.34" stop-color="${face}"/>`
+    + `<stop offset="0.91" stop-color="${edge}"/><stop offset="1" stop-color="${rim}"/></radialGradient>`;
+  return "<defs>" + gradient("black", "#707780", "#30343b", "#090b10", "#181c22")
+    + gradient("white", "#ffffff", "#fffef9", "#d0ccc3", "#b1ada6") + "</defs>";
+}
+
 export function stepsOf(data: Go): KindSteps | undefined {
   if (!data.turns.length) return undefined;
   const hidden: string[] = [];
@@ -61,10 +70,13 @@ export function drawGo(data: Go, { maxWidth, theme, id, played }: KindSetting): 
     places[coordinate(p, size)] = { x: x(p) - cell / 2, y: y(p) - cell / 2, w: cell, h: cell };
   }
   const radius = cell * 0.455;
+  if (!theme.print && stones.length) board += stoneShading(id);
   for (const [index, stone] of stones.entries()) {
     const black = stone.color === "black";
-    const art = circle(stone.point, radius, black ? "#191e27" : "#fffdf5", black ? "#080c11" : "#65503b");
-    board += mark(`s${index}`, art);
+    const flat = black ? "#191e27" : "#fffdf5";
+    const fill = theme.print ? flat : `url(#${id}-${stone.color})`;
+    const shadow = theme.print ? "" : `<ellipse cx="${n(x(stone.point) + radius * 0.08)}" cy="${n(y(stone.point) + radius * 0.14)}" rx="${n(radius)}" ry="${n(radius * 0.96)}" fill="#331b0c" opacity="0.32"/>`;
+    board += mark(`s${index}`, shadow + circle(stone.point, radius, fill, black ? "#080c11" : "#756957", 0.8));
   }
   for (const point of data.marks) board += circle(point, cell * 0.32, "none", "#d14624", 2);
   for (const [i, turn] of turns.entries()) {
