@@ -39,8 +39,8 @@
   },
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "typecheck": "tsc -p . && tsc -p tsconfig.node.json && tsc -p packages/png && tsc -p packages/chess && tsc -p packages/mcp && tsc -p packages/poker && tsc -p packages/go",
-    "build": "node -e \"for (const d of ['dist', 'packages/png/dist', 'packages/chess/dist', 'packages/mcp/dist', 'packages/poker/dist', 'packages/go/dist']) fs.rmSync(d, { recursive: true, force: true })\" && tsc -p tsconfig.build.json && tsc -p packages/png/tsconfig.build.json && tsc -p packages/chess/tsconfig.build.json && tsc -p packages/poker/tsconfig.build.json && tsc -p packages/go/tsconfig.build.json && tsc -p packages/mcp/tsconfig.build.json",
+    "typecheck": "tsc -p . && tsc -p tsconfig.node.json && tsc -p packages/png && tsc -p packages/chess && tsc -p packages/mcp && tsc -p packages/poker && tsc -p packages/go && tsc -p packages/blackjack",
+    "build": "node -e \"for (const d of ['dist', 'packages/png/dist', 'packages/chess/dist', 'packages/mcp/dist', 'packages/poker/dist', 'packages/go/dist', 'packages/blackjack/dist']) fs.rmSync(d, { recursive: true, force: true })\" && tsc -p tsconfig.build.json && tsc -p packages/png/tsconfig.build.json && tsc -p packages/chess/tsconfig.build.json && tsc -p packages/poker/tsconfig.build.json && tsc -p packages/go/tsconfig.build.json && tsc -p packages/blackjack/tsconfig.build.json && tsc -p packages/mcp/tsconfig.build.json",
     "test": "vitest run",
     "bench": "node scripts/bench.ts",
     "shots": "node scripts/shots.ts",

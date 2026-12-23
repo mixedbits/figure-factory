@@ -143,7 +143,8 @@ In Windows PowerShell the first line is `mkdir node_modules/figurefactory-chess`
 one release.
 
 Then start the server with `--add-on chess`. For Poker, install the matching `figurefactory-poker`
-package into `node_modules/figurefactory-poker` and start the server with `--add-on poker`. Use `--add-on go` for the Go package. All three are
+package into `node_modules/figurefactory-poker` and start the server with `--add-on poker`. Use `--add-on go` for the Go package. Use `--add-on blackjack` for
+[Blackjack hand replays](../blackjack/README.md). All four are
 available in a workspace checkout after installing dependencies and building.
 
 ## Licence

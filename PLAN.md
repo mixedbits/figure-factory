@@ -98,3 +98,8 @@ on screen. Keep print diagrams flat and group each shadow with its stone during 
 
 **FE28 — Go board grain.** Warm the board with subtle wood tones and fine grain beneath the grid.
 Keep the printed playing surface white.
+
+**FE29 — Blackjack.** Add an optional Blackjack kind for compact hand diagrams and recorded
+decisions. Draw the dealer upcard and hidden card, player hands, chips, totals and results.
+Show hit, stand, double, split, surrender and dealer play in the standard player. Include
+round-trip and hostile-input tests, examples and opt-in MCP help.

@@ -66,6 +66,18 @@ moves E5
 Use `createFigures({ kinds: [go] })` or start the workspace MCP server with `--add-on go`.
 [See the example positions](packages/go/examples).
 
+## Blackjack
+
+The optional [Blackjack add-on](packages/blackjack/README.md) draws a deal and replays recorded
+decisions. Follow soft totals, bets, split hands and the dealer reveal in the [examples](packages/blackjack/examples).
+
+```figurescript
+blackjack "Double on eleven"
+dealer 6d
+player 5s6c
+moves "dTh / Ts 9c"
+```
+
 ## Poker
 
 The optional [`figurefactory-poker`](packages/poker/README.md) add-on replays Texas Hold’em, Omaha,
