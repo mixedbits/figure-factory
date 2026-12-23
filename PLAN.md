@@ -92,3 +92,6 @@ backs, posted chips and a central pot. The first seat has the dealer button in b
 19×19 boards. Compact coordinate lists set up a position, mark points and replay alternating
 moves. Check captures, passes, occupied points, self-capture and simple ko. Use the existing
 player for stills and playback, with the same grammar available through the MCP add-on.
+
+**FE27 — Go stone shading.** Give black and white stones a curved face and a small contact shadow
+on screen. Keep print diagrams flat and group each shadow with its stone during captures.
