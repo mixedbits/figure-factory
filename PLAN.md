@@ -82,3 +82,6 @@ fields. An example for each variant and the add-on help document the notation.
   are separate from the renderer.
 - Check all six variants, script/JSON round trips, stills and step playback, and hostile input at
   and over the format limits. Review the reader independently before merge.
+
+**FE25 — Poker table.** Render the six hand replays on felt with a padded rail, card faces and patterned
+backs, posted chips and a central pot. The first seat has the dealer button in button games.
