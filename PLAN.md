@@ -95,3 +95,6 @@ player for stills and playback, with the same grammar available through the MCP 
 
 **FE27 — Go stone shading.** Give black and white stones a curved face and a small contact shadow
 on screen. Keep print diagrams flat and group each shadow with its stone during captures.
+
+**FE28 — Go board grain.** Warm the board with subtle wood tones and fine grain beneath the grid.
+Keep the printed playing surface white.

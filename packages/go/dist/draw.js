@@ -25,6 +25,25 @@ export function stepsOf(data) {
     });
     return { hidden, steps };
 }
+function woodBoard(id, left, top, edge, print) {
+    const outline = roundedRect(left, top, edge, edge, 6);
+    if (print)
+        return `<path d="${outline}" fill="#ffffff" stroke="#90602b"/>`;
+    // Adjacent fibres follow the same gentle bend, with irregular spacing and widths.
+    const grain = [];
+    for (let i = 1, x = 5; x < edge - 5; i++, x += 3.6 + 1.7 * Math.sin(i * 2.7)) {
+        const bend = 3.5 * Math.sin(x / 31) + 1.4 * Math.cos(x / 11);
+        const start = n(left + x);
+        const path = `M${start} ${top}c${n(bend)} ${n(edge * 0.38)} ${n(-bend)} ${n(edge * 0.54)} 0 ${edge}`;
+        const tone = i % 3 === 0 ? "#fff4c5" : "#a95b1f";
+        grain.push(`<path d="${path}" fill="none" stroke="${tone}" stroke-width="${n(1.1 + 0.65 * Math.cos(i * 1.8))}" stroke-opacity="0.14"/>`);
+    }
+    const gradient = `<linearGradient id="${id}-wood">`
+        + '<stop offset="0" stop-color="#dfa45f"/><stop offset="0.24" stop-color="#f1c484"/>'
+        + '<stop offset="0.52" stop-color="#e9b36e"/><stop offset="0.79" stop-color="#f2c885"/>'
+        + '<stop offset="1" stop-color="#e1a45a"/></linearGradient>';
+    return `<defs>${gradient}</defs><path d="${outline}" fill="url(#${id}-wood)" stroke="#90602b"/>` + grain.join("");
+}
 export function drawGo(data, { maxWidth, theme, id, played }) {
     const { size, stones, turns } = data;
     const margin = SPACE.margin;
@@ -46,9 +65,8 @@ export function drawGo(data, { maxWidth, theme, id, played }) {
     const y = (p) => bottom - (Math.floor(p / size) + 0.5) * cell;
     const circle = (p, radius, fill, stroke = "none", thickness = 1) => `<circle cx="${n(x(p))}" cy="${n(y(p))}" r="${n(radius)}" fill="${fill}" stroke="${stroke}" stroke-width="${thickness}"/>`;
     const text = (cx, cy, value, font = 12) => textAt(cx, cy, value, { size: font, weight: 600, fill: theme.text, anchor: "middle" });
-    const wood = theme.print ? "#ffffff" : "#e9b968";
     const ink = "#432a14";
-    let board = `<path d="${roundedRect(left, top, edge, edge, 6)}" fill="${wood}" stroke="#90602b"/>`;
+    let board = woodBoard(id, left, top, edge, theme.print === true);
     const span = edge - cell;
     let grid = "";
     for (let i = 0; i < size; i++) {
