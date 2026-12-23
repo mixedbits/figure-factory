@@ -65,3 +65,20 @@ The README introduces OpenMente and explains how chat apps can use MCP or embed 
 It pairs the [double-F cube](docs/icon.svg) with the project name. Use the [full logo](docs/logo.svg) on light backgrounds.
 
 The [README's chess section](README.md#chess) introduces the add-on with a playable opening, the MCP setup, and examples.
+
+## Poker
+
+**FE24 — Poker hand replay.** Add an opt-in `figurefactory-poker` kind for Texas Hold’em, Omaha,
+Omaha Hi/Lo, Seven-Card Stud, Seven-Card Stud Hi/Lo and 2–7 Triple Draw. FigureScript records seats,
+starting stacks, dealt cards, streets and compact actions. The add-on computes bets, stacks and the
+running pot. The standard player steps through the deal and individual actions. JSON uses the same
+fields. An example for each variant and the add-on help document the notation.
+
+- Hold’em and Omaha share preflop through river. Stud has third through seventh street and marks
+  upcards separately. Triple Draw has an initial deal and three draws, with replacement by card slot
+  and stand pat. Showdown can report high and low awards explicitly.
+- Replay records the hand as supplied. It validates street order, card counts, references, duplicate
+  known cards and chip accounting. Hand ranking, legal turn order and automatic side-pot settlement
+  are separate from the renderer.
+- Check all six variants, script/JSON round trips, stills and step playback, and hostile input at
+  and over the format limits. Review the reader independently before merge.

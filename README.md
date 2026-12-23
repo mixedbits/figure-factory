@@ -50,6 +50,13 @@ Start the MCP server with `--add-on chess` and call `figure_help` with `{"kind":
 Use the [MCP add-on setup](packages/mcp/README.md#add-ons) to install the matching chess package.
 Browse the [chess examples](packages/chess/examples) for openings, tactics, promotion and a full game.
 
+## Poker
+
+The optional [`figurefactory-poker`](packages/poker/README.md) add-on replays Texas Hold’em, Omaha,
+Omaha Hi/Lo, Seven-Card Stud, Seven-Card Stud Hi/Lo and 2–7 Triple Draw. Compact street and action
+rows drive the player, chip stacks and running pot. See the [six recorded hands](packages/poker/examples)
+or use `--add-on poker` with the MCP server.
+
 ## An example
 
 ```figurescript

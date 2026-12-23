@@ -1,0 +1,9 @@
+poker "Drawing to a seven"
+game 27
+seat A 60 2s3c4h9dKd
+seat B 60 2h3d5s8hTc
+street deal "A:p1 B:p2 A:c B:k"
+street draw1 "A:b2 B:c" deal="A:45:5cJd B:5:9s"
+street draw2 "A:b4 B:c" deal="A:5:7h B:5:6d"
+street draw3 "A:b4 B:c" deal="A:0 B:0"
+street show A:w24
