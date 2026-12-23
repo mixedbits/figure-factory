@@ -125,6 +125,7 @@ describe("figurefactory-mcp over stdio", () => {
 
   it.each([
     ["chess", 'chess\nmoves "e4 e5"'],
+    ["go", 'go\nsize 9\nmoves "D4 E5 F6"'],
     ["poker", 'poker\nseat A 100 AsKd\nseat B 100\nstreet pre "A:p1 B:p2 A:c"'],
   ])("draws %s when started with the add-on, and loads no other package or file by name", async (addon, spec) => {
     const base = scratch();

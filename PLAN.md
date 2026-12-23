@@ -85,3 +85,10 @@ fields. An example for each variant and the add-on help document the notation.
 
 **FE25 — Poker table.** Render the six hand replays on felt with a padded rail, card faces and patterned
 backs, posted chips and a central pot. The first seat has the dealer button in button games.
+
+## Go
+
+**FE26 — Go diagrams and replay.** The optional `figurefactory-go` kind draws 9×9, 13×13 and
+19×19 boards. Compact coordinate lists set up a position, mark points and replay alternating
+moves. Check captures, passes, occupied points, self-capture and simple ko. Use the existing
+player for stills and playback, with the same grammar available through the MCP add-on.

@@ -207,6 +207,12 @@ importers:
         specifier: workspace:*
         version: link:../..
 
+  packages/go:
+    devDependencies:
+      figurefactory:
+        specifier: workspace:*
+        version: link:../..
+
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/server':
@@ -225,6 +231,9 @@ importers:
       figurefactory-chess:
         specifier: workspace:0.3.0
         version: link:../chess
+      figurefactory-go:
+        specifier: workspace:0.3.0
+        version: link:../go
       figurefactory-poker:
         specifier: workspace:0.3.0
         version: link:../poker
