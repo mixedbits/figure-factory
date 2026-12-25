@@ -40,12 +40,12 @@ test("writes a ten as 10, marks the hand to play and the result, and gives two s
     if (!still.ok) throw Error(still.errors.join());
     return still;
   };
-  const turn = 'fill="none" stroke="#f0c66f"';
+  const isMarked = (svg: string, hand: number) => svg.includes(`data-k="split${hand}turnx">`);
   const split = draw("p3sTh h7c s s / Td 9h", 1);
   expect(split.svg).toContain(">10</text>");
-  expect(split.svg).toContain(turn);
+  expect([isMarked(split.svg, 0), isMarked(split.svg, 1)]).toEqual([true, false]);
   const over = draw("p3sTh h7c s s / Td 9h", 6);
-  expect(over.svg).not.toContain(turn);
+  expect([isMarked(over.svg, 0), isMarked(over.svg, 1)]).toEqual([false, false]);
   expect(over.svg).toMatch(/fill="#f0c66f"\/><text[^>]*>18 · Win</);
   expect(draw("p3sTh h2c h2d h2h s s", 6).height).toBeGreaterThan(split.height + 100);
 });
