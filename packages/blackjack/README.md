@@ -2,7 +2,8 @@
 
 Show a decision or replay a recorded Blackjack hand. The renderer draws a felt table, the
 dealer’s upcard and card back, the player's cards, chip bets and running totals. A split creates
-two hands with separate decisions, bets and results.
+two hands with separate decisions, bets and results, side by side while their cards fit. A gold
+outline marks the split hand to play, and a plate marks each result, gold for a win.
 
 ```figurescript
 blackjack "Double on eleven"

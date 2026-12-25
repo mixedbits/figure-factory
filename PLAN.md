@@ -103,3 +103,8 @@ Keep the printed playing surface white.
 decisions. Draw the dealer upcard and hidden card, player hands, chips, totals and results.
 Show hit, stand, double, split, surrender and dealer play in the standard player. Include
 round-trip and hostile-input tests, examples and opt-in MCP help.
+
+**FE30 — Blackjack table.** Draw larger cards that use the felt, with 10 for a ten, one chip for a
+bet and a plate for each result. Outline the split hand to play and keep two hands side by side
+while their cards fit. Leave out the default heading and "Initial deal", and shorten the help.
+The format does not change.

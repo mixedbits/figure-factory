@@ -2,7 +2,7 @@ import { drawBlackjack, stepsOf } from "./draw.js";
 import { MAX_BET, MAX_TEXT, readBlackjack } from "./game.js";
 export const HELP = `## \`blackjack\`
 
-Show one player's deal against the dealer and optionally replay recorded decisions.
+A player's cards against the dealer's upcard, and the hand played in steps.
 
 \`\`\`figurescript
 blackjack "Double on eleven"
@@ -11,11 +11,10 @@ player 5s6c
 moves "dTh / Ts 9c"
 \`\`\`
 
-Use rank and suit (T for ten). Give one dealer upcard and two player cards. Optional \`bet 10\` sets chips.
-Use \`h4h\` to hit, \`s\` to stand, \`dTh\` to double, \`r\` to surrender or \`p3sKh\` to split a pair and deal one card to each hand.
-Finish the left hand first. A bust, 21 or double ends a hand automatically. Split aces get one card each.
-After \`/\`, write the hole card then dealer hits. Dealer stands on all 17s. Up to 40 steps.
-For a question, stop at the decision and omit all future cards.`;
+Cards are rank and suit (T is ten). Optional \`bet 20\` (default 10).
+Moves: \`h4h\` hit, \`s\` stand, \`dTh\` double, \`r\` surrender, \`p3sKh\` split a pair with a card for each hand (left hand plays first; split aces get no more).
+A bust, 21 or double ends a hand. After \`/\`: the hole card, then dealer hits; the dealer stands on all 17s. Up to 40 steps.
+For a question, stop at the decision: write no later cards.`;
 export const blackjack = {
     type: "blackjack",
     required: ["dealer", "player"],
