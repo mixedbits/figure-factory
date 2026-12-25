@@ -34,6 +34,22 @@ test("scores soft aces, naturals and split hands", () => {
   expect(surrender.ok && surrender.svg).toContain("Surrender");
 });
 
+test("writes a ten as 10, marks the hand to play and the result, and gives two short hands one row", () => {
+  const draw = (moves: string, step: number) => {
+    const still = figures.renderFigure({ ...deal, moves }, { step, maxWidth: 300 });
+    if (!still.ok) throw Error(still.errors.join());
+    return still;
+  };
+  const turn = 'fill="none" stroke="#f0c66f"';
+  const split = draw("p3sTh h7c s s / Td 9h", 1);
+  expect(split.svg).toContain(">10</text>");
+  expect(split.svg).toContain(turn);
+  const over = draw("p3sTh h7c s s / Td 9h", 6);
+  expect(over.svg).not.toContain(turn);
+  expect(over.svg).toMatch(/fill="#f0c66f"\/><text[^>]*>18 · Win</);
+  expect(draw("p3sTh h2c h2d h2h s s", 6).height).toBeGreaterThan(split.height + 100);
+});
+
 test("rejects impossible decisions, extra hits on soft 17 and malformed cards", () => {
   for (const moves of ["hZZ", "s h2d", "d2c s", "h2s d5d", "/ Kd", "s /", "s / As 2c", "p2c", "p2c2h p3h4h", "hKs h2c"]) {
     expect(figures.renderFigure({ ...deal, moves }).ok, moves).toBe(false);
