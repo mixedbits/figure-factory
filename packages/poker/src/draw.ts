@@ -196,6 +196,10 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
   }
 
   let fixed = "";
+  // On its own a position names its parts, so that a page showing one after the other can move what changed.
+  const alone = data.frames.length === 1;
+  const names = ["street", "action", "pot", ...Array.from({ length: 5 }, (_, i) => `board${i}`),
+    ...active.seats.flatMap((_, i) => ["turn", "name", "cards", "bet"].map(part => `seat${i}.${part}`)), "burn"];
   const keys = panels(data);
   const seen = new Set<string>();
   const content = data.frames.map((frame, index) => {
@@ -204,7 +208,7 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
     return keys[index]!.map((key, slot) => {
       if (seen.has(key)) return "";
       seen.add(key);
-      return mark(key, parts[slot]!);
+      return alone ? `<g data-part="${names[slot]!}">${parts[slot]!}</g>` : mark(key, parts[slot]!);
     }).join("");
   }).join("");
   return { width, height, svg: openFigure(theme, { id, width, height, label: description, dots: false, cards: false })

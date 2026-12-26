@@ -103,6 +103,17 @@ describe("Poker hand replay", () => {
     for (const burn of ["yes", 1]) expect(figures.renderFigure({ ...base, burn }).ok).toBe(false);
   });
 
+  test("a position on its own names its parts, the same whatever is on them", () => {
+    const parts = (rows: string) => {
+      const drawn = figures.renderFigure(`poker\nburn true\n${rows}seat A 9\nseat B 9`);
+      return drawn.ok ? [...drawn.svg.matchAll(/data-part="([^"]+)"/g)].map(match => match[1]) : [];
+    };
+    expect(parts("")).toEqual(["street", "action", "pot", "board0", "board1", "board2", "board3", "board4",
+      "seat0.turn", "seat0.name", "seat0.cards", "seat0.bet", "seat1.turn", "seat1.name", "seat1.cards", "seat1.bet", "burn"]);
+    expect(parts("game stud\n")).toEqual(parts(""));
+    expect(parts("").length).toBe(new Set(parts("")).size);
+  });
+
   test("triple draw can reuse an earlier discard but cannot redeal a card still held", () => {
     const script = 'poker\ngame 27\nseat A 40 2s3c4h9dKd\nseat B 40 2h3d5s8hTc\nstreet deal\nstreet draw1 deal="A:5:Jd B:0"';
     expect(figures.renderFigure(`${script}\nstreet draw2 deal="B:5:Kd"`).ok).toBe(true);
