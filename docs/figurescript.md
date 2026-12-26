@@ -226,6 +226,33 @@ cost of sending the base if the recipient does not already have it.
 The [MCP server](../packages/mcp/README.md#reusable-figures) includes eight templates. Call
 `figure_help` with `{"kind":"figurescript"}` to discover them.
 
+### Fix a drawing by its lines
+
+To have a model correct a figure it wrote, show it the script with `numberLines` and add `EDIT_HELP` to its
+instructions. It answers with only the lines that change, and `editLines` puts them in.
+
+```js
+import { editLines, numberLines, renderFigure } from "figurefactory";
+
+numberLines(script);
+// 1: flow "Order"
+// 2: node a Start
+// 3: node b Pay
+// 4: edge a b
+const fixed = editLines(script, `3: node b "Pay now"
+3+: node c Ship
+4+: edge b c`);
+if (fixed.ok) renderFigure(fixed.text);
+```
+
+`3:` alone removes line 3. Numbers count from the script as given. An edit that names a line there isn't, or the same
+line twice, is refused whole with a reason.
+
+Lines are counted as the reader counts them, without blank lines or a fence around the script.
+
+`LAID_OUT_KINDS` lists the kinds the engine lays out itself. A host that has a model look at its drawings can pass over
+those that come back without notes. What they say can still be wrong, and one series can cover an identical one. `helpForKinds(["flow", "bar"])` gives the help for only the kinds a subject needs.
+
 ### Play a chess game
 
 With the add-on [`figurefactory-chess`](../packages/chess/README.md), a board is set up and played from the moves alone.

@@ -113,3 +113,10 @@ round-trip and hostile-input tests, examples and opt-in MCP help.
 bet and a plate for each result. Outline the split hand to play and keep two hands side by side
 while their cards fit. Leave out the default heading and "Initial deal", and shorten the help.
 The format does not change.
+
+## Fewer tokens
+
+**FE32 — Fixes, help and looks that cost less.** `editLines` puts a model's changed lines into the script it was shown,
+so that a fix isn't the whole drawing again. `helpForKinds` gives a host only the kinds its subject draws. `LAID_OUT_KINDS`
+says which drawings need no second look when they come back without notes. Hostile edits are tested: numbers out of range,
+a line changed twice, words among the changes, inherited keys and texts at the limits. The format does not change.
