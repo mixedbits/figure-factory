@@ -10,6 +10,7 @@ function panels(data) {
                 seat.id === frame.actor, seat.stack, seat.folded ? "folded" : seat.cards.join(""),
                 frame.street === "Showdown" ? 0 : seat.paid,
             ]),
+            ...(frame.burned === undefined ? [] : [frame.burned]),
         ];
         return values.map((value, slot) => {
             const key = `${slot}:${value}`;
@@ -104,6 +105,7 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
     const description = [
         data.title || GAMES[data.game], active.street, active.action, `Pot ${active.pot}`,
         active.board.length ? `Board ${active.board.join(" ")}` : "",
+        active.burned ? `${active.burned} burned` : "",
         ...active.seats.map((seat, index) => `${seat.id}${index === 0 && !stud ? " (dealer)" : ""}, ${seat.stack} chips${seat.folded ? ", folded" : `, ${seat.cards.join(" ")}`}`),
     ].filter(Boolean).join(". ");
     const defs = `<defs><pattern id="${id}-weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M0 8L8 0" stroke="#91aaf2" stroke-width="0.9"/></pattern>`
@@ -174,11 +176,22 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
             place(x, y, bet, size),
         ];
     }
+    /** The burned cards, face down and out of play, beside the board. */
+    function burnPile(count) {
+        if (!count)
+            return "";
+        const right = margin + inner - 40;
+        let art = label(right - 9 - (count - 1) * 3, center - 88, "Burn", 11, "#a2e4ce");
+        for (let i = 0; i < count; i++)
+            art += place(right - 18 - (count - 1 - i) * 6, center - 78, card(id, "??"), 0.44);
+        return art;
+    }
     let fixed = "";
     const keys = panels(data);
     const seen = new Set();
     const content = data.frames.map((frame, index) => {
-        const parts = [...table(frame), ...frame.seats.flatMap((_, i) => seatPanel(frame, i))];
+        const parts = [...table(frame), ...frame.seats.flatMap((_, i) => seatPanel(frame, i)),
+            ...(frame.burned === undefined ? [] : [burnPile(frame.burned)])];
         return keys[index].map((key, slot) => {
             if (seen.has(key))
                 return "";
