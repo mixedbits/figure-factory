@@ -2,8 +2,8 @@ import { type Kinds } from "./kinds.ts";
 /** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
 export declare const HELP_KINDS: readonly string[];
 /**
- * The kinds whose every place is worked out by the engine: the writer says what is there, never where. With no notes,
- * such a drawing has nothing cut, hidden or overlapping that a second look would find.
+ * The kinds the engine lays out: the writer says what is there, never where, and the engine's notes say what it could
+ * not place or fit. So a drawing without notes seldom needs a second look. Not `plot`, whose `range` can crop a curve.
  */
 export declare const LAID_OUT_KINDS: readonly string[];
 /**

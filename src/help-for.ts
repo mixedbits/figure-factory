@@ -32,10 +32,10 @@ const { opening, sections } = sectionsOf(FIGURES_HELP_FULL);
 export const HELP_KINDS: readonly string[] = sections.flatMap((section) => section.kinds);
 
 /**
- * The kinds whose every place is worked out by the engine: the writer says what is there, never where. With no notes,
- * such a drawing has nothing cut, hidden or overlapping that a second look would find.
+ * The kinds the engine lays out: the writer says what is there, never where, and the engine's notes say what it could
+ * not place or fit. So a drawing without notes seldom needs a second look. Not `plot`, whose `range` can crop a curve.
  */
-export const LAID_OUT_KINDS: readonly string[] = [...GRAPH_TYPES, "sequence", ...CHART_TYPES];
+export const LAID_OUT_KINDS: readonly string[] = [...GRAPH_TYPES, "sequence", ...CHART_TYPES.filter((type) => type !== "plot")];
 
 function listOf(kinds: Kinds): string {
   return `Kinds: ${[...HELP_KINDS, ...kinds.types].join(", ")}.`;

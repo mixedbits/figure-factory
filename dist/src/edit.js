@@ -9,9 +9,15 @@ export const EDIT_HELP = `Fix by line number, one change a line, numbered as giv
 \`3: node a "New label"\` replaces line 3, \`3:\` alone removes it, \`3+: edge a b\` adds a line after line 3 (repeat it to add more).
 Write each changed line whole. Lines you don't name stay as they are.`;
 const EDIT = /^(\d{1,6})(\+?):(.*)$/;
+/** The script as the reader counts its lines, so that a number here is the one its errors name: trimmed, and out of its fence. */
+function asRead(script) {
+    const text = script.trim();
+    const fence = /^```figurescript[ \t]*\r?\n/i.exec(text);
+    return fence && text.endsWith("\n```") ? text.slice(fence[0].length, -3).trim() : text;
+}
 /** The script as a model is shown it: each line after its number, counted from 1. */
 export function numberLines(script) {
-    return script.split("\n").map((line, i) => `${i + 1}: ${line}`).join("\n");
+    return asRead(script).split("\n").map((line, i) => `${i + 1}: ${line}`).join("\n");
 }
 /**
  * The script with the changes put in. All of them count from the script as given, in whatever order they come. A line
@@ -21,7 +27,7 @@ export function numberLines(script) {
 export function editLines(script, edits) {
     if (script.length > LIMITS.input || edits.length > LIMITS.input)
         return { ok: false, error: "edit: too long" };
-    const lines = script.split("\n");
+    const lines = asRead(script).split("\n");
     const changed = new Map();
     const added = new Map();
     for (const [i, raw] of edits.split("\n").entries()) {

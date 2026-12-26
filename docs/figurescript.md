@@ -248,8 +248,10 @@ if (fixed.ok) renderFigure(fixed.text);
 `3:` alone removes line 3. Numbers count from the script as given. An edit that names a line there isn't, or the same
 line twice, is refused whole with a reason.
 
-`LAID_OUT_KINDS` lists the kinds whose layout is all the engine's. A host that has a model look at its drawings can pass
-over those that come back without notes. `helpForKinds(["flow", "bar"])` gives the help for only the kinds a subject needs.
+Lines are counted as the reader counts them, without blank lines or a fence around the script.
+
+`LAID_OUT_KINDS` lists the kinds the engine lays out itself. A host that has a model look at its drawings can pass over
+those that come back without notes. What they say can still be wrong, and one series can cover an identical one. `helpForKinds(["flow", "bar"])` gives the help for only the kinds a subject needs.
 
 ### Play a chess game
 

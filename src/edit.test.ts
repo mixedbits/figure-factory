@@ -22,6 +22,16 @@ describe("fixing a figure by its lines", () => {
     expect(edited('2: node a "3: $& $1"')).toContain('node a "3: $& $1"');
   });
 
+  it("counts lines as the reader's errors do, with blank lines or a fence around the script", () => {
+    const rows = 'flow\nnode a A\nnode b B C D\nedge a b';
+    for (const script of [rows, `\n\n${rows}\n`, "```figurescript\n" + rows + "\n```", "\n```figurescript\r\n\n" + rows + "\n```\n"]) {
+      const refused = renderFigure(script);
+      expect(refused.ok ? "" : refused.errors[0]).toContain("line 3");
+      expect(numberLines(script).split("\n")[2]).toBe("3: node b B C D");
+      expect(renderFigure(edited('3: node b "B C D"', script)).ok).toBe(true);
+    }
+  });
+
   it("teaches what it reads, and a fixed figure draws as one written whole", () => {
     for (const [, example] of EDIT_HELP.matchAll(/`([^`]+)`/g)) expect(editLines(FLOW, example!).ok, example).toBe(true);
     const whole = renderFigure('flow "Order"\nnode a Start\nnode b "Pay now"\nnode c Ship\nedge a b\nedge b c', { id: "same" });
@@ -77,6 +87,6 @@ describe("the help for some of the kinds", () => {
 describe("the kinds the engine lays out", () => {
   it("are kinds of its own, without those where the writer places things or marks atoms", () => {
     for (const kind of LAID_OUT_KINDS) expect(HELP_KINDS).toContain(kind);
-    for (const kind of ["illustration", "solid", "molecule"]) expect(LAID_OUT_KINDS).not.toContain(kind);
+    for (const kind of ["illustration", "solid", "molecule", "plot"]) expect(LAID_OUT_KINDS).not.toContain(kind);
   });
 });
