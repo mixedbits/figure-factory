@@ -1,4 +1,5 @@
-import { FIGURES_HELP_FULL } from "./help.ts";
+import { CHART_TYPES, GRAPH_TYPES } from "./format.ts";
+import { FIGURES_HELP, FIGURES_HELP_FULL } from "./help.ts";
 import { type Kinds, NO_KINDS } from "./kinds.ts";
 
 /**
@@ -30,6 +31,12 @@ const { opening, sections } = sectionsOf(FIGURES_HELP_FULL);
 /** Every kind `helpFor` has instructions for, in the order of `HELP.md`. */
 export const HELP_KINDS: readonly string[] = sections.flatMap((section) => section.kinds);
 
+/**
+ * The kinds whose every place is worked out by the engine: the writer says what is there, never where. With no notes,
+ * such a drawing has nothing cut, hidden or overlapping that a second look would find.
+ */
+export const LAID_OUT_KINDS: readonly string[] = [...GRAPH_TYPES, "sequence", ...CHART_TYPES];
+
 function listOf(kinds: Kinds): string {
   return `Kinds: ${[...HELP_KINDS, ...kinds.types].join(", ")}.`;
 }
@@ -54,4 +61,18 @@ export function helpWith(kind: unknown, kinds: Kinds): string {
     .replace(/```figurescript\n([a-z]+)[\s\S]*?\n```\n*/g, (block, type) => type === name ? block : "")
     .trim();
   return `${opening}\n\n${body}\n\n${list}`;
+}
+
+const brief = sectionsOf(FIGURES_HELP).sections;
+
+/**
+ * The instructions for some kinds at once, for a host that knows which its subject draws: the opening, each kind's
+ * section as `FIGURES_HELP` has it, in its order, and the list of every kind. Unknown kinds are passed over; with none
+ * left, only the list.
+ */
+export function helpForKinds(kinds: readonly string[]): string {
+  const wanted = new Set(kinds.map((kind) => kind.trim().toLowerCase()));
+  const chosen = brief.filter((section) => section.kinds.some((kind) => wanted.has(kind)));
+  if (chosen.length === 0) return helpFor(undefined);
+  return [opening, ...chosen.map((section) => section.text), listOf(NO_KINDS)].join("\n\n");
 }
