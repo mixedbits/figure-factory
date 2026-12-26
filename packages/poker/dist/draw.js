@@ -200,7 +200,7 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
             if (seen.has(key))
                 return "";
             seen.add(key);
-            return alone ? `<g data-part="${names[slot]}">${parts[slot]}</g>` : mark(key, parts[slot]);
+            return alone ? `<g data-k="${names[slot]}">${parts[slot]}</g>` : mark(key, parts[slot]);
         }).join("");
     }).join("");
     return { width, height, svg: openFigure(theme, { id, width, height, label: description, dots: false, cards: false })

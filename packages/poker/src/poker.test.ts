@@ -106,7 +106,7 @@ describe("Poker hand replay", () => {
   test("a position on its own names its parts, the same whatever is on them", () => {
     const parts = (rows: string) => {
       const drawn = figures.renderFigure(`poker\nburn true\n${rows}seat A 9\nseat B 9`);
-      return drawn.ok ? [...drawn.svg.matchAll(/data-part="([^"]+)"/g)].map(match => match[1]) : [];
+      return drawn.ok ? [...drawn.svg.matchAll(/data-k="([^"]+)"/g)].map(match => match[1]) : [];
     };
     expect(parts("")).toEqual(["street", "action", "pot", "board0", "board1", "board2", "board3", "board4",
       "seat0.turn", "seat0.name", "seat0.cards", "seat0.bet", "seat1.turn", "seat1.name", "seat1.cards", "seat1.bet", "burn"]);
