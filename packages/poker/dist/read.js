@@ -214,7 +214,7 @@ export function readPoker(bag, out) {
         return undefined;
     const frame = { street: NAMES[order[0]], board: [], seats, pot: typeof start === "number" ? start : 0, action: "Starting stacks", ...(burn ? { burned: 0 } : {}) };
     // With chips in the pot already, the hand may be picked up on a later street.
-    const first = isBag(rows[0]) && start !== undefined ? Math.max(0, order.indexOf(String(Object.hasOwn(rows[0], "name") ? rows[0].name : ""))) : 0;
+    const first = start !== undefined && isBag(rows[0]) && Object.hasOwn(rows[0], "name") ? Math.max(0, order.indexOf(rows[0].name)) : 0;
     const frames = first ? [] : [structuredClone(frame)];
     const specs = [];
     for (const [index, row] of rows.entries()) {
@@ -226,7 +226,7 @@ export function readPoker(bag, out) {
         const entry = new Entry({ ...row }, STREET, where, out);
         const name = entry.raw("name");
         if (typeof name !== "string" || (name !== order[first + index] && !(name === "show" && index === rows.length - 1))) {
-            out.error(where, `expected ${order[first + index] ?? "show"} or a final showdown`);
+            out.error(where, `expected ${order[first + index] ?? "show"} or a final showdown${!index && start === undefined && !stud && !draw ? "; a later street first needs the pot, such as pot 12" : ""}`);
             return undefined;
         }
         const actions = text(entry, "actions", MAX.actions, where, out).split(/\s+/).filter(Boolean);

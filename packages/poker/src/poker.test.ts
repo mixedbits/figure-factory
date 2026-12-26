@@ -78,6 +78,7 @@ describe("Poker hand replay", () => {
       { pot: 12, streets: [{ name: "turn", cards: "2c7dJh4s" }, { name: "flop", cards: "3c4c5c" }] },
       { pot: 12, streets: [Object.create({ name: "turn" })] },
       { pot: 12, streets: [{ name: "constructor" }] },
+      { pot: 12, streets: [{ name: { toString: 1, valueOf: 1 } }] },
       { streets: [{ name: "turn", cards: "2c7dJh4s" }] },
     ]) expect(figures.renderFigure({ ...base, ...over }).ok).toBe(false);
   });
@@ -109,7 +110,7 @@ describe("Poker hand replay", () => {
       return drawn.ok ? [...drawn.svg.matchAll(/data-k="([^"]+)"/g)].map(match => match[1]) : [];
     };
     expect(parts("")).toEqual(["street", "action", "pot", "board0", "board1", "board2", "board3", "board4",
-      "seat0.turn", "seat0.name", "seat0.cards", "seat0.bet", "seat1.turn", "seat1.name", "seat1.cards", "seat1.bet", "burn"]);
+      "seat0turn", "seat0name", "seat0cards", "seat0bet", "seat1turn", "seat1name", "seat1cards", "seat1bet", "burn"]);
     expect(parts("game stud\n")).toEqual(parts(""));
     expect(parts("").length).toBe(new Set(parts("")).size);
   });

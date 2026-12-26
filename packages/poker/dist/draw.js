@@ -180,17 +180,17 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
     function burnPile(count) {
         if (!count)
             return "";
-        const right = margin + inner - 40;
-        let art = label(right - 9 - (count - 1) * 3, center - 88, "Burn", 11, "#a2e4ce");
+        const right = margin + inner - 36;
+        let art = label(right - 9 - (count - 1) * 2.5, center - 88, "Burn", 11, "#a2e4ce");
         for (let i = 0; i < count; i++)
-            art += place(right - 18 - (count - 1 - i) * 6, center - 78, card(id, "??"), 0.44);
+            art += place(right - 18 - (count - 1 - i) * 5, center - 78, card(id, "??"), 0.44);
         return art;
     }
     let fixed = "";
     // On its own a position names its parts, so that a page showing one after the other can move what changed.
     const alone = data.frames.length === 1;
     const names = ["street", "action", "pot", ...Array.from({ length: 5 }, (_, i) => `board${i}`),
-        ...active.seats.flatMap((_, i) => ["turn", "name", "cards", "bet"].map(part => `seat${i}.${part}`)), "burn"];
+        ...active.seats.flatMap((_, i) => ["turn", "name", "cards", "bet"].map(part => `seat${i}${part}`)), "burn"];
     const keys = panels(data);
     const seen = new Set();
     const content = data.frames.map((frame, index) => {

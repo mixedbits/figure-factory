@@ -189,9 +189,9 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
   /** The burned cards, face down and out of play, beside the board. */
   function burnPile(count: number): string {
     if (!count) return "";
-    const right = margin + inner - 40;
-    let art = label(right - 9 - (count - 1) * 3, center - 88, "Burn", 11, "#a2e4ce");
-    for (let i = 0; i < count; i++) art += place(right - 18 - (count - 1 - i) * 6, center - 78, card(id, "??"), 0.44);
+    const right = margin + inner - 36;
+    let art = label(right - 9 - (count - 1) * 2.5, center - 88, "Burn", 11, "#a2e4ce");
+    for (let i = 0; i < count; i++) art += place(right - 18 - (count - 1 - i) * 5, center - 78, card(id, "??"), 0.44);
     return art;
   }
 
@@ -199,7 +199,7 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
   // On its own a position names its parts, so that a page showing one after the other can move what changed.
   const alone = data.frames.length === 1;
   const names = ["street", "action", "pot", ...Array.from({ length: 5 }, (_, i) => `board${i}`),
-    ...active.seats.flatMap((_, i) => ["turn", "name", "cards", "bet"].map(part => `seat${i}.${part}`)), "burn"];
+    ...active.seats.flatMap((_, i) => ["turn", "name", "cards", "bet"].map(part => `seat${i}${part}`)), "burn"];
   const keys = panels(data);
   const seen = new Set<string>();
   const content = data.frames.map((frame, index) => {

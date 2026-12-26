@@ -53,8 +53,8 @@ if (result.ok) mount(element, result);
 | `A:u4` | Return four uncalled chips |
 | `A:w16`, `A:h8`, `A:l8` | Award 16 from the pot, 8 for high, 8 for low |
 
-A figure of one position names its parts with `data-k`: `street`, `action`, `pot`, `board0` to `board4`,
-`burn`, and for each seat `seat0.turn`, `seat0.name`, `seat0.cards` and `seat0.bet`. A page that draws one
+A figure of a single position (one frame, no steps) names its parts with `data-k`: `street`, `action`, `pot`, `board0` to `board4`,
+`burn`, and for each seat `seat0turn`, `seat0name`, `seat0cards` and `seat0bet`. A page that draws one
 position after another can use them to move only what changed.
 
 Replay accepts up to eight seats and 40 timeline steps. It checks card counts, references, known-card

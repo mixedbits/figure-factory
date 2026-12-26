@@ -88,7 +88,8 @@ backs, posted chips and a central pot. The first seat has the dealer button in b
 
 **FE31 — Poker burn cards and hands picked up midway.** `burn true` shows the card burned before each later
 street. `pot` puts chips in the middle, so that a hand with a board can start on the street in question without
-the betting before it: fewer tokens to write, and no accounting to get wrong. Hands without either are drawn as before.
+the betting before it: fewer tokens to write, and no accounting to get wrong. Hands without either are drawn as before. A
+figure of a single position names its parts (`data-k`), so that a page can move what changed from one to the next.
 
 ## Go
 
