@@ -86,6 +86,11 @@ fields. An example for each variant and the add-on help document the notation.
 **FE25 — Poker table.** Render the six hand replays on felt with a padded rail, card faces and patterned
 backs, posted chips and a central pot. The first seat has the dealer button in button games.
 
+**FE31 — Poker burn cards and hands picked up midway.** `burn true` shows the card burned before each later
+street. `pot` puts chips in the middle, so that a hand with a board can start on the street in question without
+the betting before it: fewer tokens to write, and no accounting to get wrong. Hands without either are drawn as before. A
+figure of a single position names its parts (`data-k`), so that a page can move what changed from one to the next.
+
 ## Go
 
 **FE26 — Go diagrams and replay.** The optional `figurefactory-go` kind draws 9×9, 13×13 and

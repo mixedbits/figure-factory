@@ -18,6 +18,8 @@ street flop "A:b4 B:c" cards=2c7dJh
 - \`seat ID stack cards\`: two to eight seats; omit unknown cards, or write ?? per card. Join rank/suit pairs, using T for ten.
 - \`street name "actions"\`: pre/flop/turn/river with new community \`cards\`; third/fourth/fifth/sixth/seventh with \`deal="A:4s B:7h"\` after third; deal/draw1/draw2/draw3 with \`deal="A:24:3h7d B:0"\` (replace slots 2 and 4; B stands pat).
 - Actions: a ante, p post, b bet, r raise **to**, i all-in (chips added), c call, k check, f fold, u return, w award, h high award, l low award. Use e.g. \`A:r12 B:c\`. Specify amounts except for c/k/f.
+- \`pot 12\` before the seats: 12 chips are in already (games with a board), so start on the street you show, with its whole board: \`street turn "B:b6" cards=2c7dJh4s\`. Leave out what came before.
+- \`burn true\` shows the card burned before each later street.
 - Optional final \`street show\` reveals hands via \`deal="A:AsKd"\` and records awards. Limit 40 steps. Use awards from the hand history.`;
 
 export const poker: FigureKind<Poker> = {
@@ -27,6 +29,8 @@ export const poker: FigureKind<Poker> = {
   required: ["seats"],
   properties: {
     game: { enum: Object.keys(GAMES) },
+    pot: { type: "integer", minimum: 1, maximum: MAX.chips },
+    burn: { type: "boolean" },
     seats: { type: "array", minItems: 2, maxItems: MAX.seats, items: {
       type: "object", required: ["id", "stack"], additionalProperties: false, properties: {
         id: { type: "string", pattern: "^[a-zA-Z][a-zA-Z0-9]{0,7}$" },

@@ -30,6 +30,8 @@ export interface Frame {
     pot: number;
     action: string;
     actor?: string;
+    /** Cards burned so far, where the hand shows them. */
+    burned?: number;
 }
 export interface Poker extends KindData {
     game: Game;

@@ -38,6 +38,10 @@ if (result.ok) mount(element, result);
   the first three cards in order. Add one per seat after third street with `deal="A:4s B:7h"`.
   Known upcards use a tinted face. A shared seventh-street card can be written as `cards=4s`.
 - For Triple Draw, `deal="A:24:3h7d B:0"` replaces A’s second and fourth cards. B stands pat.
+- `pot 12` puts chips in the middle before the first row. The hand can then start on the street in
+  question, with its whole board and no earlier betting: `street turn "B:b6" cards=2c7dJh4s`. For
+  games with a board.
+- `burn true` shows a face-down card burned before each street after the first, beside the board.
 - The optional final `street show` can reveal previously unknown cards with `deal="A:AsKd"`.
   Include awards from the hand history, using separate `h` and `l` actions in Hi/Lo.
 
@@ -48,6 +52,10 @@ if (result.ok) mount(element, result);
 | `A:c`, `A:k`, `A:f` | Call the outstanding bet up to the stack, check, fold |
 | `A:u4` | Return four uncalled chips |
 | `A:w16`, `A:h8`, `A:l8` | Award 16 from the pot, 8 for high, 8 for low |
+
+A figure of a single position (one frame, no steps) names its parts with `data-k`: `street`, `action`, `pot`, `board0` to `board4`,
+`burn`, and for each seat `seat0turn`, `seat0name`, `seat0cards` and `seat0bet`. A page that draws one
+position after another can use them to move only what changed.
 
 Replay accepts up to eight seats and 40 timeline steps. It checks card counts, references, known-card
 duplicates and chip balances. The input supplies payouts, including any side-pot or split awards.

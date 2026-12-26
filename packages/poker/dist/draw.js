@@ -10,6 +10,7 @@ function panels(data) {
                 seat.id === frame.actor, seat.stack, seat.folded ? "folded" : seat.cards.join(""),
                 frame.street === "Showdown" ? 0 : seat.paid,
             ]),
+            ...(frame.burned === undefined ? [] : [frame.burned]),
         ];
         return values.map((value, slot) => {
             const key = `${slot}:${value}`;
@@ -104,6 +105,7 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
     const description = [
         data.title || GAMES[data.game], active.street, active.action, `Pot ${active.pot}`,
         active.board.length ? `Board ${active.board.join(" ")}` : "",
+        active.burned ? `${active.burned} burned` : "",
         ...active.seats.map((seat, index) => `${seat.id}${index === 0 && !stud ? " (dealer)" : ""}, ${seat.stack} chips${seat.folded ? ", folded" : `, ${seat.cards.join(" ")}`}`),
     ].filter(Boolean).join(". ");
     const defs = `<defs><pattern id="${id}-weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M0 8L8 0" stroke="#91aaf2" stroke-width="0.9"/></pattern>`
@@ -174,16 +176,31 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
             place(x, y, bet, size),
         ];
     }
+    /** The burned cards, face down and out of play, beside the board. */
+    function burnPile(count) {
+        if (!count)
+            return "";
+        const right = margin + inner - 36;
+        let art = label(right - 9 - (count - 1) * 2.5, center - 88, "Burn", 11, "#a2e4ce");
+        for (let i = 0; i < count; i++)
+            art += place(right - 18 - (count - 1 - i) * 5, center - 78, card(id, "??"), 0.44);
+        return art;
+    }
     let fixed = "";
+    // On its own a position names its parts, so that a page showing one after the other can move what changed.
+    const alone = data.frames.length === 1;
+    const names = ["street", "action", "pot", ...Array.from({ length: 5 }, (_, i) => `board${i}`),
+        ...active.seats.flatMap((_, i) => ["turn", "name", "cards", "bet"].map(part => `seat${i}${part}`)), "burn"];
     const keys = panels(data);
     const seen = new Set();
     const content = data.frames.map((frame, index) => {
-        const parts = [...table(frame), ...frame.seats.flatMap((_, i) => seatPanel(frame, i))];
+        const parts = [...table(frame), ...frame.seats.flatMap((_, i) => seatPanel(frame, i)),
+            ...(frame.burned === undefined ? [] : [burnPile(frame.burned)])];
         return keys[index].map((key, slot) => {
             if (seen.has(key))
                 return "";
             seen.add(key);
-            return mark(key, parts[slot]);
+            return alone ? `<g data-k="${names[slot]}">${parts[slot]}</g>` : mark(key, parts[slot]);
         }).join("");
     }).join("");
     return { width, height, svg: openFigure(theme, { id, width, height, label: description, dots: false, cards: false })

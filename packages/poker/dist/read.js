@@ -10,7 +10,7 @@ export const GAMES = {
 const COMMUNITY = ["pre", "flop", "turn", "river"];
 const STUD = ["third", "fourth", "fifth", "sixth", "seventh"];
 const DRAW = ["deal", "draw1", "draw2", "draw3"];
-const TOP = figureFormat(["game", "seats", "streets"]);
+const TOP = figureFormat(["game", "pot", "burn", "seats", "streets"]);
 const SEAT = objectFormat(["id", "stack", "cards"]);
 const STREET = objectFormat(["name", "actions", "cards", "deal"]);
 export const MAX = { seats: 8, streets: 6, steps: 40, chips: 100_000_000, actions: 600, deal: 240 };
@@ -193,6 +193,16 @@ export function readPoker(bag, out) {
     const stud = kind === "stud" || kind === "stud8";
     const draw = kind === "27";
     const order = stud ? STUD : draw ? DRAW : COMMUNITY;
+    const start = top.raw("pot");
+    if (start !== undefined && (typeof start !== "number" || !Number.isInteger(start) || start < 1 || start > MAX.chips || stud || draw)) {
+        out.error("pot", `must be an integer from 1 to ${MAX.chips}, in a game with a board`);
+        return undefined;
+    }
+    const burn = top.raw("burn");
+    if (burn !== undefined && typeof burn !== "boolean") {
+        out.error("burn", "must be true or false");
+        return undefined;
+    }
     const used = new Set();
     const [seats, seatSpecs] = readSeats(top.raw("seats"), stud ? 3 : draw ? 5 : kind === "holdem" ? 2 : 4, used, out);
     const rows = top.raw("streets") ?? [];
@@ -202,8 +212,10 @@ export function readPoker(bag, out) {
     }
     if (out.failed || out.tooMany("streets", rows.length, MAX.streets))
         return undefined;
-    const frame = { street: NAMES[order[0]], board: [], seats, pot: 0, action: "Starting stacks" };
-    const frames = [structuredClone(frame)];
+    const frame = { street: NAMES[order[0]], board: [], seats, pot: typeof start === "number" ? start : 0, action: "Starting stacks", ...(burn ? { burned: 0 } : {}) };
+    // With chips in the pot already, the hand may be picked up on a later street.
+    const first = start !== undefined && isBag(rows[0]) && Object.hasOwn(rows[0], "name") ? Math.max(0, order.indexOf(rows[0].name)) : 0;
+    const frames = first ? [] : [structuredClone(frame)];
     const specs = [];
     for (const [index, row] of rows.entries()) {
         const where = `streets[${index}]`;
@@ -213,14 +225,14 @@ export function readPoker(bag, out) {
         }
         const entry = new Entry({ ...row }, STREET, where, out);
         const name = entry.raw("name");
-        if (typeof name !== "string" || (name !== order[index] && !(name === "show" && index === rows.length - 1))) {
-            out.error(where, `expected ${order[index] ?? "show"} or a final showdown`);
+        if (typeof name !== "string" || (name !== order[first + index] && !(name === "show" && index === rows.length - 1))) {
+            out.error(where, `expected ${order[first + index] ?? "show"} or a final showdown${!index && start === undefined && !stud && !draw ? "; a later street first needs the pot, such as pot 12" : ""}`);
             return undefined;
         }
         const actions = text(entry, "actions", MAX.actions, where, out).split(/\s+/).filter(Boolean);
         const cards = text(entry, "cards", 16, where, out);
         const deal = text(entry, "deal", MAX.deal, where, out);
-        const count = !stud && !draw ? name === "flop" ? 3 : name === "turn" || name === "river" ? 1 : 0
+        const count = first && !index ? first + 2 : !stud && !draw ? name === "flop" ? 3 : name === "turn" || name === "river" ? 1 : 0
             : name === "seventh" && cards ? 1 : 0;
         if (cards && !count)
             out.error(where, "community cards are unavailable on this street");
@@ -238,6 +250,8 @@ export function readPoker(bag, out) {
             return undefined;
         frame.street = NAMES[name];
         frame.action = frame.street;
+        if (burn && name !== "show")
+            frame.burned = first + index;
         delete frame.actor;
         if (name !== "show")
             for (const seat of seats)
@@ -262,6 +276,10 @@ export function readPoker(bag, out) {
     }
     if (kind !== "holdem")
         top.put("game", kind);
+    if (start !== undefined)
+        top.put("pot", start);
+    if (burn)
+        top.put("burn", true);
     top.put("seats", seatSpecs);
     if (specs.length)
         top.put("streets", specs);

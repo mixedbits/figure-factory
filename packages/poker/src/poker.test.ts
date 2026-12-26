@@ -61,6 +61,60 @@ describe("Poker hand replay", () => {
     ]) expect(figures.renderFigure({ ...base, streets }).ok).toBe(false);
   });
 
+  test("a pot already made starts the hand on any street of a game with a board", () => {
+    const script = 'poker\npot 12\nseat A 94 AsKd\nseat B 94\nstreet turn "B:b6" cards=2c7dJh4s\nstreet river cards=9c';
+    const normal = figures.normalise(script);
+    expect(normal.ok).toBe(true);
+    if (!normal.ok) return;
+    const printed = figures.formatSpec(normal.spec);
+    expect(printed.ok && figures.normalise(printed.text)).toEqual(normal);
+    const first = figures.renderFigure(script, { step: 0 });
+    expect(first.ok && first.svg).toMatch(/aria-label="[^"]*Turn\. Turn\. Pot 12\. Board 2c 7d Jh 4s/);
+    const last = figures.renderFigure(script, { step: 2 });
+    expect(last.ok && last.svg).toMatch(/aria-label="[^"]*Pot 18\. Board 2c 7d Jh 4s 9c/);
+    for (const over of [
+      { pot: 0 }, { pot: 1.5 }, { pot: "12" }, { pot: MAX.chips + 1 }, { pot: 12, game: "stud" }, { pot: 12, game: "27" },
+      { pot: 12, streets: [{ name: "turn", cards: "2c7dJh" }] },
+      { pot: 12, streets: [{ name: "turn", cards: "2c7dJh4s" }, { name: "flop", cards: "3c4c5c" }] },
+      { pot: 12, streets: [Object.create({ name: "turn" })] },
+      { pot: 12, streets: [{ name: "constructor" }] },
+      { pot: 12, streets: [{ name: { toString: 1, valueOf: 1 } }] },
+      { streets: [{ name: "turn", cards: "2c7dJh4s" }] },
+    ]) expect(figures.renderFigure({ ...base, ...over }).ok).toBe(false);
+  });
+
+  test("burns a card before each later street when asked, and draws the same as before when not", () => {
+    const burned = (name: string, steps?: number) => {
+      const script = sample(name).replace(/^seat/m, "burn true\nseat");
+      const all = figures.renderFigure(script);
+      if (!all.ok) throw Error(all.errors[0]);
+      const at = figures.renderFigure(script, { step: steps ?? all.timeline!.steps.length });
+      return at.ok ? /(\d) burned/.exec(at.svg)?.[1] : undefined;
+    };
+    expect(["holdem", "omaha8", "stud", "triple-draw"].map(name => burned(name))).toEqual(["3", "3", "4", "3"]);
+    expect(burned("holdem", 1)).toBeUndefined();
+    const normal = figures.normalise('poker\nburn true\nseat A 9\nseat B 9');
+    expect(normal.ok && figures.formatSpec(normal.spec)).toMatchObject({ ok: true, text: expect.stringContaining("burn true") });
+    const without = ["", "burn false\n"].map(row => {
+      const drawn = figures.renderFigure(sample("holdem").replace(/^seat/m, `${row}seat`));
+      return drawn.ok ? drawn.svg.replaceAll(/pattern id="([^"]+)-weave/.exec(drawn.svg)![1]!, "id") : "";
+    });
+    expect(without[0]).not.toMatch(/burned|Burn/);
+    expect(without[1]).toBe(without[0]);
+    for (const burn of ["yes", 1]) expect(figures.renderFigure({ ...base, burn }).ok).toBe(false);
+  });
+
+  test("a position on its own names its parts, the same whatever is on them", () => {
+    const parts = (rows: string) => {
+      const drawn = figures.renderFigure(`poker\nburn true\n${rows}seat A 9\nseat B 9`);
+      return drawn.ok ? [...drawn.svg.matchAll(/data-k="([^"]+)"/g)].map(match => match[1]) : [];
+    };
+    expect(parts("")).toEqual(["street", "action", "pot", "board0", "board1", "board2", "board3", "board4",
+      "seat0turn", "seat0name", "seat0cards", "seat0bet", "seat1turn", "seat1name", "seat1cards", "seat1bet", "burn"]);
+    expect(parts("game stud\n")).toEqual(parts(""));
+    expect(parts("").length).toBe(new Set(parts("")).size);
+  });
+
   test("triple draw can reuse an earlier discard but cannot redeal a card still held", () => {
     const script = 'poker\ngame 27\nseat A 40 2s3c4h9dKd\nseat B 40 2h3d5s8hTc\nstreet deal\nstreet draw1 deal="A:5:Jd B:0"';
     expect(figures.renderFigure(`${script}\nstreet draw2 deal="B:5:Kd"`).ok).toBe(true);
