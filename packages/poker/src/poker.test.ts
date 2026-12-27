@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createFigures } from "figurefactory";
 import { describe, expect, test } from "vitest";
-import { poker } from "./index.ts";
+import { poker, pokerWithBurns } from "./index.ts";
 import { MAX } from "./read.ts";
 
 const figures = createFigures({ kinds: [poker] });
@@ -102,6 +102,32 @@ describe("Poker hand replay", () => {
     expect(without[0]).not.toMatch(/burned|Burn/);
     expect(without[1]).toBe(without[0]);
     for (const burn of ["yes", 1]) expect(figures.renderFigure({ ...base, burn }).ok).toBe(false);
+  });
+
+  test("a host can have the burned cards shown unless the hand says not to", () => {
+    const burning = createFigures({ kinds: [pokerWithBurns] });
+    // Every drawing has ids of its own.
+    const drawn = (engine: typeof figures, spec: unknown) => {
+      const { svg } = engine.renderFigure(spec, { step: 99 }) as { svg: string };
+      return svg.replaceAll(/pattern id="([^"]+)-weave/.exec(svg)![1]!, "id");
+    };
+    for (const name of ["holdem", "omaha", "omaha8", "stud", "stud8", "triple-draw"]) {
+      const asked = (value: boolean) => sample(name).replace(/^seat/m, `burn ${value}\nseat`);
+      expect(drawn(burning, sample(name))).toMatch(/aria-label="[^"]*\d burned/);
+      expect(drawn(burning, sample(name))).toBe(drawn(figures, asked(true)));
+      expect(drawn(burning, asked(false))).toBe(drawn(figures, sample(name)));
+      // The strict form says which it is, so that either engine draws it the same.
+      for (const script of [sample(name), asked(false)]) {
+        const normal = burning.normalise(script);
+        if (!normal.ok) throw Error(normal.errors[0]);
+        expect(normal.spec).toMatchObject({ burn: script === sample(name) });
+        expect(drawn(burning, normal.spec)).toBe(drawn(burning, script));
+        expect(drawn(figures, normal.spec)).toBe(drawn(burning, script));
+      }
+    }
+    for (const burn of ["no", 0]) expect(burning.renderFigure({ ...base, burn }).ok).toBe(false);
+    expect(burning.helpFor("poker")).toContain("`burn false` hides them");
+    expect(figures.helpFor("poker")).not.toContain("burn false");
   });
 
   test("a position on its own names its parts, the same whatever is on them", () => {

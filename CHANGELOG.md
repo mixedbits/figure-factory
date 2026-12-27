@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A drawing can be fixed by its lines: `numberLines` shows them, `EDIT_HELP` tells a model how, and `editLines` puts in only what changed.
+- `figurefactory-poker`: `pokerWithBurns` shows the burned cards on every table unless the hand says `burn false`. `poker` is as it was.
 - `helpForKinds` gives the help for several kinds at once, and `LAID_OUT_KINDS` names the kinds the engine lays out itself.
 
 ## figurefactory 0.3.0, figurefactory-chess 0.3.0, figurefactory-mcp 0.3.0, figurefactory-png 0.3.0 (2026-12-22)

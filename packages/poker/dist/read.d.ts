@@ -37,5 +37,6 @@ export interface Poker extends KindData {
     game: Game;
     frames: Frame[];
 }
-export declare function readPoker(bag: Bag, out: Report): Poker | undefined;
+/** `burns`: whether a hand without a `burn` row shows its burned cards. */
+export declare function readPoker(bag: Bag, out: Report, burns?: boolean): Poker | undefined;
 export {};

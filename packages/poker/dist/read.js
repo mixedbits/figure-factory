@@ -180,7 +180,8 @@ function applyAction(frame, word, game, where, out) {
     const shown = verb === "r" ? given : amount;
     return `${seat.id} · ${ACTIONS[verb]}${shown ? ` ${shown}` : ""}`;
 }
-export function readPoker(bag, out) {
+/** `burns`: whether a hand without a `burn` row shows its burned cards. */
+export function readPoker(bag, out, burns = false) {
     const top = new Entry({ ...bag }, TOP, "spec", out);
     const titles = titlesOf(top);
     const raw = top.raw("game");
@@ -198,8 +199,8 @@ export function readPoker(bag, out) {
         out.error("pot", `must be an integer from 1 to ${MAX.chips}, in a game with a board`);
         return undefined;
     }
-    const burn = top.raw("burn");
-    if (burn !== undefined && typeof burn !== "boolean") {
+    const burn = top.raw("burn") ?? burns;
+    if (typeof burn !== "boolean") {
         out.error("burn", "must be true or false");
         return undefined;
     }
@@ -278,8 +279,8 @@ export function readPoker(bag, out) {
         top.put("game", kind);
     if (start !== undefined)
         top.put("pot", start);
-    if (burn)
-        top.put("burn", true);
+    if (burn || burns)
+        top.put("burn", burn);
     top.put("seats", seatSpecs);
     if (specs.length)
         top.put("streets", specs);
