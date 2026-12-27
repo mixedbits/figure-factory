@@ -10,7 +10,7 @@ export const GAMES = {
 const COMMUNITY = ["pre", "flop", "turn", "river"];
 const STUD = ["third", "fourth", "fifth", "sixth", "seventh"];
 const DRAW = ["deal", "draw1", "draw2", "draw3"];
-const TOP = figureFormat(["game", "pot", "burn", "seats", "streets"]);
+const TOP = figureFormat(["game", "pot", "burn", "seats", "streets", "mark"]);
 const SEAT = objectFormat(["id", "stack", "cards"]);
 const STREET = objectFormat(["name", "actions", "cards", "deal"]);
 export const MAX = { seats: 8, streets: 6, steps: 40, chips: 100_000_000, actions: 600, deal: 240 };
@@ -181,6 +181,34 @@ function applyAction(frame, word, game, where, out) {
     return `${seat.id} · ${ACTIONS[verb]}${shown ? ` ${shown}` : ""}`;
 }
 /** `burns`: whether a hand without a `burn` row shows its burned cards. */
+function readMarks(top, seats, out) {
+    const raw = top.raw("mark");
+    if (raw === undefined)
+        return [];
+    if (typeof raw !== "string" || raw.length > 160 || !raw.trim()) {
+        out.error("mark", "expected seat ids, cards or pot in at most 160 characters");
+        return [];
+    }
+    const words = raw.trim().split(/\s+/);
+    if (out.tooMany("mark", words.length, 12))
+        return [];
+    const marks = [];
+    for (const word of words) {
+        const card = /^([2-9TJQKA])([cdhs])$/i.exec(word);
+        const value = card ? card[1].toUpperCase() + card[2].toLowerCase() : word;
+        if (marks.includes(value)) {
+            out.error("mark", `${value} is marked twice`);
+            return [];
+        }
+        if (value !== "pot" && !seats.some(seat => seat.id === value) && !value.match(/^[2-9TJQKA][cdhs]$/)) {
+            out.error("mark", `${word} is not a seat, a card or pot`);
+            return [];
+        }
+        marks.push(value);
+    }
+    top.put("mark", marks.join(" "));
+    return marks;
+}
 export function readPoker(bag, out, burns = false) {
     const top = new Entry({ ...bag }, TOP, "spec", out);
     const titles = titlesOf(top);
@@ -275,6 +303,17 @@ export function readPoker(bag, out, burns = false) {
         if (entry.canon)
             specs.push(entry.canon);
     }
+    const mark = readMarks(top, seats, out);
+    if (out.failed)
+        return undefined;
+    for (const token of mark) {
+        if (token === "pot" || seats.some(seat => seat.id === token))
+            continue;
+        if (!frames.some(frame => frame.board.includes(token) || frame.seats.some(seat => seat.cards.includes(token)))) {
+            out.error("mark", `${token} is not a visible card in this hand`);
+            return undefined;
+        }
+    }
     if (kind !== "holdem")
         top.put("game", kind);
     if (start !== undefined)
@@ -285,5 +324,5 @@ export function readPoker(bag, out, burns = false) {
     if (specs.length)
         top.put("streets", specs);
     out.spec = top.canon;
-    return { ...titles, game: kind, frames };
+    return { ...titles, game: kind, frames, mark };
 }

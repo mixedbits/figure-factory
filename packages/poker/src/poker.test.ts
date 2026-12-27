@@ -104,6 +104,27 @@ describe("Poker hand replay", () => {
     for (const burn of ["yes", 1]) expect(figures.renderFigure({ ...base, burn }).ok).toBe(false);
   });
 
+  test("circles marked seats, visible cards and the pot, and refuses anything else", () => {
+    const script = 'poker "Pointing"\nmark "A As Kd pot"\nseat A 100 AsKd\nseat B 100 QcQh\nstreet pre "A:p1 B:p2 A:c B:k"\nstreet flop cards=2c7dJh';
+    const normal = figures.normalise(script);
+    expect(normal.ok).toBe(true);
+    if (!normal.ok) return;
+    const printed = figures.formatSpec(normal.spec);
+    expect(printed.ok && figures.normalise(printed.text)).toEqual(normal);
+    const render = figures.renderFigure(script, { step: 99 });
+    expect(render.ok).toBe(true);
+    if (!render.ok) return;
+    expect(render.svg).toMatch(/aria-label="[^"]*Marked: A As Kd pot\.[^"]*"/);
+    expect(render.svg.match(/stroke="#73e6ff" stroke-width="3"/g)?.length).toBeGreaterThanOrEqual(4);
+    for (const bad of [
+      { mark: "" }, { mark: "A A" }, { mark: "C" }, { mark: "2h" }, { mark: "As As" }, { mark: "A pot Qc" },
+      { mark: "pot pot" }, { mark: "??" }, { mark: "As, Kd" }, { mark: { toString: 1, valueOf: 1 } },
+    ]) {
+      const drawn = figures.renderFigure({ ...base, mark: bad.mark, streets: [{ name: "pre" }] });
+      expect(drawn.ok, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
   test("a host can have the burned cards shown unless the hand says not to", () => {
     const burning = createFigures({ kinds: [pokerWithBurns] });
     // Every drawing has ids of its own.

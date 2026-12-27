@@ -45,6 +45,8 @@ if (result.ok) mount(element, result);
   A page that wants them on every table registers `pokerWithBurns` instead of `poker`: there `burn false` hides them.
 - The optional final `street show` can reveal previously unknown cards with `deal="A:AsKd"`.
   Include awards from the hand history, using separate `h` and `l` actions in Hi/Lo.
+- `mark "A As Kd pot"` circles up to 12 seats, visible cards or the pot in bright cyan. Use the
+  table's `caption` to say what the marks mean.
 
 | Notation | Action |
 | --- | --- |
