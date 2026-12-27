@@ -180,7 +180,6 @@ function applyAction(frame, word, game, where, out) {
     const shown = verb === "r" ? given : amount;
     return `${seat.id} · ${ACTIONS[verb]}${shown ? ` ${shown}` : ""}`;
 }
-/** `burns`: whether a hand without a `burn` row shows its burned cards. */
 function readMarks(top, seats, out) {
     const raw = top.raw("mark");
     if (raw === undefined)

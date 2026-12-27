@@ -188,7 +188,6 @@ function applyAction(frame: Frame, word: string, game: Game, where: string, out:
   return `${seat.id} · ${ACTIONS[verb]}${shown ? ` ${shown}` : ""}`;
 }
 
-/** `burns`: whether a hand without a `burn` row shows its burned cards. */
 function readMarks(top: Entry, seats: readonly Seat[], out: Report): string[] {
   const raw = top.raw("mark");
   if (raw === undefined) return [];

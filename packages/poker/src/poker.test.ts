@@ -117,6 +117,9 @@ describe("Poker hand replay", () => {
     expect(render.svg).toMatch(/aria-label="[^"]*Marked: A As Kd pot\.[^"]*"/);
     expect(render.svg.match(/stroke="#73e6ff"/g)?.length).toBeGreaterThanOrEqual(4);
     // The marks ride on the accent, without shifting the named parts or their steps.
+    const plain = figures.renderFigure(script.replace('mark "A As Kd pot"\n', ""), { step: 99 });
+    expect(plain.ok).toBe(true);
+    if (plain.ok) expect(render.timeline).toEqual(plain.timeline);
     // A single position keeps all four named parts of each seat when marked.
     const position = figures.renderFigure('poker "Point"\nmark "A As pot"\nseat A 100 AsKd\nseat B 100 QcQh');
     expect(position.ok).toBe(true);
