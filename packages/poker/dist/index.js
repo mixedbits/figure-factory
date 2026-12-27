@@ -20,7 +20,7 @@ street flop "A:b4 B:c" cards=2c7dJh
 - \`pot 12\` before the seats: 12 chips are in already (games with a board), so start on the street you show, with its whole board: \`street turn "B:b6" cards=2c7dJh4s\`. Leave out what came before.
 ${BURN}
 - Optional final \`street show\` reveals hands via \`deal="A:AsKd"\` and records awards. Limit 40 steps. Use awards from the hand history.
-- \`mark "A As Kd pot"\` circles up to 12 seats, visible cards or the pot. Use \`caption\` for the explanation.`;
+- \`mark "A As Kd pot"\` circles up to 12 marked items (seats, visible cards or the pot). Use \`caption\` for the explanation.`;
 export const poker = {
     type: "poker",
     help: HELP,

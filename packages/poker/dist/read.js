@@ -196,11 +196,20 @@ function readMarks(top, seats, out) {
     for (const word of words) {
         const card = /^([2-9TJQKA])([cdhs])$/i.exec(word);
         const value = card ? card[1].toUpperCase() + card[2].toLowerCase() : word;
+        const seat = seats.some(seat => seat.id === word) || seats.some(seat => seat.id === value);
+        if (word === "pot" && seat) {
+            out.error("mark", "a seat named pot cannot be told apart from the pot; rename the seat");
+            return [];
+        }
+        if (card && seats.some(seat => seat.id === word || seat.id === value)) {
+            out.error("mark", `${word} is both a seat and a card; rename the seat`);
+            return [];
+        }
         if (marks.includes(value)) {
             out.error("mark", `${value} is marked twice`);
             return [];
         }
-        if (value !== "pot" && !seats.some(seat => seat.id === value) && !value.match(/^[2-9TJQKA][cdhs]$/)) {
+        if (value !== "pot" && !seat && !value.match(/^[2-9TJQKA][cdhs]$/)) {
             out.error("mark", `${word} is not a seat, a card or pot`);
             return [];
         }
@@ -209,6 +218,7 @@ function readMarks(top, seats, out) {
     top.put("mark", marks.join(" "));
     return marks;
 }
+/** burns: whether a hand without a burn row shows its burned cards. */
 export function readPoker(bag, out, burns = false) {
     const top = new Entry({ ...bag }, TOP, "spec", out);
     const titles = titlesOf(top);

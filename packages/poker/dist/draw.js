@@ -116,8 +116,8 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
     const rail = (inset, fill, stroke) => box(margin + inset, top + 24 + inset, inner - 2 * inset, bottom - top - 48 - 2 * inset, radius - inset, fill, stroke);
     const felt = rail(0, "#132336", "#091a27") + rail(5, "#344054", "#536073")
         + rail(13, "#074338", "#d8b779") + rail(18, "#0c614e", "#0a5645") + rail(29, "none", "#428574");
-    const ring = (x, y, w, h, radius) => box(x, y, w, h, radius, "none", "#73e6ff", 3);
-    const cardRing = (value) => (value && marks.has(value) ? ring(-3, -3, 48, 65, 7) : "");
+    const ring = (x, y, w, h, radius, thickness = 3) => box(x, y, w, h, radius, "none", "#73e6ff", thickness);
+    const cardRing = (value) => (value && marks.has(value) ? ring(1, 1, 40, 57, 4, 2) : "");
     function table(frame) {
         const board = frame.board;
         const scale = Math.min(1, (inner - 52) / 234);
@@ -174,9 +174,9 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
         const bank = columns === 1 && (data.game === "holdem" || inner >= 400)
             ? place(mid + (compact ? 70 : Math.min(120, inner / 2 - 78)), y + direction * 68, chips(id, 0, 0, seat.stack), compact ? 0.68 : 1)
             : "";
+        const markedSeat = marks.has(seat.id) ? ring(-94, -24, 173, 48, 24) : "";
         return [
-            place(x, y, accent, size),
-            ...(marks.has(seat.id) ? [place(x, y, ring(-79, -24, 158, 48, 24), size)] : []),
+            place(x, y, accent + markedSeat, size),
             place(x, y, label(0, 0, name, name.length > 16 ? 11 : 14), size) + bank,
             place(x, y, art, size),
             place(x, y, bet, size),

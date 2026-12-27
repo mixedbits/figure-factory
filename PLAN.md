@@ -95,7 +95,7 @@ figure of a single position names its parts (`data-k`), so that a page can move 
 cards shown on every table unless the hand says `burn false`. A default is fixed within version 1, so hands drawn with
 `poker` stay as they were. The strict form says which it was, and draws the same with either. The pile stands inside the line on the felt, also on a round table.
 
-**FE34 — Poker marks.** `mark "A As Kd pot"` circles up to 12 seats, visible cards or the pot in bright cyan without changing the hand or its steps. Marks are checked against the seats and cards shown, named in the table's accessible description, and `caption` can explain them.
+**FE34 — Poker marks.** `mark "A As Kd pot"` circles up to 12 marked items (seats, visible cards or the pot) in bright cyan without changing the hand or its steps. Marks are checked against the seats and cards shown, named in the table's accessible description, and `caption` can explain them.
 
 ## Go
 
