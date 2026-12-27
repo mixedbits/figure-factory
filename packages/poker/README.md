@@ -42,6 +42,7 @@ if (result.ok) mount(element, result);
   question, with its whole board and no earlier betting: `street turn "B:b6" cards=2c7dJh4s`. For
   games with a board.
 - `burn true` shows a face-down card burned before each street after the first, beside the board.
+  A page that wants them on every table registers `pokerWithBurns` instead of `poker`: there `burn false` hides them.
 - The optional final `street show` can reveal previously unknown cards with `deal="A:AsKd"`.
   Include awards from the hand history, using separate `h` and `l` actions in Hi/Lo.
 

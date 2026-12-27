@@ -186,7 +186,8 @@ function applyAction(frame: Frame, word: string, game: Game, where: string, out:
   return `${seat.id} · ${ACTIONS[verb]}${shown ? ` ${shown}` : ""}`;
 }
 
-export function readPoker(bag: Bag, out: Report): Poker | undefined {
+/** `burns`: whether a hand without a `burn` row shows its burned cards. */
+export function readPoker(bag: Bag, out: Report, burns = false): Poker | undefined {
   const top = new Entry({ ...bag }, TOP, "spec", out);
   const titles = titlesOf(top);
   const raw = top.raw("game");
@@ -204,8 +205,8 @@ export function readPoker(bag: Bag, out: Report): Poker | undefined {
     out.error("pot", `must be an integer from 1 to ${MAX.chips}, in a game with a board`);
     return undefined;
   }
-  const burn = top.raw("burn");
-  if (burn !== undefined && typeof burn !== "boolean") { out.error("burn", "must be true or false"); return undefined; }
+  const burn = top.raw("burn") ?? burns;
+  if (typeof burn !== "boolean") { out.error("burn", "must be true or false"); return undefined; }
   const used = new Set<string>();
   const [seats, seatSpecs] = readSeats(top.raw("seats"), stud ? 3 : draw ? 5 : kind === "holdem" ? 2 : 4, used, out);
   const rows = top.raw("streets") ?? [];
@@ -257,7 +258,7 @@ export function readPoker(bag: Bag, out: Report): Poker | undefined {
   }
   if (kind !== "holdem") top.put("game", kind);
   if (start !== undefined) top.put("pot", start);
-  if (burn) top.put("burn", true);
+  if (burn || burns) top.put("burn", burn);
   top.put("seats", seatSpecs);
   if (specs.length) top.put("streets", specs);
   out.spec = top.canon;

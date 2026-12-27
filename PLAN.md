@@ -91,6 +91,10 @@ street. `pot` puts chips in the middle, so that a hand with a board can start on
 the betting before it: fewer tokens to write, and no accounting to get wrong. Hands without either are drawn as before. A
 figure of a single position names its parts (`data-k`), so that a page can move what changed from one to the next.
 
+**FE33 — Poker burn cards by default, for a host that wants them.** `pokerWithBurns` is the `poker` kind with the burned
+cards shown on every table unless the hand says `burn false`. A default is fixed within version 1, so hands drawn with
+`poker` stay as they were. The strict form says which it was, and draws the same with either. The pile stands inside the line on the felt, also on a round table.
+
 ## Go
 
 **FE26 — Go diagrams and replay.** The optional `figurefactory-go` kind draws 9×9, 13×13 and

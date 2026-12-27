@@ -180,7 +180,10 @@ export function drawPoker(data, { theme, id, maxWidth, played }) {
     function burnPile(count) {
         if (!count)
             return "";
-        const right = margin + inner - 36;
+        // Inside the line on the felt, also where a round table curves in.
+        const curve = radius - 29;
+        const above = Math.max(0, 94 - (center - top - 24 - radius));
+        const right = margin + inner - 36 - curve + Math.sqrt(curve * curve - above * above);
         let art = label(right - 9 - (count - 1) * 2.5, center - 88, "Burn", 11, "#a2e4ce");
         for (let i = 0; i < count; i++)
             art += place(right - 18 - (count - 1 - i) * 5, center - 78, card(id, "??"), 0.44);
