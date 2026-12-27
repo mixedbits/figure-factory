@@ -91,6 +91,7 @@ function card(id: string, value: string, exposed = false): string {
 }
 
 export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSetting): KindDrawing {
+    const marks = new Set(data.mark);
   const width = Math.max(280, Math.min(maxWidth, 800));
   const margin = Math.min(SPACE.margin, Math.floor(width / 22));
   const inner = width - 2 * margin;
@@ -114,6 +115,7 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
     data.title || GAMES[data.game], active.street, active.action, `Pot ${active.pot}`,
     active.board.length ? `Board ${active.board.join(" ")}` : "",
     active.burned ? `${active.burned} burned` : "",
+    marks.size ? `Marked: ${[...marks].join(" ")}` : "",
     ...active.seats.map((seat, index) => `${seat.id}${index === 0 && !stud ? " (dealer)" : ""}, ${seat.stack} chips${seat.folded ? ", folded" : `, ${seat.cards.join(" ")}`}`),
   ].filter(Boolean).join(". ");
   const defs = `<defs><pattern id="${id}-weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M0 8L8 0" stroke="#91aaf2" stroke-width="0.9"/></pattern>`
@@ -123,6 +125,8 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
     box(margin + inset, top + 24 + inset, inner - 2 * inset, bottom - top - 48 - 2 * inset, radius - inset, fill, stroke);
   const felt = rail(0, "#132336", "#091a27") + rail(5, "#344054", "#536073")
     + rail(13, "#074338", "#d8b779") + rail(18, "#0c614e", "#0a5645") + rail(29, "none", "#428574");
+  const ring = (x: number, y: number, w: number, h: number, radius: number, thickness = 3) => box(x, y, w, h, radius, "none", "#73e6ff", thickness);
+  const cardRing = (value: string | undefined) => (value && marks.has(value) ? ring(1, 1, 40, 57, 4, 2) : "");
 
   function table(frame: Frame): string[] {
     const board = frame.board;
@@ -130,12 +134,13 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
     const slots = community ? 5 : board.length;
     const street = label(mid, center - 62, frame.street.toUpperCase(), 12, "#a2e4ce");
     const pot = `Pot ${frame.pot}`;
-    const amount = label(mid + (frame.pot ? 34 : 0), center - 34, pot, 18) + chips(id, mid - pot.length * 5, center - 32, frame.pot);
+    const amount = label(mid + (frame.pot ? 34 : 0), center - 34, pot, 18) + chips(id, mid - pot.length * 5, center - 32, frame.pot)
+      + (marks.has("pot") ? ring(mid - Math.max(58, pot.length * 5 + 44), center - 53, Math.max(116, pot.length * 10 + 88), 34, 17) : "");
     const boardCards = Array<string>(5).fill("");
     for (let i = 0; i < slots; i++) {
       const value = board[i];
       boardCards[i] = place(mid + (i * 48 - (slots * 48 - 6) / 2) * scale, center - 10,
-        value ? card(id, value) : box(0, 0, 42, 59, 5, "#0a5848", "#589583"), scale);
+        (value ? card(id, value) : box(0, 0, 42, 59, 5, "#0a5848", "#589583")) + cardRing(value), scale);
     }
     if (!slots) boardCards[0] = label(mid, center + 16, GAMES[data.game], 15, "#a2e4ce");
     return [street, label(mid, center + 67, frame.action, frame.action.length > 24 ? 11 : 13), amount, ...boardCards];
@@ -166,7 +171,7 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
       const gap = Math.min(45, 107 / (seat.cards.length - 1));
       const span = gap * (seat.cards.length - 1) + 42;
       seat.cards.forEach((value, i) => {
-        art += place(-span / 2 + gap * i, handY - 29, card(id, value, stud && i >= 2 && i <= 5));
+        art += place(-span / 2 + gap * i, handY - 29, card(id, value, stud && i >= 2 && i <= 5) + cardRing(value));
       });
     }
     let bet = "";
@@ -178,8 +183,9 @@ export function drawPoker(data: Poker, { theme, id, maxWidth, played }: KindSett
       ? place(mid + (compact ? 70 : Math.min(120, inner / 2 - 78)), y + direction * 68,
           chips(id, 0, 0, seat.stack), compact ? 0.68 : 1)
       : "";
+    const markedSeat = marks.has(seat.id) ? ring(-94, -24, 173, 48, 24) : "";
     return [
-      place(x, y, accent, size),
+      place(x, y, accent + markedSeat, size),
       place(x, y, label(0, 0, name, name.length > 16 ? 11 : 14), size) + bank,
       place(x, y, art, size),
       place(x, y, bet, size),

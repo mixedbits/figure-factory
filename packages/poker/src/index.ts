@@ -22,7 +22,8 @@ street flop "A:b4 B:c" cards=2c7dJh
 - Actions: a ante, p post, b bet, r raise **to**, i all-in (chips added), c call, k check, f fold, u return, w award, h high award, l low award. Use e.g. \`A:r12 B:c\`. Specify amounts except for c/k/f.
 - \`pot 12\` before the seats: 12 chips are in already (games with a board), so start on the street you show, with its whole board: \`street turn "B:b6" cards=2c7dJh4s\`. Leave out what came before.
 ${BURN}
-- Optional final \`street show\` reveals hands via \`deal="A:AsKd"\` and records awards. Limit 40 steps. Use awards from the hand history.`;
+- Optional final \`street show\` reveals hands via \`deal="A:AsKd"\` and records awards. Limit 40 steps. Use awards from the hand history.
+- \`mark "A As Kd pot"\` circles up to 12 marked items (seats, visible cards or the pot). Use \`caption\` for the explanation.`;
 
 export const poker: FigureKind<Poker> = {
   type: "poker",
@@ -33,6 +34,7 @@ export const poker: FigureKind<Poker> = {
     game: { enum: Object.keys(GAMES) },
     pot: { type: "integer", minimum: 1, maximum: MAX.chips },
     burn: { type: "boolean" },
+    mark: { type: "string", minLength: 1, maxLength: 160 },
     seats: { type: "array", minItems: 2, maxItems: MAX.seats, items: {
       type: "object", required: ["id", "stack"], additionalProperties: false, properties: {
         id: { type: "string", pattern: "^[a-zA-Z][a-zA-Z0-9]{0,7}$" },

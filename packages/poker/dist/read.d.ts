@@ -36,7 +36,9 @@ export interface Frame {
 export interface Poker extends KindData {
     game: Game;
     frames: Frame[];
+    /** Seats, visible cards or "pot" to circle for teaching. */
+    mark: string[];
 }
-/** `burns`: whether a hand without a `burn` row shows its burned cards. */
+/** burns: whether a hand without a burn row shows its burned cards. */
 export declare function readPoker(bag: Bag, out: Report, burns?: boolean): Poker | undefined;
 export {};

@@ -12,7 +12,7 @@ type Game = keyof typeof GAMES;
 const COMMUNITY = ["pre", "flop", "turn", "river"];
 const STUD = ["third", "fourth", "fifth", "sixth", "seventh"];
 const DRAW = ["deal", "draw1", "draw2", "draw3"];
-const TOP = figureFormat(["game", "pot", "burn", "seats", "streets"]);
+const TOP = figureFormat(["game", "pot", "burn", "seats", "streets", "mark"]);
 const SEAT = objectFormat(["id", "stack", "cards"]);
 const STREET = objectFormat(["name", "actions", "cards", "deal"]);
 export const MAX = { seats: 8, streets: 6, steps: 40, chips: 100_000_000, actions: 600, deal: 240 } as const;
@@ -46,6 +46,8 @@ export interface Frame {
 export interface Poker extends KindData {
   game: Game;
   frames: Frame[];
+  /** Seats, visible cards or "pot" to circle for teaching. */
+  mark: string[];
 }
 
 function text(entry: Entry, key: string, limit: number, where: string, out: Report): string {
@@ -186,7 +188,43 @@ function applyAction(frame: Frame, word: string, game: Game, where: string, out:
   return `${seat.id} · ${ACTIONS[verb]}${shown ? ` ${shown}` : ""}`;
 }
 
-/** `burns`: whether a hand without a `burn` row shows its burned cards. */
+function readMarks(top: Entry, seats: readonly Seat[], out: Report): string[] {
+  const raw = top.raw("mark");
+  if (raw === undefined) return [];
+  if (typeof raw !== "string" || raw.length > 160 || !raw.trim()) {
+    out.error("mark", "expected seat ids, cards or pot in at most 160 characters");
+    return [];
+  }
+  const words = raw.trim().split(/\s+/);
+  if (out.tooMany("mark", words.length, 12)) return [];
+  const marks: string[] = [];
+  for (const word of words) {
+    const card = /^([2-9TJQKA])([cdhs])$/i.exec(word);
+    const value = card ? card[1]!.toUpperCase() + card[2]!.toLowerCase() : word;
+    const seat = seats.some(seat => seat.id === word) || seats.some(seat => seat.id === value);
+    if (word === "pot" && seat) {
+      out.error("mark", "a seat named pot cannot be told apart from the pot; rename the seat");
+      return [];
+    }
+    if (card && seats.some(seat => seat.id === word || seat.id === value)) {
+      out.error("mark", `${word} is both a seat and a card; rename the seat`);
+      return [];
+    }
+    if (marks.includes(value)) {
+      out.error("mark", `${value} is marked twice`);
+      return [];
+    }
+    if (value !== "pot" && !seat && !value.match(/^[2-9TJQKA][cdhs]$/)) {
+      out.error("mark", `${word} is not a seat, a card or pot`);
+      return [];
+    }
+    marks.push(value);
+  }
+  top.put("mark", marks.join(" "));
+  return marks;
+}
+
+/** burns: whether a hand without a burn row shows its burned cards. */
 export function readPoker(bag: Bag, out: Report, burns = false): Poker | undefined {
   const top = new Entry({ ...bag }, TOP, "spec", out);
   const titles = titlesOf(top);
@@ -256,11 +294,20 @@ export function readPoker(bag: Bag, out: Report, burns = false): Poker | undefin
     if (deal) entry.put("deal", deal);
     if (entry.canon) specs.push(entry.canon);
   }
+  const mark = readMarks(top, seats, out);
+  if (out.failed) return undefined;
+  for (const token of mark) {
+    if (token === "pot" || seats.some(seat => seat.id === token)) continue;
+    if (!frames.some(frame => frame.board.includes(token) || frame.seats.some(seat => seat.cards.includes(token)))) {
+      out.error("mark", `${token} is not a visible card in this hand`);
+      return undefined;
+    }
+  }
   if (kind !== "holdem") top.put("game", kind);
   if (start !== undefined) top.put("pot", start);
   if (burn || burns) top.put("burn", burn);
   top.put("seats", seatSpecs);
   if (specs.length) top.put("streets", specs);
   out.spec = top.canon;
-  return { ...titles, game: kind, frames };
+  return { ...titles, game: kind, frames, mark };
 }

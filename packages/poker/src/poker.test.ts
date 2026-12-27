@@ -104,6 +104,46 @@ describe("Poker hand replay", () => {
     for (const burn of ["yes", 1]) expect(figures.renderFigure({ ...base, burn }).ok).toBe(false);
   });
 
+  test("circles marked seats, visible cards and the pot, and refuses anything else", () => {
+    const script = 'poker "Pointing"\nmark "A As Kd pot"\nseat A 100 AsKd\nseat B 100 QcQh\nstreet pre "A:p1 B:p2 A:c B:k"\nstreet flop cards=2c7dJh';
+    const normal = figures.normalise(script);
+    expect(normal.ok).toBe(true);
+    if (!normal.ok) return;
+    const printed = figures.formatSpec(normal.spec);
+    expect(printed.ok && figures.normalise(printed.text)).toEqual(normal);
+    const render = figures.renderFigure(script, { step: 99 });
+    expect(render.ok).toBe(true);
+    if (!render.ok) return;
+    expect(render.svg).toMatch(/aria-label="[^"]*Marked: A As Kd pot\.[^"]*"/);
+    expect(render.svg.match(/stroke="#73e6ff"/g)?.length).toBeGreaterThanOrEqual(4);
+    // The marks ride on the accent, without shifting the named parts or their steps.
+    const plain = figures.renderFigure(script.replace('mark "A As Kd pot"\n', ""), { step: 99 });
+    expect(plain.ok).toBe(true);
+    if (plain.ok) expect(render.timeline).toEqual(plain.timeline);
+    // A single position keeps all four named parts of each seat when marked.
+    const position = figures.renderFigure('poker "Point"\nmark "A As pot"\nseat A 100 AsKd\nseat B 100 QcQh');
+    expect(position.ok).toBe(true);
+    if (position.ok) {
+      expect(position.svg).toMatch(/<g data-k="seat0name"[^>]*>(?:(?!<g data-k=)[\s\S])*?A   ·   100/);
+      expect(position.svg).toMatch(/<g data-k="seat0cards"[^>]*>(?:(?!<g data-k=)[\s\S])*?♠/);
+      expect(position.svg).toContain('data-k="seat1name"');
+      expect(position.svg).toContain('data-k="seat1cards"');
+      expect(position.svg).toContain('data-k="seat1bet"');
+      expect(position.svg).toContain('data-k="board4"');
+    }
+    const many = Array.from({ length: 13 }, (_, i) => `seat${i}`);
+    for (const bad of [
+      { mark: "" }, { mark: "A A" }, { mark: "C" }, { mark: "2h" }, { mark: "As As" }, { mark: "A pot Qc" },
+      { mark: "pot pot" }, { mark: "??" }, { mark: "As, Kd" }, { mark: { toString: 1, valueOf: 1 } },
+      { mark: many.join(" ") }, { mark: "A".repeat(161) },
+      { seats: [{ id: "pot", stack: 100 }, { id: "B", stack: 100 }], mark: "pot" },
+      { seats: [{ id: "As", stack: 100 }, { id: "B", stack: 100 }], mark: "As" },
+    ]) {
+      const drawn = figures.renderFigure({ ...base, ...bad, streets: [{ name: "pre" }] });
+      expect(drawn.ok, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
   test("a host can have the burned cards shown unless the hand says not to", () => {
     const burning = createFigures({ kinds: [pokerWithBurns] });
     // Every drawing has ids of its own.
