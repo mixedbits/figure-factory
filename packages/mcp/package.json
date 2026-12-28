@@ -9,6 +9,10 @@
     "url": "git+https://github.com/mixedbits/figure-factory.git",
     "directory": "packages/mcp"
   },
+  "homepage": "https://github.com/mixedbits/figure-factory#readme",
+  "bugs": {
+    "url": "https://github.com/mixedbits/figure-factory/issues"
+  },
   "type": "module",
   "bin": {
     "figurefactory-mcp": "./dist/main.js"
