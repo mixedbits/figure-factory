@@ -9,6 +9,10 @@
     "url": "git+https://github.com/mixedbits/figure-factory.git",
     "directory": "packages/png"
   },
+  "homepage": "https://github.com/mixedbits/figure-factory#readme",
+  "bugs": {
+    "url": "https://github.com/mixedbits/figure-factory/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "types": "./dist/index.d.ts",
